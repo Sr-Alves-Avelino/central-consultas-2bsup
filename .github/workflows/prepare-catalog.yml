@@ -1,0 +1,57 @@
+name: Preparar catálogo piloto
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Baixar catálogo da release deste repositório
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p data
+          gh release download catalogo-piloto-20261208 --pattern catalog.sqlite.gz --dir data
+      - name: Descompactar e conferir identidade
+        run: |
+          python - <<'PY'
+          import gzip, hashlib
+          from pathlib import Path
+          target = Path('data/catalog.sqlite')
+          with gzip.open('data/catalog.sqlite.gz', 'rb') as src, target.open('wb') as dst:
+              total = 0
+              while chunk := src.read(1024 * 1024):
+                  total += len(chunk)
+                  if total > 450_000_000:
+                      raise SystemExit('Catálogo excede 450 MB')
+                  dst.write(chunk)
+          digest = hashlib.file_digest(target.open('rb'), 'sha256').hexdigest()
+          if digest != '5927ff2405cb9affa5e34fd1d2d34908f39e5eb9d7103ea432de71de5a42c466':
+              raise SystemExit('Hash divergente')
+          print('SHA-256:', digest)
+          PY
+      - name: Validar sem acesso ao D1
+        run: python tools/d1_import.py --catalog data/catalog.sqlite
+      - uses: actions/upload-artifact@v4
+        id: catalog
+        with:
+          name: catalogo-piloto-20261208
+          path: data/catalog.sqlite
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 6
+      - name: Registrar artifact para importação
+        env:
+          ARTIFACT_ID: ${{ steps.catalog.outputs.artifact-id }}
+        run: |
+          echo "Artifact: $ARTIFACT_ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "SHA-256: 5927ff2405cb9affa5e34fd1d2d34908f39e5eb9d7103ea432de71de5a42c466" >> "$GITHUB_STEP_SUMMARY"
+          echo "Fonte: 10/10/2026. Filtro: 07/12/2026. Preparação sem gravações no D1." >> "$GITHUB_STEP_SUMMARY"
