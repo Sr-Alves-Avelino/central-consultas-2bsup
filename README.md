@@ -1,6 +1,10 @@
 # Central de Consultas — 2º B Sup
 
-Migração em desenvolvimento para uma hospedagem Cloudflare independente do ChatGPT, com processamento externo em Python. **A interface e a API de leitura estão preparadas; a carga remota e as rotinas de coleta ainda não estão concluídas.** O endereço atual continua sendo utilizado durante a migração.
+Endereço operacional único: **https://central-consultas-2bsup.consultas-2bsup.workers.dev/**.
+
+Em 08/12/2026, por decisão do proprietário, o site anterior foi retirado do acesso público e mantido somente para o proprietário, com os dados preservados. Todas as automações que escreviam nele estão pausadas. Não reativar essas rotinas nem utilizar o site anterior como destino de manutenção. Veja [o registro da descontinuação](docs/site-anterior-descontinuado.md).
+
+A consulta de possíveis adesões está publicada com cobertura parcial: 1.900 itens confirmados ao término da carga de 08/12. A continuação da carga está programada diariamente às 21h20 de Brasília, com pausas pelo orçamento operacional gratuito. **A carga completa, os módulos de atas gerenciadas e participantes e a coleta incremental de dados novos ainda estão pendentes.**
 
 ## Primeira etapa disponível
 
@@ -15,7 +19,7 @@ Migração em desenvolvimento para uma hospedagem Cloudflare independente do Cha
 - Configuração do banco D1 criado para o projeto e workflow manual de publicação, sem publicação automática a cada push.
 - Nenhuma rota pública de escrita; a nova coleta deverá usar a API autenticada do Cloudflare.
 
-Não há token, base de dados, dados internos ou senha neste repositório. Os exemplos e testes usam dados fictícios. Os comandos abaixo são locais, não publicam nem gravam no Cloudflare.
+O código-fonte não contém credenciais ou dados internos. Os exemplos e testes usam dados fictícios. A release do catálogo contém dados públicos preparados para a carga inicial. Os comandos abaixo são locais, não publicam nem gravam no Cloudflare.
 
 ## Executar
 
@@ -31,11 +35,10 @@ A data `--as-of` deve ser a data em que a extração foi filtrada. Para a primei
 
 ## Etapas seguintes
 
-1. Validar a interface e a API na hospedagem real após configurar a credencial.
-2. Implementar o aplicador D1 com checkpoints duráveis, idempotência e medição de `rows_written` incluindo índices. O plano offline **não** estima gravações reais D1.
-3. Migrar a coleta incremental e a reconciliação de arquivos oficiais para Python, preservando pendências e dados válidos.
-4. Configurar rotinas GitHub Actions com orçamento compartilhado e sem cobranças habilitadas.
-5. Fazer a carga inicial em etapas e validar a nova publicação antes de substituir o endereço atual ou desativar as tarefas existentes.
+1. Continuar a carga inicial pelo workflow **Continuar carga gratuita**; preservar checkpoint, catálogo e hash. Veja [a rotina e seus limites](docs/d1-loading.md).
+2. Migrar atas gerenciadas e participações confirmadas para o novo aplicativo, preservando a distinção entre dados ausentes e levantamento incompleto.
+3. Implementar coleta incremental e reconciliação das fontes oficiais no novo ambiente; as rotinas pausadas do site antigo não atualizam o banco novo.
+4. Medir o consumo compartilhado da conta antes de ampliar o orçamento diário. Não habilitar cobrança sem autorização expressa.
 
 O limite de armazenamento e a franquia diária são critérios de projeto, não garantia de capacidade ilimitada. A carga inicial e a manutenção terão medições independentes.
 
@@ -51,4 +54,4 @@ npx wrangler deploy --dry-run
 
 O `wrangler.json` contém somente identificadores não secretos da conta e do banco. A interface é compilada como arquivos estáticos; somente `/api/*` passa pelo Worker. Os ícones locais foram preservados, sem depender do antigo domínio. A página inicial pode abrir antes da carga; os módulos informam preparação até que os dados e sua cobertura sejam efetivamente confirmados.
 
-Veja [a configuração da credencial](docs/cloudflare-setup.md). A publicação é manual em **Actions → Publicar no Cloudflare**. Não acione ainda para substituir o site atual: a migração dos dados e das rotinas precisa ser concluída. O workflow prepara as tabelas sem apagar dados existentes e publica um endereço `workers.dev`; não compra domínio nem habilita plano pago.
+Veja [a configuração da credencial](docs/cloudflare-setup.md). A publicação é manual em **Actions → Publicar no Cloudflare**. O novo endereço já é o destino operacional; o site anterior foi descontinuado. O workflow prepara as tabelas sem apagar dados existentes e publica um endereço `workers.dev`; não compra domínio nem habilita plano pago.
