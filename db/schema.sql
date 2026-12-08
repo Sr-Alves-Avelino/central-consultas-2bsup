@@ -34,6 +34,11 @@ CREATE INDEX IF NOT EXISTS item_supplier ON items(supplier_id);
 CREATE INDEX IF NOT EXISTS ata_uasg ON atas(uasg);
 CREATE INDEX IF NOT EXISTS ata_end ON atas(end);
 CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY,value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS snapshots (
+ id TEXT PRIMARY KEY,
+ payload TEXT NOT NULL,
+ checked_at TEXT NOT NULL
+);
 CREATE VIRTUAL TABLE IF NOT EXISTS item_fts USING fts5(description,content='items',content_rowid='id',tokenize='unicode61 remove_diacritics 2');
 CREATE VIRTUAL TABLE IF NOT EXISTS ata_fts USING fts5(objeto,content='atas',content_rowid='id',tokenize='unicode61 remove_diacritics 2');
 

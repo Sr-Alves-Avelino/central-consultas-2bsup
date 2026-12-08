@@ -1,0 +1,35 @@
+name: Publicar no Cloudflare
+# Manual during migration. A push must not publish an incomplete migration.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-publication
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: '7c86474c69433646b264a242eb7f3df5'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Conferir credencial configurada
+        run: test -n "$CLOUDFLARE_API_TOKEN"
+      - run: python -m unittest discover -s tests -v
+      - run: npm install --ignore-scripts
+      - run: node --experimental-strip-types tests/search.mjs
+      - run: npm run check
+      - run: npm run build
+      - name: Preparar tabelas sem excluir dados existentes
+        run: npx wrangler d1 execute central-consultas-2bsup --remote --file=db/schema.sql
+      - name: Publicar aplicação
+        run: npx wrangler deploy

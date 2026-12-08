@@ -1,6 +1,6 @@
 # Central de Consultas — 2º B Sup
 
-Migração em desenvolvimento para uma hospedagem Cloudflare independente do ChatGPT, com processamento externo em Python. **Este repositório ainda não contém a aplicação completa e não está pronto para publicação.** O endereço atual continua sendo utilizado durante a migração.
+Migração em desenvolvimento para uma hospedagem Cloudflare independente do ChatGPT, com processamento externo em Python. **A interface e a API de leitura estão preparadas; a carga remota e as rotinas de coleta ainda não estão concluídas.** O endereço atual continua sendo utilizado durante a migração.
 
 ## Primeira etapa disponível
 
@@ -10,6 +10,10 @@ Migração em desenvolvimento para uma hospedagem Cloudflare independente do Cha
 - Descrições completas e precisão decimal dos preços preservadas.
 - Remoções retidas por padrão; somente uma extração validada e completa pode gerar um plano de exclusões.
 - Testes de idempotência, alteração isolada, integridade, elegibilidade, precisão e atualização dos índices.
+- Interface React independente do ChatGPT, com identidade visual e filtros preservados.
+- API Cloudflare para consultar o catálogo compacto, ordenar, paginar e verificar uma ata no PNCP.
+- Configuração do banco D1 criado para o projeto e workflow manual de publicação, sem publicação automática a cada push.
+- Nenhuma rota pública de escrita; a nova coleta deverá usar a API autenticada do Cloudflare.
 
 Não há token, base de dados, dados internos ou senha neste repositório. Os exemplos e testes usam dados fictícios. Os comandos abaixo são locais, não publicam nem gravam no Cloudflare.
 
@@ -27,10 +31,24 @@ A data `--as-of` deve ser a data em que a extração foi filtrada. Para a primei
 
 ## Etapas seguintes
 
-1. Adaptar a interface e as consultas para este esquema, preservando filtros e paginação.
+1. Validar a interface e a API na hospedagem real após configurar a credencial.
 2. Implementar o aplicador D1 com checkpoints duráveis, idempotência e medição de `rows_written` incluindo índices. O plano offline **não** estima gravações reais D1.
 3. Migrar a coleta incremental e a reconciliação de arquivos oficiais para Python, preservando pendências e dados válidos.
 4. Configurar rotinas GitHub Actions com orçamento compartilhado e sem cobranças habilitadas.
 5. Fazer a carga inicial em etapas e validar a nova publicação antes de substituir o endereço atual ou desativar as tarefas existentes.
 
 O limite de armazenamento e a franquia diária são critérios de projeto, não garantia de capacidade ilimitada. A carga inicial e a manutenção terão medições independentes.
+
+## Aplicação web e configuração
+
+```bash
+npm install
+npm run check
+node --experimental-strip-types tests/search.mjs
+npm run build
+npx wrangler deploy --dry-run
+```
+
+O `wrangler.json` contém somente identificadores não secretos da conta e do banco. A interface é compilada como arquivos estáticos; somente `/api/*` passa pelo Worker. Os ícones locais foram preservados, sem depender do antigo domínio. A página inicial pode abrir antes da carga; os módulos informam preparação até que os dados e sua cobertura sejam efetivamente confirmados.
+
+Veja [a configuração da credencial](docs/cloudflare-setup.md). A publicação é manual em **Actions → Publicar no Cloudflare**. Não acione ainda para substituir o site atual: a migração dos dados e das rotinas precisa ser concluída. O workflow prepara as tabelas sem apagar dados existentes e publica um endereço `workers.dev`; não compra domínio nem habilita plano pago.
