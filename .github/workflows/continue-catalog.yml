@@ -1,5 +1,7 @@
 name: Continuar carga gratuita
 on:
+  schedule:
+    - cron: '20 0 * * *'
   workflow_dispatch:
     inputs:
       max_batches:
@@ -48,5 +50,5 @@ jobs:
       - name: Continuar carga e publicar cobertura parcial
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          MAX_BATCHES: ${{ inputs.max_batches || '1000' }}
-        run: python tools/d1_progressive.py --catalog data/catalog.sqlite --max-batches "$MAX_BATCHES" --daily-budget 60000
+          MAX_BATCHES: ${{ inputs.max_batches || '200' }}
+        run: python tools/d1_progressive.py --catalog data/catalog.sqlite --max-batches "$MAX_BATCHES" --daily-budget 20000
