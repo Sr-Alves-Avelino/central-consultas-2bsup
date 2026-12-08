@@ -40,7 +40,7 @@ def coverage(meta, digest, count, cursor, finished):
             'revision': f'{digest}:records:{cursor}', 'checkedAt': now,
             'lastAttemptAt': now, 'pending': meta['count'] - count,
             'message': ('Carga inicial concluída; atualização das fontes ainda pendente.' if finished else
-                        f'Carga inicial em andamento: {count:,} de {meta["count"]:,} itens importados. '
+                        f'Carga inicial em andamento: {count} de {meta["count"]} itens importados. '
                         'A consulta abrange somente os itens já carregados.')}
 
 
@@ -49,7 +49,8 @@ def run_progressive(client, source, meta, digest, max_batches=1000, budget=20000
     if not 1 <= max_batches <= 1000 or not 5000 <= budget <= 60000:
         raise ValueError('Limites inválidos')
     client = Meter(client)
-    client.batch([query(CONTROL), query(JOURNAL), query(READS)])
+    client.batch([query(CONTROL), query(JOURNAL), query(READS),
+                  query('CREATE INDEX IF NOT EXISTS import_batches_day ON import_batches(day)')])
     state = client.rows('SELECT * FROM import_progress WHERE id=1')
     if not state or state[0]['catalog'] != digest:
         raise ValueError('A continuação exige o checkpoint do mesmo catálogo')

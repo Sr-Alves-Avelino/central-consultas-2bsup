@@ -52,10 +52,10 @@ export default {
    if(path==='/api/atualizacao'&&request.method==='GET'){
     const [meta,own,participants]=await Promise.all([metadata(env.DB),snapshot(env,'own'),snapshot(env,'participants')]);
     const modules=[['own',own],['participants',participants],['federal',meta]] as const;
-    return json({checkedAt:new Date().toISOString(),targetHours:24,scheduleNote:'Atualizações executadas fora do site. A frequência e a cobertura dependem da conclusão da migração e da cota disponível.',modules:modules.map(([kind,d])=>{
+    return json({checkedAt:new Date().toISOString(),targetHours:24,initialLoadPending:meta.initialLoadComplete===false,scheduleNote:meta.initialLoadComplete===false?'Carga inicial automática diariamente, a partir das 21h20 de Brasília, conforme a cota gratuita. A atualização posterior das fontes ainda está pendente.':'Atualizações executadas fora do site. A frequência e a cobertura dependem da conclusão da migração e da cota disponível.',modules:modules.map(([kind,d])=>{
      const completed=d?.complete===true&&d?.lastCompletedAt;
      const fresh=completed&&Date.now()-Date.parse(completed)<86400000;
-     return {kind,state:fresh?'current':'partial',label:fresh?'Atualizado':d?'Atualização parcial':'Em preparação',recordCount:Number(d?.count??d?.rows?.length??0),pending:Number(d?.pending||0),lastAttemptAt:d?.lastAttemptAt||null,lastCompletedAt:completed||null,lastConfirmedAt:d?.lastConfirmedAt||null,changesThrough:d?.syncThrough||null,message:d?.message||(!d?'Carga ainda não concluída.':!completed?'A carga disponível ainda não comprova atualização completa.':!fresh?'A última atualização completa tem mais de 24 horas.':null)};
+     return {kind,state:fresh?'current':'partial',label:fresh?'Atualizado':d?'Atualização parcial':'Em preparação',recordCount:Number(d?.count??d?.rows?.length??0),pending:Number(d?.pending||0),initialLoadPending:d?.initialLoadComplete===false,lastAttemptAt:d?.lastAttemptAt||null,lastCompletedAt:completed||null,lastConfirmedAt:d?.lastConfirmedAt||null,changesThrough:d?.syncThrough||null,message:d?.message||(!d?'Carga ainda não concluída.':!completed?'A carga disponível ainda não comprova atualização completa.':!fresh?'A última atualização completa tem mais de 24 horas.':null)};
     })});
    }
    if(path==='/api/verificar-ata'&&request.method==='POST'){
