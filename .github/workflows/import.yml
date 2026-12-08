@@ -1,0 +1,73 @@
+name: Importar catálogo no D1
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_id:
+        description: 'ID do artifact deste repositório contendo somente catalog.sqlite'
+        required: true
+        type: string
+      catalog_sha256:
+        description: 'SHA-256 do catalog.sqlite conferido na preparação'
+        required: true
+        type: string
+      apply:
+        description: 'Gravar um lote piloto no D1 (desmarcado apenas confere o arquivo)'
+        default: false
+        type: boolean
+permissions:
+  contents: read
+  actions: read
+# Use the same exclusion group as deploy.yml.
+concurrency:
+  group: cloudflare-publication
+  cancel-in-progress: false
+jobs:
+  import:
+    # Credentials and production writes only from the reviewed default branch.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testar importador
+        run: python -m unittest discover -s tests -v
+      - name: Obter catálogo do artifact deste repositório
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ARTIFACT_ID: ${{ inputs.artifact_id }}
+          EXPECTED_SHA: ${{ inputs.catalog_sha256 }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os, re
+          if not re.fullmatch(r'[1-9][0-9]*', os.environ['ARTIFACT_ID']):
+              raise SystemExit('ID de artifact inválido')
+          if not re.fullmatch(r'[a-f0-9]{64}', os.environ['EXPECTED_SHA']):
+              raise SystemExit('SHA-256 inválido')
+          PY
+          mkdir -p data
+          gh api "repos/$REPO/actions/artifacts/$ARTIFACT_ID/zip" > data/catalog.zip
+          python - <<'PY'
+          import hashlib, os, shutil, zipfile
+          from pathlib import Path
+          with zipfile.ZipFile('data/catalog.zip') as archive:
+              entries = archive.infolist()
+              if len(entries) != 1 or entries[0].filename != 'catalog.sqlite' or entries[0].file_size > 450_000_000:
+                  raise SystemExit('Artifact deve conter somente catalog.sqlite, até 450 MB')
+              with archive.open(entries[0]) as source, open('data/catalog.sqlite', 'wb') as target:
+                  shutil.copyfileobj(source, target)
+          digest = hashlib.file_digest(open('data/catalog.sqlite', 'rb'), 'sha256').hexdigest()
+          if digest != os.environ['EXPECTED_SHA']:
+              raise SystemExit('SHA-256 divergente; nenhuma gravação autorizada')
+          PY
+      - name: Conferir catálogo sem gravar no D1
+        run: python tools/d1_import.py --catalog data/catalog.sqlite
+      - name: Gravar um lote piloto e registrar checkpoint
+        if: inputs.apply
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python tools/d1_import.py --catalog data/catalog.sqlite --apply --max-batches 1
