@@ -48,8 +48,11 @@ dados; a coleta e reconciliação incremental ainda precisam ser implementadas.
 - Publicação com consulta parcial: execução 48159008945 concluída com sucesso.
 - Agenda reduzida para uma execução diária após revisão automática rejeitar
   quatro execuções por dia; a configuração reduzida foi aceita.
-- A carga ampliada de hoje foi iniciada na execução 48159486366, com o mesmo
-  orçamento diário de 20 mil. O estado atual está no D1 e no painel da aplicação.
+- A carga ampliada de hoje terminou com sucesso na execução 48159486366:
+  1.900 itens confirmados, checkpoint records/1900. Foram 187 lotes adicionais
+  e 12.836 gravações reportadas nessa execução, além dos pilotos e margens do
+  diário. Pausa automática pelo orçamento operacional diário; retomada diária
+  configurada. O banco reportou 1.040.384 bytes ao fim da execução.
 
 Não estimar prazo total pela velocidade do piloto: índices, cotas diárias,
 leituras e distribuição dos registros influenciam a duração. O limite de 200
