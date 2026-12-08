@@ -158,6 +158,8 @@ def run(client, db, meta, catalog, batch_size=10, max_batches=1, budget=20000, h
         client.batch([query("INSERT INTO import_progress VALUES(1,?,?,'atas',0)", catalog, meta["as_of"])])
     elif state[0]["catalog"] != catalog:
         raise ValueError("Outro catálogo está associado ao checkpoint; troca de fonte exige reconciliação")
+    elif state[0]["phase"] == "records":
+        raise ValueError("Carga progressiva ativa; use d1_progressive.py para continuar")
     done, writes = 0, 0
     for _ in range(max_batches):
         state = client.rows("SELECT * FROM import_progress WHERE id=1")[0]

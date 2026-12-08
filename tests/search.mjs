@@ -26,6 +26,8 @@ while(r.nextCursor){r=await search(db,{filters:{code:'123'},pageSize:10,order:'p
 assert.equal(seen.length,27);assert.equal(new Set(seen).size,27);
 r=await search(db,{filters:{text:'escritorio'},pageSize:100});assert.equal(r.totalCount,27);
 r=await search(db,{filters:{text:'papel'}});assert.equal(r.totalCount,1);
+meta('initialLoadComplete',false);meta('count',29);meta('expectedCount',255861);
+r=await search(db,{filters:{text:'papel'}});assert.equal(r.initialLoadPending,true);assert.equal(r.loadedCount,29);assert.equal(r.expectedCount,255861);
 r=await search(db,{filters:{unitName:'sao paulo',supplier:'sao joao',ata:'1/2026',purchase:'90001',year:'2026',item:'1'}});assert.equal(r.totalCount,1);
 r=await search(db,{filters:{code:'123',minPrice:'5',maxPrice:'7'},order:'price_desc'});assert.deepEqual(r.rows.map(x=>x.valorUnitario),[7,6,5]);
 r=await search(db,{filters:{code:'123'},pageSize:10});const cursor=r.nextCursor;
