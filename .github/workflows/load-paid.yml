@@ -1,0 +1,57 @@
+name: Carga acelerada no plano pago
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Executar piloto ou continuar até concluir o catálogo'
+        type: choice
+        default: pilot
+        options: [pilot, full]
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-publication
+  cancel-in-progress: false
+jobs:
+  load:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testar segurança e retomada da carga
+        run: python -m unittest discover -s tests -q
+      - name: Obter catálogo validado sem trocar a fonte
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p data
+          gh release download catalogo-piloto-20261208 --pattern catalog.sqlite.gz --dir data
+          python - <<'PY'
+          import gzip, hashlib
+          from pathlib import Path
+          target = Path('data/catalog.sqlite')
+          with gzip.open('data/catalog.sqlite.gz', 'rb') as src, target.open('wb') as dst:
+              total = 0
+              while chunk := src.read(1024 * 1024):
+                  total += len(chunk)
+                  if total > 450_000_000:
+                      raise SystemExit('Catálogo excede 450 MB')
+                  dst.write(chunk)
+          if hashlib.file_digest(target.open('rb'), 'sha256').hexdigest() != '5927ff2405cb9affa5e34fd1d2d34908f39e5eb9d7103ea432de71de5a42c466':
+              raise SystemExit('Hash divergente; nenhuma gravação permitida')
+          PY
+      - name: Carregar com orçamento acumulado e checkpoint
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          LOAD_MODE: ${{ inputs.mode }}
+        run: |
+          case "$LOAD_MODE" in
+            pilot) python tools/d1_progressive.py --catalog data/catalog.sqlite --plan paid --batch-size 100 --max-batches 3 --seconds 600 ;;
+            full) python tools/d1_progressive.py --catalog data/catalog.sqlite --plan paid --batch-size 250 --max-batches 10000 --seconds 18000 ;;
+            *) exit 1 ;;
+          esac
