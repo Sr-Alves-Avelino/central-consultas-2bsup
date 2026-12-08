@@ -18,7 +18,7 @@ async function input(request:Request){
 const active=(r:any)=>r.dataVigenciaInicial?.slice(0,10)<=today()&&r.dataVigenciaFinal?.slice(0,10)>=today()&&!r.ataExcluido&&!r.itemExcluido&&!r.dataHoraExclusao;
 
 async function official(url:string){
- const response=await fetch(url,{signal:AbortSignal.timeout(20000),redirect:'error'});
+ const response=await fetch(url,{signal:AbortSignal.timeout(20000),redirect:'manual'});
  if(!response.ok)throw Error('A fonte oficial está indisponível. Tente novamente mais tarde.');
  return response.json() as Promise<any>;
 }
