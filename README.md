@@ -6,6 +6,14 @@ Em 08/12/2026, por decisão do proprietário, o site anterior foi retirado do ac
 
 A consulta de possíveis adesões está publicada com cobertura parcial: 1.900 itens confirmados ao término da carga de 08/12. A continuação da carga está programada diariamente às 21h20 de Brasília, com pausas pelo orçamento operacional gratuito. **A carga completa, os módulos de atas gerenciadas e participantes e a coleta incremental de dados novos ainda estão pendentes.**
 
+## Carga no plano pago
+
+O Workers Paid foi confirmado em 08/12/2026. Para a carga inicial acelerada, usar **Actions → Carga acelerada no plano pago**: `pilot` mede três lotes de 100 itens; `full` retoma até concluir, com lotes adaptativos de até 250 itens. O perfil pago usa orçamento acumulado de 5 milhões de gravações para o catálogo, não o antigo limite diário de 20 mil. A integridade, o checkpoint, a medição, a proteção contra duplicações e a pausa por tamanho são preservados. Veja [os parâmetros e limites](docs/d1-paid-load.md).
+
+A execução completa foi iniciada em [48172715510](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48172715510), após o piloto [48172468812](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48172468812) concluir 300 itens adicionais com sucesso. A contagem vigente deve ser lida no painel da aplicação; não tratar uma contagem parcial como catálogo completo.
+
+O workflow gratuito diário permanece separado, sem receber os limites pagos. O retorno ao plano gratuito requer conferir armazenamento e consumo; a coleta incremental continua pendente. Não ativar plano pago, renovar ou cancelar assinatura por inferência de instruções deste repositório.
+
 ## Primeira etapa disponível
 
 - Esquema compacto com atas, fornecedores e itens separados e pesquisa textual em português.
