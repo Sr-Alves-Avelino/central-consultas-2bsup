@@ -13,8 +13,9 @@ export default function Home(){
  const heading=useRef<HTMLHeadingElement>(null),first=useRef(true);
  useEffect(()=>{if(first.current){first.current=false;return;}heading.current?.focus();window.scrollTo(0,0);},[area]);
  const photo=area!=='busca';
- return <div className={'portal '+(photo?'photo-portal':'')}>
- {photo?<div className="ceremony-background" aria-hidden="true"/>:<header className="masthead"><button className="identity" onClick={()=>setArea('inicio')} aria-label="Voltar ao início"><img src="/brasao-2bsup.png" alt="Brasão do 2º Batalhão de Suprimento"/><span>EXÉRCITO BRASILEIRO<strong>2º Batalhão de Suprimento</strong></span></button><span className="header-unit">SALC · UASG 160494</span></header>}
+ return <div className={'portal scene-portal '+(photo?'photo-portal':'')}>
+ <div className="ceremony-background" aria-hidden="true"/>
+ {!photo&&<header className="masthead"><button className="identity" onClick={()=>setArea('inicio')} aria-label="Voltar ao início"><img src="/brasao-2bsup.png" alt="Brasão do 2º Batalhão de Suprimento"/><span>EXÉRCITO BRASILEIRO<strong>2º Batalhão de Suprimento</strong></span></button><span className="header-unit">SALC · UASG 160494</span></header>}
  {photo&&<nav className="photo-nav" aria-label="Navegação">{area!=='inicio'?<button onClick={()=>setArea(area==='atualizacao'?'atas':'inicio')}><ArrowLeft size={18}/>{area==='atualizacao'?'Voltar à Central de Atas':'Início'}</button>:<span className="photo-unit">SALC · UASG 160494</span>}{area==='atas'&&<button onClick={()=>setArea('atualizacao')}><RefreshCw size={17}/>Conferir atualização</button>}</nav>}
  <main className={photo?'photo-main':'search-main'}>
  {area==='inicio'?<section className="photo-landing"><img className="hero-shield" src="/brasao-2bsup.png" alt="Brasão do 2º B Sup"/><Symbols/><h1 ref={heading} tabIndex={-1}>2º Batalhão de Suprimento</h1><p className="photo-subtitle">Central de Consultas</p><div className="photo-options home-options"><button onClick={()=>setArea('atas')}>Central de Atas</button><a href={RGO} target="_blank" rel="noreferrer">RGO<span className="sr-only"> (abre em nova aba)</span></a></div></section>
