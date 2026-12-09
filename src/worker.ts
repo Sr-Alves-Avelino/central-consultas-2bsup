@@ -1,5 +1,6 @@
 import {metadata,search,type Database} from './search';
 import {MANAGERS} from '../lib/participations';
+import {participationRows} from './participants';
 
 type Env={DB:Database,ASSETS:{fetch(request:Request):Promise<Response>}};
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -47,10 +48,12 @@ export default {
    }
    if(path==='/api/participacoes'&&request.method==='GET'){
     const d=await snapshot(env,'participants');
-    return json({...d,rows:(d?.rows||[]).filter((r:any)=>active(r)&&String(r.participation?.codigoUnidade)==='160494'&&String(r.participation?.tipoUnidade).toUpperCase()==='PARTICIPANTE'&&!r.participation?.dataHoraExclusao),scans:d?.scans||[],managers:MANAGERS,note:d?.note||'Aguardando a transferência e conferência das participações. Ausência de resultados não comprova ausência de registros.'});
+    const rows=d?.storage==='participation-snapshots-v1'?await participationRows(env.DB,today()):(d?.rows||[]).filter((r:any)=>active(r)&&String(r.participation?.codigoUnidade)==='160494'&&String(r.participation?.tipoUnidade).toUpperCase()==='PARTICIPANTE'&&!r.participation?.dataHoraExclusao);
+    return json({...d,rows,checkedAt:rows.map((r:any)=>r.confirmedAt).filter(Boolean).sort().at(-1)||d?.checkedAt||null,scans:d?.scans||[],managers:MANAGERS,note:d?.note||'Aguardando a transferência e conferência das participações. Ausência de resultados não comprova ausência de registros.'});
    }
    if(path==='/api/atualizacao'&&request.method==='GET'){
     const [meta,own,participants]=await Promise.all([metadata(env.DB),snapshot(env,'own'),snapshot(env,'participants')]);
+    if(participants?.storage==='participation-snapshots-v1')participants.count=(await participationRows(env.DB,today())).length;
     const modules=[['own',own],['participants',participants],['federal',meta]] as const;
     return json({checkedAt:new Date().toISOString(),targetHours:24,loadPlan:meta.loadPlan||'free',initialLoadPending:meta.initialLoadComplete===false,scheduleNote:meta.initialLoadComplete===false&&meta.loadPlan==='paid'?'Carga acelerada do catálogo em andamento no plano pago, com progresso salvo a cada lote. A atualização posterior das fontes ainda está pendente.':meta.initialLoadComplete===false?'Carga inicial automática diariamente, a partir das 21h20 de Brasília, conforme a cota gratuita. A atualização posterior das fontes ainda está pendente.':'Atualizações executadas fora do site. A frequência e a cobertura dependem da conclusão da migração e da cota disponível.',modules:modules.map(([kind,d])=>{
      const completed=d?.complete===true&&d?.lastCompletedAt;

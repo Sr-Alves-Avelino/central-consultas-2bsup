@@ -1,0 +1,60 @@
+# Participações GCALC — UASG 160494
+
+O workflow **Atualizar participações GCALC** inicia diariamente às 3h de
+Brasília (`0 6 * * *` UTC), sujeito a atrasos do GitHub e à fila compartilhada
+com atas próprias, carga e publicação. Consulta diretamente o Compras.gov.br;
+não usa o site descontinuado nem escreve por uma rota pública do aplicativo.
+
+O levantamento cobre as 15 gerenciadoras de `lib/participations.ts`, começando
+por 160488, e inícios de vigência nos últimos 730 dias. Para cada item vigente,
+percorre todas as páginas das unidades. Só confirma tipo PARTICIPANTE,
+UASG 160494, fornecedor identificado e correspondente, sem exclusão.
+O documento do fornecedor é separado do nome antes de comparar; números na
+razão social não alteram o documento. Linhas que diferem somente em metadados
+de catálogo não duplicam uma participação. Quantidades conflitantes ou
+fornecedor ausente geram pendência, preservando a confirmação anterior.
+
+Valores decimais, descrições, quantidade registrada e saldo informado são
+preservados. Esses saldos são os declarados na fonte na data individual de
+conferência; não representam reserva ou garantia de disponibilidade.
+
+Os itens confirmados são salvos individualmente em snapshots `participation:`.
+O resumo `participants` e o progresso são atômicos com a confirmação. A aplicação
+lê os registros individualizados, filtra vigência, exclusão, UASG e fornecedor,
+e mantém os filtros locais e agrupamento por pregão/ata. É necessário publicar
+essa versão do Worker para exibir o novo armazenamento. O painel mostra o
+levantamento parcial enquanto houver páginas ou tentativas pendentes.
+
+Falhas de item são isoladas após duas tentativas; HTTP 429 e `Retry-After`
+pausam a coleta. A conclusão também reconfere registros anteriormente confirmados
+que a descoberta deixou de retornar. Ausência na descoberta, isoladamente,
+nunca apaga uma confirmação. Somente a leitura completa das unidades do item
+pode retirar esse snapshot público; falhas preservam os dados. Snapshots de
+atas próprias e o catálogo federal não são alterados pela coleta GCALC.
+
+Cada transação tem no máximo 500 KB; descrições não são truncadas. O progresso
+e o diário de medição ficam no D1. Uma resposta perdida do D1 bloqueia repetição,
+mesmo em outro dia. Divergência de totais entre páginas bloqueia a conclusão
+do recorte para revisão. Há limites de 5 horas, 30 mil etapas por execução e
+450 MB de armazenamento observado. O processo retoma do checkpoint em execuções
+posteriores. Concluir um recorte antigo não marca o módulo como atualizado hoje.
+
+O agendamento usa orçamento operacional gratuito: 20 mil gravações por dia UTC,
+reserva de 5 mil, compartilhado com a carga inicial e as atas próprias. Pode
+precisar de vários dias para completar a descoberta; agendamento diário não
+garante que todo o recorte seja reconferido em 24 horas. No plano pago ativo,
+uma execução manual pode selecionar `paid` (5 milhões de gravações operacionais
+compartilhadas no dia). `pilot` limita a 20 etapas; `full` permite continuar até
+os limites. O campo não altera a assinatura nem impõe teto à fatura da conta.
+O retorno ao gratuito requer conferir o consumo real de manutenção.
+
+Inspeção sem gravação: `python tools/refresh_participants.py`.
+Execução autenticada: `python tools/refresh_participants.py --apply`.
+Credencial somente no segredo GitHub já existente.
+
+O catálogo federal de possíveis adesões ainda depende de outra rotina de
+reconciliação/coleta incremental. Sua carga inicial concluída não representa
+atualização automática das fontes.
+
+Referência: [Swagger oficial Compras.gov.br](https://dadosabertos.compras.gov.br/swagger-ui/index.html),
+`2_consultarARPItem` e `3_consultarUnidadesItem`, módulo ARP.

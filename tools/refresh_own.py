@@ -204,6 +204,10 @@ def run(client, fetch=official, max_steps=500, seconds=7200, budget=20000, plan=
         usage = client.rows('SELECT COALESCE(SUM(rows_written),0) spent,COUNT(*)-COUNT(rows_written) uncertain FROM own_refresh_batches WHERE day=?', day)[0]
         # Initial-load and unit-refresh share a conservative daily write budget.
         imports = client.rows('SELECT COALESCE(SUM(rows_written),0) spent,COUNT(*)-COUNT(rows_written) uncertain FROM import_batches WHERE day=?', day)[0]
+        if client.rows("SELECT name FROM sqlite_master WHERE type='table' AND name='participant_refresh_batches'"):
+            participants = client.rows('SELECT COALESCE(SUM(rows_written),0) spent,COUNT(*)-COUNT(rows_written) uncertain FROM participant_refresh_batches WHERE day=?',day)[0]
+            imports['spent'] += participants['spent']
+            imports['uncertain'] += participants['uncertain']
         if usage['uncertain'] or client.rows('SELECT step FROM own_refresh_batches WHERE rows_written IS NULL LIMIT 1'):
             raise RuntimeError('Lote de atualização sem medição confirmada; não será repetido automaticamente.')
         if imports['uncertain'] or usage['spent'] + imports['spent'] + 5000 > budget:
