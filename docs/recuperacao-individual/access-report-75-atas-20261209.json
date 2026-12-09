@@ -1,0 +1,2409 @@
+{
+  "totalCases": 75,
+  "examined": 75,
+  "remoteWrites": 0,
+  "discovery": "paused_by_user",
+  "checkedAt": "2026-12-09T23:31:11.291113+00:00",
+  "cases": [
+    {
+      "pncp": "00348003000110-1-001337/2026-000005",
+      "checkedAt": "2026-12-09T23:17:24.510878+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00348003000110/compras/2026/1337/atas/5/arquivos/1",
+          "sequence": 1,
+          "sha256": "ab23921a9776a09ed083ca04e75116daf87938bdc4e93200199b5b4ab6ec025d",
+          "bytes": 107577,
+          "pages": 9,
+          "textCharacters": 28783,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00137",
+      "year": 2026,
+      "uasg": "135014",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-07T09:37:38",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00348003000110/compras/2026/1337/atas/5",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-015999/2026-000012",
+      "checkedAt": "2026-12-09T23:17:24.511690+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/15999/atas/12/arquivos/1",
+          "sequence": 1,
+          "sha256": "ccb661043aa99c634ee7b9edc59c77681b1f6c3a90136e36fc05cf1389edf3ac",
+          "bytes": 1211654,
+          "pages": 50,
+          "textCharacters": 221907,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00070",
+      "year": 2026,
+      "uasg": "160247",
+      "source": "Contratos.gov.br",
+      "publication": "2026-11-06T12:52:46",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/15999/atas/12",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-018928/2026-000018",
+      "checkedAt": "2026-12-09T23:17:42.442829+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/18928/atas/18/arquivos/1",
+          "sequence": 1,
+          "sha256": "4f39fd5d164455c8d185bd44c4bc6c2acf29c8726856bcce7fc8d5aaa3d709a2",
+          "bytes": 872034,
+          "pages": 8,
+          "textCharacters": 39626,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00347",
+      "year": 2026,
+      "uasg": "160088",
+      "source": "Contratos.gov.br",
+      "publication": "2026-11-04T14:15:53",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/18928/atas/18",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-020163/2026-000035",
+      "checkedAt": "2026-12-09T23:17:43.796398+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20163/atas/35/arquivos/1",
+          "sequence": 1,
+          "sha256": "c1e02f8c26e0d0c40d3aba6defdd86a626a3dcc1762662c687a32c3e0c6ef640",
+          "bytes": 247907,
+          "pages": 10,
+          "textCharacters": 30634,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00157",
+      "year": 2026,
+      "uasg": "160229",
+      "source": "Contratos.gov.br",
+      "publication": "2026-11-05T15:51:09",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/20163/atas/35",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-020168/2026-000002",
+      "checkedAt": "2026-12-09T23:17:59.870529+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20168/atas/2/arquivos/1",
+          "sequence": 1,
+          "sha256": "4cbb4e379705691b22e2e85bdcb1f3a7c9ade0e7103354d134d201518f4245d2",
+          "bytes": 463374,
+          "pages": 13,
+          "textCharacters": 33394,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00085",
+      "year": 2026,
+      "uasg": "160150",
+      "source": "Contratos.gov.br",
+      "publication": "2026-11-18T15:58:03",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/20168/atas/2",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-020262/2026-000009",
+      "checkedAt": "2026-12-09T23:18:00.595863+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20262/atas/9/arquivos/1",
+          "sequence": 1,
+          "sha256": "04daf0763bc3bfae022cf776ca686550e1d684a7a44428a3c778ce4262ce4659",
+          "bytes": 3294721,
+          "pages": 8,
+          "textCharacters": 27870,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00022",
+      "year": 2026,
+      "uasg": "160056",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:16:15",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/20262/atas/9",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-020262/2026-000010",
+      "checkedAt": "2026-12-09T23:18:17.717334+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20262/atas/10/arquivos/1",
+          "sequence": 1,
+          "sha256": "8ae3bc2a46f0db6c0419d80f1db68edeb73fa70ba435fb5372f68ca51ece975d",
+          "bytes": 161442,
+          "pages": 8,
+          "textCharacters": 28374,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00023",
+      "year": 2026,
+      "uasg": "160056",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:20:29",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/20262/atas/10",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-020936/2026-000023",
+      "checkedAt": "2026-12-09T23:18:22.648354+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20936/atas/23/arquivos/1",
+          "sequence": 1,
+          "sha256": "f1aa4f3e030a353cd49a7fde5cf38f941581e884756a2600f125bf59eb10c723",
+          "bytes": 900797,
+          "pages": 8,
+          "textCharacters": 30631,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "46025",
+      "year": 2026,
+      "uasg": "160209",
+      "source": "Contratos.gov.br",
+      "publication": "2026-11-06T07:35:16",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/20936/atas/23",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-021339/2026-000020",
+      "checkedAt": "2026-12-09T23:18:34.957318+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21339/atas/20/arquivos/1",
+          "sequence": 1,
+          "sha256": "a391e778a7a6345812e969ba857541114753d44f7c79b2b5ea60d7607143bb66",
+          "bytes": 563192,
+          "pages": 10,
+          "textCharacters": 33632,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00284",
+      "year": 2026,
+      "uasg": "160223",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T07:48:39",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/21339/atas/20",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-021608/2026-000001",
+      "checkedAt": "2026-12-09T23:18:35.815533+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21608/atas/1/arquivos/1",
+          "sequence": 1,
+          "sha256": "e047bc74e4621f0737ad82e35bcaaecd2dfa07643681193b252080bff3367f9f",
+          "bytes": 426822,
+          "pages": 17,
+          "textCharacters": 77178,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21608/atas/1/arquivos/2",
+          "sequence": 2,
+          "sha256": "d1a6a0610c95b1dbedb1dec27fe171faf3d2f5cf42f21d66a56cbde9bcd8d4aa",
+          "bytes": 770318,
+          "pages": 29,
+          "textCharacters": 111897,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21608/atas/1/arquivos/3",
+          "sequence": 3,
+          "sha256": "d031e2143d3b5f905c71af35bcac307212ddbfdd2ebe3704c59b6c65a3dc2a08",
+          "bytes": 6808619,
+          "pages": 34,
+          "textCharacters": 41488,
+          "textAccessible": true,
+          "priceTablePresent": false
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00123",
+      "year": 2026,
+      "uasg": "160365",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-01T09:17:01",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/21608/atas/1",
+      "primaryDocuments": 3,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-021912/2026-000001",
+      "checkedAt": "2026-12-09T23:18:53.237230+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21912/atas/1/arquivos/1",
+          "sequence": 1,
+          "sha256": "ffacec8dffebb2995de0c89580a3fb3d2895d2cd70a48da864470515a1c30b2d",
+          "bytes": 275720,
+          "pages": 8,
+          "textCharacters": 30052,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00124",
+      "year": 2026,
+      "uasg": "160206",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:28:30",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/21912/atas/1",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-021912/2026-000002",
+      "checkedAt": "2026-12-09T23:19:12.772351+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21912/atas/2/arquivos/1",
+          "sequence": 1,
+          "sha256": "fd073cd5034e911c9ff2ea6f6641b510bf4ceabfd8922d0bf9b2f26e0e3ad76f",
+          "bytes": 258211,
+          "pages": 8,
+          "textCharacters": 28282,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00125",
+      "year": 2026,
+      "uasg": "160206",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:30:09",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/21912/atas/2",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-021912/2026-000003",
+      "checkedAt": "2026-12-09T23:19:13.736372+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21912/atas/3/arquivos/1",
+          "sequence": 1,
+          "sha256": "ebdebee4e72a45d82c5c41f1aeba1a0016383c9076147fc60806cae4215409a0",
+          "bytes": 239904,
+          "pages": 7,
+          "textCharacters": 26116,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00126",
+      "year": 2026,
+      "uasg": "160206",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:31:19",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/21912/atas/3",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-021912/2026-000004",
+      "checkedAt": "2026-12-09T23:19:27.279697+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21912/atas/4/arquivos/1",
+          "sequence": 1,
+          "sha256": "73e079e5879dd16f51e1ea600853120ceaf431a34489cf84b26bf3f4902868b5",
+          "bytes": 238354,
+          "pages": 7,
+          "textCharacters": 25660,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00127",
+      "year": 2026,
+      "uasg": "160206",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:33:02",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/21912/atas/4",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-021912/2026-000005",
+      "checkedAt": "2026-12-09T23:19:27.430356+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21912/atas/5/arquivos/1",
+          "sequence": 1,
+          "sha256": "02bfea1e741a6e4816c151a2b619946190f815af2f8b46b41a314160be26f0c1",
+          "bytes": 235957,
+          "pages": 7,
+          "textCharacters": 25472,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00128",
+      "year": 2026,
+      "uasg": "160206",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:33:56",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/21912/atas/5",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-021912/2026-000006",
+      "checkedAt": "2026-12-09T23:19:47.791407+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21912/atas/6/arquivos/1",
+          "sequence": 1,
+          "sha256": "29610c6a9563f61684b641701df37c10b78dc076910580db33be686bbf9e9554",
+          "bytes": 235522,
+          "pages": 7,
+          "textCharacters": 25498,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00129",
+      "year": 2026,
+      "uasg": "160206",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:34:53",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/21912/atas/6",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-022501/2026-000001",
+      "checkedAt": "2026-12-09T23:19:48.184822+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/1/arquivos/1",
+          "sequence": 1,
+          "sha256": "eee79a001890923823fdf6d2486f9bf1f77ca65d45fe7b9f74eead88353c03ad",
+          "bytes": 323275,
+          "pages": 8,
+          "textCharacters": 28718,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00184",
+      "year": 2026,
+      "uasg": "160168",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:39:54",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/22501/atas/1",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-022501/2026-000002",
+      "checkedAt": "2026-12-09T23:20:08.342930+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/2/arquivos/1",
+          "sequence": 1,
+          "sha256": "d8031c877216c9b2f50259856978f99613e4486634ec5112ac0faa8669a04385",
+          "bytes": 281030,
+          "pages": 7,
+          "textCharacters": 26707,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00284",
+      "year": 2026,
+      "uasg": "160168",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:46:00",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/22501/atas/2",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-022501/2026-000003",
+      "checkedAt": "2026-12-09T23:20:08.538046+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/3/arquivos/1",
+          "sequence": 1,
+          "sha256": "635d5bcfd024af5d5a89ac0790053e49f10c00c3f6c7f453856813fb4c85ccd9",
+          "bytes": 3318924,
+          "pages": 7,
+          "textCharacters": 26563,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00384",
+      "year": 2026,
+      "uasg": "160168",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:51:40",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/22501/atas/3",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-022501/2026-000004",
+      "checkedAt": "2026-12-09T23:20:28.112857+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/4/arquivos/1",
+          "sequence": 1,
+          "sha256": "760c24f45606783262de2ee9daccc4e88307eec9a1d507a3be240c3de88c6137",
+          "bytes": 270495,
+          "pages": 7,
+          "textCharacters": 26710,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00484",
+      "year": 2026,
+      "uasg": "160168",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:55:18",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/22501/atas/4",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-022501/2026-000005",
+      "checkedAt": "2026-12-09T23:20:31.659369+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/5/arquivos/1",
+          "sequence": 1,
+          "sha256": "7bad6e3123009db23e3547aa3881675d9fb5100d0d206a3ba2081304958d0e45",
+          "bytes": 2236056,
+          "pages": 7,
+          "textCharacters": 26312,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00584",
+      "year": 2026,
+      "uasg": "160168",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:59:25",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/22501/atas/5",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-022501/2026-000006",
+      "checkedAt": "2026-12-09T23:20:46.739826+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/6/arquivos/1",
+          "sequence": 1,
+          "sha256": "66e41274fe5fa94e997d2f0d510311e78c76c6037b7544aae47b9aca40933871",
+          "bytes": 342401,
+          "pages": 7,
+          "textCharacters": 25985,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00684",
+      "year": 2026,
+      "uasg": "160168",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T09:02:46",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/22501/atas/6",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-022501/2026-000007",
+      "checkedAt": "2026-12-09T23:20:49.532385+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/7/arquivos/1",
+          "sequence": 1,
+          "sha256": "b6f357096782ff4fd0e1035e6fd65454cb92deec5b7488b0c2baca5d6f91c43d",
+          "bytes": 280194,
+          "pages": 7,
+          "textCharacters": 26492,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00784",
+      "year": 2026,
+      "uasg": "160168",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T09:08:00",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/22501/atas/7",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394452000103-1-022501/2026-000008",
+      "checkedAt": "2026-12-09T23:21:07.342341+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/8/arquivos/1",
+          "sequence": 1,
+          "sha256": "d0757cec983ecac6919e4c65de578c79a3df1a5baf82a99c79c8930731466cb4",
+          "bytes": 545031,
+          "pages": 7,
+          "textCharacters": 26496,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00884",
+      "year": 2026,
+      "uasg": "160168",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T09:10:40",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394452000103/compras/2026/22501/atas/8",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394502000144-1-008287/2026-000008",
+      "checkedAt": "2026-12-09T23:21:07.455079+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/8287/atas/8/arquivos/1",
+          "sequence": 1,
+          "sha256": "fe0a97e1d652da49061b324a59347a5fcb3f55d6ecf0706f304611cff1795f86",
+          "bytes": 221027,
+          "pages": 11,
+          "textCharacters": 29809,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00179",
+      "year": 2026,
+      "uasg": "791010",
+      "source": "Contratos.gov.br",
+      "publication": "2026-10-21T08:52:31",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394502000144/compras/2026/8287/atas/8",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394502000144-1-010147/2026-000005",
+      "checkedAt": "2026-12-09T23:21:32.842021+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/10147/atas/5/arquivos/1",
+          "sequence": 1,
+          "sha256": "4bf24ce386f15cfd072a5879ef0c412c959adcc9c5765c8aa5032d0263b5122b",
+          "bytes": 2453367,
+          "pages": 9,
+          "textCharacters": 32844,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00006",
+      "year": 2026,
+      "uasg": "773202",
+      "source": "Contratos.gov.br",
+      "publication": "2026-11-05T13:38:04",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394502000144/compras/2026/10147/atas/5",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394502000144-1-011225/2026-000001",
+      "checkedAt": "2026-12-09T23:21:32.912431+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11225/atas/1/arquivos/1",
+          "sequence": 1,
+          "sha256": "aceea067cf564e6736c2370be1fab80e3a84e8f0c0f3bf758c25fe7145359910",
+          "bytes": 1729099,
+          "pages": 9,
+          "textCharacters": 32257,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00235",
+      "year": 2026,
+      "uasg": "765720",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:13:38",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394502000144/compras/2026/11225/atas/1",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394502000144-1-011225/2026-000002",
+      "checkedAt": "2026-12-09T23:21:53.655314+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11225/atas/2/arquivos/1",
+          "sequence": 1,
+          "sha256": "8a9bb6169443930c3862cc385afe67d85259da347986a730ea27163c7addb3a3",
+          "bytes": 1890895,
+          "pages": 9,
+          "textCharacters": 38076,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00233",
+      "year": 2026,
+      "uasg": "765720",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:20:25",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394502000144/compras/2026/11225/atas/2",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394502000144-1-011225/2026-000003",
+      "checkedAt": "2026-12-09T23:21:54.264496+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11225/atas/3/arquivos/1",
+          "sequence": 1,
+          "sha256": "bf20862e24564223ac2e8a77cdb74ca8419a7e0572e642d3a3e8c34b49d104bf",
+          "bytes": 1846004,
+          "pages": 9,
+          "textCharacters": 33185,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00232",
+      "year": 2026,
+      "uasg": "765720",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:26:02",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394502000144/compras/2026/11225/atas/3",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394502000144-1-011225/2026-000004",
+      "checkedAt": "2026-12-09T23:22:13.436690+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11225/atas/4/arquivos/1",
+          "sequence": 1,
+          "sha256": "13af9a6910e1642ca35bce4b3deed28a21c700beb8d3cccfd1b5d002f4eaf7a3",
+          "bytes": 1701236,
+          "pages": 9,
+          "textCharacters": 33499,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00231",
+      "year": 2026,
+      "uasg": "765720",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:34:21",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394502000144/compras/2026/11225/atas/4",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394502000144-1-011225/2026-000005",
+      "checkedAt": "2026-12-09T23:22:13.609458+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11225/atas/5/arquivos/1",
+          "sequence": 1,
+          "sha256": "814dcaa77d66cb2b4b5cf91922703bd0dcb6ae6ebfa2ee9d153366447d9fb9a9",
+          "bytes": 1729086,
+          "pages": 9,
+          "textCharacters": 32767,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00230",
+      "year": 2026,
+      "uasg": "765720",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:39:21",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394502000144/compras/2026/11225/atas/5",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394502000144-1-011225/2026-000006",
+      "checkedAt": "2026-12-09T23:22:33.842159+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11225/atas/6/arquivos/1",
+          "sequence": 1,
+          "sha256": "e8436a5a027660d9da3e17f2845b8628bd3bcb24213f01ebc1d9128a47a06aa0",
+          "bytes": 1708494,
+          "pages": 10,
+          "textCharacters": 36278,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00227",
+      "year": 2026,
+      "uasg": "765720",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:47:43",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394502000144/compras/2026/11225/atas/6",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394502000144-1-011225/2026-000007",
+      "checkedAt": "2026-12-09T23:22:34.876852+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11225/atas/7/arquivos/1",
+          "sequence": 1,
+          "sha256": "7421402b793a773d40e78d9acbb6ee52f45aab0f38359d873e7873c3a4cf712c",
+          "bytes": 1693466,
+          "pages": 9,
+          "textCharacters": 34209,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00226",
+      "year": 2026,
+      "uasg": "765720",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:53:50",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394502000144/compras/2026/11225/atas/7",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394502000144-1-011264/2026-000023",
+      "checkedAt": "2026-12-09T23:22:54.399446+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11264/atas/23/arquivos/1",
+          "sequence": 1,
+          "sha256": "5f32f067540caddbbd5fc2369941bfec02b80d6f805ba3d17a0325ce99603aca",
+          "bytes": 2129863,
+          "pages": 10,
+          "textCharacters": 35024,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00236",
+      "year": 2026,
+      "uasg": "765720",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T07:53:05",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394502000144/compras/2026/11264/atas/23",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394502000144-1-011264/2026-000024",
+      "checkedAt": "2026-12-09T23:22:54.768795+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11264/atas/24/arquivos/1",
+          "sequence": 1,
+          "sha256": "785247b457e4eec755d9f9c9a36d8b6627194f79dbe70f2f966b1828c1c2a018",
+          "bytes": 1369274,
+          "pages": 8,
+          "textCharacters": 30497,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00238",
+      "year": 2026,
+      "uasg": "765720",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:04:52",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394502000144/compras/2026/11264/atas/24",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394502000144-1-012353/2026-000001",
+      "checkedAt": "2026-12-09T23:23:14.671136+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/12353/atas/1/arquivos/1",
+          "sequence": 1,
+          "sha256": "812e53a7b6b4af964d85262caa2526a80d76a8b464b13976c11b9b950c057c68",
+          "bytes": 652429,
+          "pages": 10,
+          "textCharacters": 34745,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00224",
+      "year": 2026,
+      "uasg": "765720",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T09:01:27",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394502000144/compras/2026/12353/atas/1",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394502000144-1-012353/2026-000002",
+      "checkedAt": "2026-12-09T23:23:15.388795+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/12353/atas/2/arquivos/1",
+          "sequence": 1,
+          "sha256": "2d94a42d2f17424c3473d729db99887652df8963a3760cf4fedc58da19552ab1",
+          "bytes": 3038936,
+          "pages": 10,
+          "textCharacters": 426,
+          "textAccessible": true,
+          "priceTablePresent": false
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00220",
+      "year": 2026,
+      "uasg": "765720",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T09:09:10",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394502000144/compras/2026/12353/atas/2",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394502000144-1-012353/2026-000003",
+      "checkedAt": "2026-12-09T23:23:32.994811+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/12353/atas/3/arquivos/1",
+          "sequence": 1,
+          "sha256": "6800e2765b4e2141d697ec1b2b4ece41dc59747fda26567dc096bb37d1ab1871",
+          "bytes": 725124,
+          "pages": 9,
+          "textCharacters": 31064,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00218",
+      "year": 2026,
+      "uasg": "765720",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T09:19:20",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394502000144/compras/2026/12353/atas/3",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394544000185-1-002228/2026-000001",
+      "checkedAt": "2026-12-09T23:23:36.215432+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394544000185/compras/2026/2228/atas/1/arquivos/1",
+          "sequence": 1,
+          "sha256": "0612754751b2ba980ae72232a59da89f3f3ad65777b6aac11b1d5eeda2236d91",
+          "bytes": 229651,
+          "pages": 7,
+          "textCharacters": 24052,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394544000185/compras/2026/2228/atas/1/arquivos/2",
+          "sequence": 2,
+          "sha256": "34d15fe3b55adde67f3e64810521db5b70113d55b3d29f6223579fcc3d9d505e",
+          "bytes": 67364,
+          "pages": 3,
+          "textCharacters": 7224,
+          "textAccessible": true,
+          "priceTablePresent": false
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00328",
+      "year": 2026,
+      "uasg": "250057",
+      "source": "Contratos.gov.br",
+      "publication": "2026-11-17T07:38:32",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394544000185/compras/2026/2228/atas/1",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394544000185-1-002228/2026-000002",
+      "checkedAt": "2026-12-09T23:23:52.147563+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394544000185/compras/2026/2228/atas/2/arquivos/1",
+          "sequence": 1,
+          "sha256": "0f9d7144ee8909b5ca4fae06f2a4c59c044867481593482949a40ae3041be167",
+          "bytes": 233276,
+          "pages": 6,
+          "textCharacters": 23709,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394544000185/compras/2026/2228/atas/2/arquivos/2",
+          "sequence": 2,
+          "sha256": "a32a999755fb6bc34106b70783c8fd181f7bc7b8577c362aa8e2b108da41f0bf",
+          "bytes": 66992,
+          "pages": 3,
+          "textCharacters": 7402,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00329",
+      "year": 2026,
+      "uasg": "250057",
+      "source": "Contratos.gov.br",
+      "publication": "2026-11-17T07:43:49",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394544000185/compras/2026/2228/atas/2",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00394544000185-1-002228/2026-000003",
+      "checkedAt": "2026-12-09T23:23:56.906429+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394544000185/compras/2026/2228/atas/3/arquivos/1",
+          "sequence": 1,
+          "sha256": "5e4c4a874fb2278c4ccaff03632863ca9fcbe299f4602092ddaede20ea72bfe0",
+          "bytes": 228048,
+          "pages": 7,
+          "textCharacters": 24039,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394544000185/compras/2026/2228/atas/3/arquivos/2",
+          "sequence": 2,
+          "sha256": "dc4b3d8cdea2630687c6c9a57ba56092ceb923780377038cdfbadc50ecd625b6",
+          "bytes": 68661,
+          "pages": 3,
+          "textCharacters": 7824,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00330",
+      "year": 2026,
+      "uasg": "250057",
+      "source": "Contratos.gov.br",
+      "publication": "2026-11-17T07:47:31",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00394544000185/compras/2026/2228/atas/3",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00399857000126-1-000279/2026-000001",
+      "checkedAt": "2026-12-09T23:24:13.239976+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/1/arquivos/1",
+          "sequence": 1,
+          "sha256": "760bf6f5e927a558e3a7ffa65f063909ebf17127ef2a1f7794e220ab137ca972",
+          "bytes": 188530,
+          "pages": 11,
+          "textCharacters": 30921,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/1/arquivos/2",
+          "sequence": 2,
+          "sha256": "61973779a64e612739afcfbbaebed537c3036b53d2f31bdc646879101fa0a005",
+          "bytes": 6439388,
+          "pages": 11,
+          "textCharacters": 31558,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00031",
+      "year": 2026,
+      "uasg": "195005",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-01T16:51:01",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00399857000126/compras/2026/279/atas/1",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00399857000126-1-000279/2026-000002",
+      "checkedAt": "2026-12-09T23:24:19.786423+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/2/arquivos/1",
+          "sequence": 1,
+          "sha256": "08719a2e318396edb79975a209fe755a233244ba00f8f564476ce9eab72ebebc",
+          "bytes": 170364,
+          "pages": 9,
+          "textCharacters": 23199,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/2/arquivos/2",
+          "sequence": 2,
+          "sha256": "52aa00d0f3aa7bea5f4a9e3a9f2802232021adf61db666c3a0691dffe386745f",
+          "bytes": 3333557,
+          "pages": 9,
+          "textCharacters": 23719,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00032",
+      "year": 2026,
+      "uasg": "195005",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-01T16:52:13",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00399857000126/compras/2026/279/atas/2",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00399857000126-1-000279/2026-000003",
+      "checkedAt": "2026-12-09T23:24:47.145418+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/3/arquivos/1",
+          "sequence": 1,
+          "sha256": "4eb60185266551fa49546a501f43d278a0a86f8c3f30dc6583e7e0d2c9c6a5ea",
+          "bytes": 170191,
+          "pages": 9,
+          "textCharacters": 22806,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/3/arquivos/2",
+          "sequence": 2,
+          "sha256": "231867224b10f6df6e8473ea2b26e2a1a5162365c5e82426d62a7dfde6304c5a",
+          "bytes": 3333996,
+          "pages": 9,
+          "textCharacters": 23653,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00033",
+      "year": 2026,
+      "uasg": "195005",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-01T16:53:17",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00399857000126/compras/2026/279/atas/3",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00399857000126-1-000279/2026-000004",
+      "checkedAt": "2026-12-09T23:24:48.278659+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/4/arquivos/1",
+          "sequence": 1,
+          "sha256": "9055438f17a0f588683ffb99bb11a1425849941760a5d05e16c396fe04860826",
+          "bytes": 169007,
+          "pages": 9,
+          "textCharacters": 23707,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/4/arquivos/2",
+          "sequence": 2,
+          "sha256": "0c357556721491c81991fa3b39a8c17ae713366fd3e3c4271cc5356adc2fc67f",
+          "bytes": 3332202,
+          "pages": 9,
+          "textCharacters": 24322,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00034",
+      "year": 2026,
+      "uasg": "195005",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-01T16:54:22",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00399857000126/compras/2026/279/atas/4",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00399857000126-1-000279/2026-000005",
+      "checkedAt": "2026-12-09T23:25:21.484274+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/5/arquivos/1",
+          "sequence": 1,
+          "sha256": "472b54b39d9fc85c1f523b335ebb909a8380f0fa88ede9d8ddd4ddd44cd1694e",
+          "bytes": 167582,
+          "pages": 9,
+          "textCharacters": 23097,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/5/arquivos/2",
+          "sequence": 2,
+          "sha256": "e073c15d538508bd82867b7736fac4da57c1f32e618dc0dd38e5d8492dff3822",
+          "bytes": 3320394,
+          "pages": 9,
+          "textCharacters": 23700,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00036",
+      "year": 2026,
+      "uasg": "195005",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-01T16:56:59",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00399857000126/compras/2026/279/atas/5",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00399857000126-1-000279/2026-000006",
+      "checkedAt": "2026-12-09T23:25:21.614053+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/6/arquivos/1",
+          "sequence": 1,
+          "sha256": "4c45f601f4a57752294f2ef4b1bdb7fe7e28dfeb997fbd631cf043c1a1c9b9ee",
+          "bytes": 168425,
+          "pages": 9,
+          "textCharacters": 22580,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/6/arquivos/2",
+          "sequence": 2,
+          "sha256": "3ba0558858a2fdab24275e08197d34a629decdb9ee96a6c6378a834895fd5a7f",
+          "bytes": 3331830,
+          "pages": 9,
+          "textCharacters": 23271,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00037",
+      "year": 2026,
+      "uasg": "195005",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-01T16:57:55",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00399857000126/compras/2026/279/atas/6",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00399857000126-1-000279/2026-000007",
+      "checkedAt": "2026-12-09T23:25:54.800731+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/7/arquivos/1",
+          "sequence": 1,
+          "sha256": "e776188c384590a9667741d6ce8dab874fb68f2b14b38f92f0d38f517ea7a737",
+          "bytes": 172163,
+          "pages": 10,
+          "textCharacters": 24443,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/7/arquivos/2",
+          "sequence": 2,
+          "sha256": "295bd2a1d116c85160dc8ad5bfea154338582aa47bd7bbb5b2851db7e74365c6",
+          "bytes": 5233639,
+          "pages": 10,
+          "textCharacters": 396,
+          "textAccessible": true,
+          "priceTablePresent": false
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00035",
+      "year": 2026,
+      "uasg": "195005",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-04T15:07:21",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00399857000126/compras/2026/279/atas/7",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00399857000126-1-000327/2026-000001",
+      "checkedAt": "2026-12-09T23:25:55.235002+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/1/arquivos/1",
+          "sequence": 1,
+          "sha256": "e088a33c76c30b0ee361ea56b7b0122afa161bc215f64ac304d0d5856d799159",
+          "bytes": 250157,
+          "pages": 10,
+          "textCharacters": 25103,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/1/arquivos/2",
+          "sequence": 2,
+          "sha256": "e1de275d02325b78c7467aa721c24084dd87d541a40b4084864862cfbf18c208",
+          "bytes": 3412526,
+          "pages": 10,
+          "textCharacters": 25772,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00038",
+      "year": 2026,
+      "uasg": "195005",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-01T17:25:38",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00399857000126/compras/2026/327/atas/1",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00399857000126-1-000327/2026-000002",
+      "checkedAt": "2026-12-09T23:26:25.889600+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/2/arquivos/1",
+          "sequence": 1,
+          "sha256": "964022abc7d4a19a362da176ded2f198b127b12b0ab99b2e3d53feda47a7ecd2",
+          "bytes": 270946,
+          "pages": 12,
+          "textCharacters": 34780,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/2/arquivos/2",
+          "sequence": 2,
+          "sha256": "48067a592950597bc904865847db6cdd1ee8f8cc8909c8cb6030c240320f8a4b",
+          "bytes": 3419510,
+          "pages": 12,
+          "textCharacters": 35469,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00039",
+      "year": 2026,
+      "uasg": "195005",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-01T17:27:57",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00399857000126/compras/2026/327/atas/2",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00399857000126-1-000327/2026-000003",
+      "checkedAt": "2026-12-09T23:26:27.217076+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/3/arquivos/1",
+          "sequence": 1,
+          "sha256": "3f3e747e955e574d976df8c3fdab14ec428a088a8714c1d7b5161a46e88db12d",
+          "bytes": 248378,
+          "pages": 9,
+          "textCharacters": 23418,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/3/arquivos/2",
+          "sequence": 2,
+          "sha256": "728c74b372d6f9b6d4f188ebc55e6f5748978a046519e57a96d8a000f3a679e2",
+          "bytes": 5159374,
+          "pages": 9,
+          "textCharacters": 421,
+          "textAccessible": true,
+          "priceTablePresent": false
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00040",
+      "year": 2026,
+      "uasg": "195005",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-01T17:29:10",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00399857000126/compras/2026/327/atas/3",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00399857000126-1-000327/2026-000004",
+      "checkedAt": "2026-12-09T23:26:57.291455+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/4/arquivos/1",
+          "sequence": 1,
+          "sha256": "8af0797c58c86bd8261c2bf0dc6316bd0027d1bdba9ccfbfd5a846adb5bfe10b",
+          "bytes": 257524,
+          "pages": 10,
+          "textCharacters": 26110,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/4/arquivos/2",
+          "sequence": 2,
+          "sha256": "6c7707923b60d0d26889ab8e995bb9b9dcaaa288ca945948a4805ae929832a6c",
+          "bytes": 3770654,
+          "pages": 10,
+          "textCharacters": 29914,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00041",
+      "year": 2026,
+      "uasg": "195005",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-01T17:30:23",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00399857000126/compras/2026/327/atas/4",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00399857000126-1-000327/2026-000005",
+      "checkedAt": "2026-12-09T23:26:59.866290+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/5/arquivos/1",
+          "sequence": 1,
+          "sha256": "8934d0411da16824a2da9c75a6f54370c3be7dabf565563df96d5029c92f5dee",
+          "bytes": 258605,
+          "pages": 10,
+          "textCharacters": 24287,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/5/arquivos/2",
+          "sequence": 2,
+          "sha256": "a5afd3370022db03c93e99596a0b30d9876947b22b1d5c6f97bd586303a18165",
+          "bytes": 6445752,
+          "pages": 10,
+          "textCharacters": 24938,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00042",
+      "year": 2026,
+      "uasg": "195005",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-01T17:31:30",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00399857000126/compras/2026/327/atas/5",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00399857000126-1-000327/2026-000006",
+      "checkedAt": "2026-12-09T23:27:27.582689+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/6/arquivos/1",
+          "sequence": 1,
+          "sha256": "ccf6b9e8217fccb4d6a60c32c715d628679b929cbc1b76910fe301e4647102e0",
+          "bytes": 254788,
+          "pages": 9,
+          "textCharacters": 23118,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/6/arquivos/2",
+          "sequence": 2,
+          "sha256": "0b13055e8c39dbf073f643b470a10752e5f7f0d15c86436e2a3ce3096d70840e",
+          "bytes": 3417551,
+          "pages": 9,
+          "textCharacters": 23838,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00044",
+      "year": 2026,
+      "uasg": "195005",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-01T17:34:02",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00399857000126/compras/2026/327/atas/6",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00399857000126-1-000327/2026-000007",
+      "checkedAt": "2026-12-09T23:27:31.256288+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/7/arquivos/1",
+          "sequence": 1,
+          "sha256": "31515860f5ad94b4c72b2d102620051194ac6e62da3bde4b45a8566ceb804a59",
+          "bytes": 260318,
+          "pages": 10,
+          "textCharacters": 25456,
+          "textAccessible": true,
+          "priceTablePresent": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/7/arquivos/2",
+          "sequence": 2,
+          "sha256": "ae07a1ca6dee73c56c324b7459c4e50e006fc9a605a736c485bfc1db7b57c8bb",
+          "bytes": 3415926,
+          "pages": 10,
+          "textCharacters": 26066,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00043",
+      "year": 2026,
+      "uasg": "195005",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-04T15:07:29",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00399857000126/compras/2026/327/atas/7",
+      "primaryDocuments": 2,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00508903000188-1-002166/2026-000001",
+      "checkedAt": "2026-12-09T23:27:55.414551+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00508903000188/compras/2026/2166/atas/1/arquivos/1",
+          "sequence": 1,
+          "sha256": "8141d786d3fde1178ca8de8f7cdb8d55495fe80906c0a69cff1630ce5a68964f",
+          "bytes": 113879,
+          "pages": 11,
+          "textCharacters": 44313,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00028",
+      "year": 2026,
+      "uasg": "090018",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-02T10:46:21",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00508903000188/compras/2026/2166/atas/1",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "00509968000148-1-003652/2026-000001",
+      "checkedAt": "2026-12-09T23:27:55.709070+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00509968000148/compras/2026/3652/atas/1/arquivos/1",
+          "sequence": 1,
+          "sha256": "c6fac15e8e7893b2995c42a122ed1eb040b27062fb9f02e8d1345f4815a318f1",
+          "bytes": 201588,
+          "pages": 3,
+          "textCharacters": 12555,
+          "textAccessible": true,
+          "priceTablePresent": false
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00008",
+      "year": 2026,
+      "uasg": "080014",
+      "source": "Contratos.gov.br",
+      "publication": "2026-11-30T13:33:36",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/00509968000148/compras/2026/3652/atas/1",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "03277610000125-1-000387/2026-000012",
+      "checkedAt": "2026-12-09T23:28:12.328723+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/03277610000125/compras/2026/387/atas/12/arquivos/1",
+          "sequence": 1,
+          "sha256": "f42be70600bbb2495ac07dfc3a9292772668707da9bcd393e079ef6eda7948a0",
+          "bytes": 124760,
+          "pages": 17,
+          "textCharacters": 50975,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00314",
+      "year": 2026,
+      "uasg": "112408",
+      "source": "Contratos.gov.br",
+      "publication": "2026-10-13T10:07:48",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/03277610000125/compras/2026/387/atas/12",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "03277610000125-1-000407/2026-000007",
+      "checkedAt": "2026-12-09T23:28:12.398313+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/03277610000125/compras/2026/407/atas/7/arquivos/1",
+          "sequence": 1,
+          "sha256": "d929e87603b8090d943965edcf393b09a50dc4f33638d120b0a3f14eb6ed9182",
+          "bytes": 99076,
+          "pages": 13,
+          "textCharacters": 36293,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00419",
+      "year": 2026,
+      "uasg": "112408",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-01T13:38:38",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/03277610000125/compras/2026/407/atas/7",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "10626896000172-1-000117/2026-000005",
+      "checkedAt": "2026-12-09T23:28:30.394428+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10626896000172/compras/2026/117/atas/5/arquivos/1",
+          "sequence": 1,
+          "sha256": "c6d131e642144af4615868933a5e93c727b05042ef0c29332401d86306546b26",
+          "bytes": 2666974,
+          "pages": 14,
+          "textCharacters": 14,
+          "textAccessible": false,
+          "priceTablePresent": false
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00172",
+      "year": 2026,
+      "uasg": "158122",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:23:58",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/10626896000172/compras/2026/117/atas/5",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible_with_ocr",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true,
+      "ocr": {
+        "pages": 14,
+        "characters": 27884,
+        "language": "eng",
+        "manualCommercialReviewRequired": true,
+        "originalPdfUnchanged": true
+      }
+    },
+    {
+      "pncp": "10626896000172-1-000117/2026-000006",
+      "checkedAt": "2026-12-09T23:28:30.531278+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10626896000172/compras/2026/117/atas/6/arquivos/1",
+          "sequence": 1,
+          "sha256": "218159414365c894262546c6b6250e4f412a1116ad9730966bc0550099d31df3",
+          "bytes": 1984718,
+          "pages": 9,
+          "textCharacters": 9,
+          "textAccessible": false,
+          "priceTablePresent": false
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00173",
+      "year": 2026,
+      "uasg": "158122",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T09:03:34",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/10626896000172/compras/2026/117/atas/6",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible_with_ocr",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true,
+      "ocr": {
+        "pages": 9,
+        "characters": 22792,
+        "language": "eng",
+        "manualCommercialReviewRequired": true,
+        "originalPdfUnchanged": true
+      }
+    },
+    {
+      "pncp": "10764307000112-1-000361/2025-000004",
+      "checkedAt": "2026-12-09T23:28:52.204335+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10764307000112/compras/2025/361/atas/4/arquivos/1",
+          "sequence": 1,
+          "sha256": "8599558cbb9e4fe98423ff277c17eda5642e9b50ebef2d2b1d4a01c969ecd9e5",
+          "bytes": 256596,
+          "pages": 8,
+          "textCharacters": 33444,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00006",
+      "year": 2026,
+      "uasg": "158410",
+      "source": "Contratos.gov.br",
+      "publication": "2026-10-29T14:15:00",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/10764307000112/compras/2025/361/atas/4",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": true,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true,
+      "validatedItems": 6,
+      "validationReport": "IFBA_6_2026_analise.md",
+      "notPublished": true,
+      "requiresFreshEligibilityBeforePublish": true
+    },
+    {
+      "pncp": "11234780000150-1-000052/2026-000006",
+      "checkedAt": "2026-12-09T23:28:52.383887+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/11234780000150/compras/2026/52/atas/6/arquivos/1",
+          "sequence": 1,
+          "sha256": "01808b846a9d7509278ac8a396182ea763e39fdf442b6c83b84c73c0279fd0ac",
+          "bytes": 337645,
+          "pages": 11,
+          "textCharacters": 29638,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00215",
+      "year": 2026,
+      "uasg": "158517",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-01T15:03:51",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/11234780000150/compras/2026/52/atas/6",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "11402887000160-1-000121/2026-000002",
+      "checkedAt": "2026-12-09T23:29:25.908109+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/11402887000160/compras/2026/121/atas/2/arquivos/1",
+          "sequence": 1,
+          "sha256": "c43740ba189c65cacdd1364a170df1c4d1e9a6db6773d056ad8da16a04ba0829",
+          "bytes": 809447,
+          "pages": 13,
+          "textCharacters": 39286,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00152",
+      "year": 2026,
+      "uasg": "158516",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-01T00:58:03",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/11402887000160/compras/2026/121/atas/2",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "15126437000305-1-003457/2026-000009",
+      "checkedAt": "2026-12-09T23:29:26.243244+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/15126437000305/compras/2026/3457/atas/9/arquivos/1",
+          "sequence": 1,
+          "sha256": "4970d5a041e478c28ca598f008d41e80023c1c1670d087ad3e40abc88f0cf1e4",
+          "bytes": 112394,
+          "pages": 6,
+          "textCharacters": 30513,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "44010",
+      "year": 2026,
+      "uasg": "155911",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-09T07:36:24",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/15126437000305/compras/2026/3457/atas/9",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "18641263000145-1-000074/2025-000008",
+      "checkedAt": "2026-12-09T23:29:43.807605+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/18641263000145/compras/2025/74/atas/8/arquivos/1",
+          "sequence": 1,
+          "sha256": "aafa8c08efe2b7e7c45899652f3bd6ad18d2bc925b08ea57a9a9d17a1620e75f",
+          "bytes": 2852259,
+          "pages": 7,
+          "textCharacters": 7,
+          "textAccessible": false,
+          "priceTablePresent": false
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00127",
+      "year": 2026,
+      "uasg": "158717",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:44:10",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/18641263000145/compras/2025/74/atas/8",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible_with_ocr",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true,
+      "ocr": {
+        "pages": 7,
+        "characters": 22064,
+        "language": "eng",
+        "manualCommercialReviewRequired": true,
+        "originalPdfUnchanged": true
+      }
+    },
+    {
+      "pncp": "21040001000130-1-000113/2026-000001",
+      "checkedAt": "2026-12-09T23:29:46.183703+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/21040001000130/compras/2026/113/atas/1/arquivos/1",
+          "sequence": 1,
+          "sha256": "2d03267f2b24e5ea0a9272facb420b5186041716b8323d792059744bd28358b7",
+          "bytes": 327831,
+          "pages": 36,
+          "textCharacters": 179083,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00013",
+      "year": 2026,
+      "uasg": "153030",
+      "source": "Contratos.gov.br",
+      "publication": "2026-11-04T17:17:20",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/21040001000130/compras/2026/113/atas/1",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "22078679000174-1-000046/2026-000011",
+      "checkedAt": "2026-12-09T23:30:01.385493+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/22078679000174/compras/2026/46/atas/11/arquivos/1",
+          "sequence": 1,
+          "sha256": "e95a4e6f6b3f3d2997f37bb4c97202710245ecf85936e18ae4e275ee6085f7a1",
+          "bytes": 88394,
+          "pages": 8,
+          "textCharacters": 26291,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00370",
+      "year": 2026,
+      "uasg": "153032",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T09:20:29",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/22078679000174/compras/2026/46/atas/11",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "25944455000196-1-000100/2026-000006",
+      "checkedAt": "2026-12-09T23:30:05.880335+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/25944455000196/compras/2026/100/atas/6/arquivos/1",
+          "sequence": 1,
+          "sha256": "e8ed63c7b23705d9994c0f6902ef3d432f1deec29ced3463493f7a4c4d0ed6e6",
+          "bytes": 300408,
+          "pages": 17,
+          "textCharacters": 37436,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00189",
+      "year": 2026,
+      "uasg": "154051",
+      "source": "Contratos.gov.br",
+      "publication": "2026-11-18T08:11:56",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/25944455000196/compras/2026/100/atas/6",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "75101873000190-1-000257/2026-000003",
+      "checkedAt": "2026-12-09T23:30:18.274796+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/75101873000190/compras/2026/257/atas/3/arquivos/1",
+          "sequence": 1,
+          "sha256": "916aebda55e26475391ac01bdc150a5317fdc3b4e7bcf258d7ca2910171c0718",
+          "bytes": 298467,
+          "pages": 15,
+          "textCharacters": 42251,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00198",
+      "year": 2026,
+      "uasg": "153177",
+      "source": "Contratos.gov.br",
+      "publication": "2026-10-19T13:00:26",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/75101873000190/compras/2026/257/atas/3",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "75101873000190-1-000544/2026-000016",
+      "checkedAt": "2026-12-09T23:30:18.979513+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/75101873000190/compras/2026/544/atas/16/arquivos/1",
+          "sequence": 1,
+          "sha256": "a2710e8801b441fc900d3ecaaa2a0548f7163c91d3a126f5a912d34d42cc6e5b",
+          "bytes": 133726,
+          "pages": 6,
+          "textCharacters": 32019,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00154",
+      "year": 2026,
+      "uasg": "153178",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T09:11:53",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/75101873000190/compras/2026/544/atas/16",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "75101873000190-1-000544/2026-000017",
+      "checkedAt": "2026-12-09T23:30:37.105240+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/75101873000190/compras/2026/544/atas/17/arquivos/1",
+          "sequence": 1,
+          "sha256": "ba74d3a0080ea7db30dac5be1e2834bef2d0008843247e9599b56c13879d0a4e",
+          "bytes": 136635,
+          "pages": 6,
+          "textCharacters": 34804,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00196",
+      "year": 2026,
+      "uasg": "153178",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T09:14:20",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/75101873000190/compras/2026/544/atas/17",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "75101873000190-1-000609/2026-000001",
+      "checkedAt": "2026-12-09T23:30:37.387089+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/75101873000190/compras/2026/609/atas/1/arquivos/1",
+          "sequence": 1,
+          "sha256": "cca6631c632e37d163b3b2ee0a9f30edc315ca94281251bb263fc0187a3e7e0f",
+          "bytes": 132158,
+          "pages": 4,
+          "textCharacters": 28425,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00182",
+      "year": 2026,
+      "uasg": "153176",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:45:01",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/75101873000190/compras/2026/609/atas/1",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "75101873000190-1-000609/2026-000002",
+      "checkedAt": "2026-12-09T23:30:53.953874+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/75101873000190/compras/2026/609/atas/2/arquivos/1",
+          "sequence": 1,
+          "sha256": "32b6fe152a718aee2a994dc05e88a1d8fbbe0f216d0b053f6b8da356a2d548f8",
+          "bytes": 133302,
+          "pages": 4,
+          "textCharacters": 29419,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00183",
+      "year": 2026,
+      "uasg": "153176",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:47:22",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/75101873000190/compras/2026/609/atas/2",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    },
+    {
+      "pncp": "75101873000190-1-000609/2026-000003",
+      "checkedAt": "2026-12-09T23:30:54.632831+00:00",
+      "documents": [
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/75101873000190/compras/2026/609/atas/3/arquivos/1",
+          "sequence": 1,
+          "sha256": "202692e49f1d2c14ce608fbf0e6ed20669bd39cb51e4bb8bb64782e00e111314",
+          "bytes": 130486,
+          "pages": 4,
+          "textCharacters": 26725,
+          "textAccessible": true,
+          "priceTablePresent": true
+        }
+      ],
+      "remoteWrites": 0,
+      "ata": "00184",
+      "year": 2026,
+      "uasg": "153176",
+      "source": "Contratos.gov.br",
+      "publication": "2026-12-08T08:49:17",
+      "permission": true,
+      "metadataUrl": "https://pncp.gov.br/api/pncp/v1/orgaos/75101873000190/compras/2026/609/atas/3",
+      "primaryDocuments": 1,
+      "status": "official_document_accessible",
+      "itemsValidatedForImport": false,
+      "originalFailure": "compras_ata_not_found_or_incomplete_metadata",
+      "alternateAccessResolved": true
+    }
+  ],
+  "documentsDownloaded": 94,
+  "documentPages": 949,
+  "directTextCases": 72,
+  "ocrCases": 3,
+  "documentAccessResolvedCases": 75,
+  "fullyCrossCheckedCases": 1,
+  "fullyCrossCheckedItems": 6,
+  "productionWrites": 0,
+  "scope": "fixed list of 75 already pending ata identities; no discovery feed consulted",
+  "distinction": "Document access for 75 cases does not mean all their items were validated or published."
+}

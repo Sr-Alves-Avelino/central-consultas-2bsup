@@ -1,0 +1,113 @@
+# Acesso individual às 75 atas pendentes — 09/12/2026
+
+**Varredura pausada por determinação do usuário.** A investigação usou somente as 75 identidades que já estavam na fila. Não consultou novas páginas de descoberta nem gravou registros de itens no banco.
+
+## Resultado comprovado
+
+- 75 de 75 casos examinados individualmente quanto ao acesso aos documentos.
+- 94 documentos oficiais de ata baixados, totalizando 949 páginas.
+- 72 casos com texto extraível diretamente; três casos digitalizados tiveram texto extraído por OCR.
+- Um caso com conferência comercial integral: ata 6/2026 do IFBA, seis itens, total de R$ 4.582,66.
+- Acesso ao documento não significa publicação no catálogo nem validação de todos os seus itens.
+
+## Caminho de recuperação validado
+
+1. Abrir o detalhe e os arquivos da ata exata no PNCP. O documento estabelece quais itens efetivamente pertencem àquela ata.
+2. Conferir número/ano da ata, UASG, fornecedor, itens e quantitativos no documento. Usar OCR apenas como apoio à leitura quando o PDF for uma imagem.
+3. Consultar o item e seus resultados no PNCP pelo identificador da compra, número exato do item e fornecedor. Usar o preço homologado, sem substituir pelo estimado.
+4. Buscar o CATMAT no TR quando esse campo vier nulo na resposta estruturada. Preservar a especificação da ata quando a descrição genérica do catálogo apresentar diferenças.
+5. Registrar os links e SHA-256 dos documentos e bloquear a publicação se houver divergência. A revisão do conteúdo e a elegibilidade atual continuam necessárias para cada caso.
+
+Na ata do IFBA, os seis itens tiveram fornecedor, preço, quantidade e total cruzados com os resultados homologados; os seis CATMAT foram conferidos no TR. O arquivo recuperado inclui os registros normalizados e suas fontes.
+
+[Caso IFBA: conferência dos seis itens](IFBA_6_2026_analise.md) · [Dados normalizados e origem](ifba-ata-6-2026-recovered.json) · [Relatório técnico de todos os casos](access-report-75-atas-20261209.json)
+
+## Registro por ata
+
+“Texto” indica texto extraído dos documentos oficiais. “OCR” indica leitura de arquivo digitalizado, com conferência visual necessária antes de usar valores comerciais. “Itens a conferir” não é falta de acesso: é uma etapa de validação ainda não concluída.
+
+| Identificador PNCP | Ata / ano | UASG | Documentos | Páginas | Acesso | Conferência dos itens |
+| --- | --- | --- | ---: | ---: | --- | --- |
+| 00348003000110-1-001337/2026-000005 | [00137/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00348003000110/compras/2026/1337/atas/5/arquivos/1) | 135014 | 1 | 9 | Texto extraído | A conferir |
+| 00394452000103-1-015999/2026-000012 | [00070/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/15999/atas/12/arquivos/1) | 160247 | 1 | 50 | Texto extraído | A conferir |
+| 00394452000103-1-018928/2026-000018 | [00347/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/18928/atas/18/arquivos/1) | 160088 | 1 | 8 | Texto extraído | A conferir |
+| 00394452000103-1-020163/2026-000035 | [00157/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20163/atas/35/arquivos/1) | 160229 | 1 | 10 | Texto extraído | A conferir |
+| 00394452000103-1-020168/2026-000002 | [00085/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20168/atas/2/arquivos/1) | 160150 | 1 | 13 | Texto extraído | A conferir |
+| 00394452000103-1-020262/2026-000009 | [00022/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20262/atas/9/arquivos/1) | 160056 | 1 | 8 | Texto extraído | A conferir |
+| 00394452000103-1-020262/2026-000010 | [00023/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20262/atas/10/arquivos/1) | 160056 | 1 | 8 | Texto extraído | A conferir |
+| 00394452000103-1-020936/2026-000023 | [46025/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20936/atas/23/arquivos/1) | 160209 | 1 | 8 | Texto extraído | A conferir |
+| 00394452000103-1-021339/2026-000020 | [00284/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21339/atas/20/arquivos/1) | 160223 | 1 | 10 | Texto extraído | A conferir |
+| 00394452000103-1-021608/2026-000001 | [00123/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21608/atas/1/arquivos/1) | 160365 | 3 | 80 | Texto extraído | A conferir |
+| 00394452000103-1-021912/2026-000001 | [00124/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21912/atas/1/arquivos/1) | 160206 | 1 | 8 | Texto extraído | A conferir |
+| 00394452000103-1-021912/2026-000002 | [00125/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21912/atas/2/arquivos/1) | 160206 | 1 | 8 | Texto extraído | A conferir |
+| 00394452000103-1-021912/2026-000003 | [00126/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21912/atas/3/arquivos/1) | 160206 | 1 | 7 | Texto extraído | A conferir |
+| 00394452000103-1-021912/2026-000004 | [00127/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21912/atas/4/arquivos/1) | 160206 | 1 | 7 | Texto extraído | A conferir |
+| 00394452000103-1-021912/2026-000005 | [00128/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21912/atas/5/arquivos/1) | 160206 | 1 | 7 | Texto extraído | A conferir |
+| 00394452000103-1-021912/2026-000006 | [00129/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21912/atas/6/arquivos/1) | 160206 | 1 | 7 | Texto extraído | A conferir |
+| 00394452000103-1-022501/2026-000001 | [00184/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/1/arquivos/1) | 160168 | 1 | 8 | Texto extraído | A conferir |
+| 00394452000103-1-022501/2026-000002 | [00284/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/2/arquivos/1) | 160168 | 1 | 7 | Texto extraído | A conferir |
+| 00394452000103-1-022501/2026-000003 | [00384/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/3/arquivos/1) | 160168 | 1 | 7 | Texto extraído | A conferir |
+| 00394452000103-1-022501/2026-000004 | [00484/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/4/arquivos/1) | 160168 | 1 | 7 | Texto extraído | A conferir |
+| 00394452000103-1-022501/2026-000005 | [00584/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/5/arquivos/1) | 160168 | 1 | 7 | Texto extraído | A conferir |
+| 00394452000103-1-022501/2026-000006 | [00684/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/6/arquivos/1) | 160168 | 1 | 7 | Texto extraído | A conferir |
+| 00394452000103-1-022501/2026-000007 | [00784/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/7/arquivos/1) | 160168 | 1 | 7 | Texto extraído | A conferir |
+| 00394452000103-1-022501/2026-000008 | [00884/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/8/arquivos/1) | 160168 | 1 | 7 | Texto extraído | A conferir |
+| 00394502000144-1-008287/2026-000008 | [00179/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/8287/atas/8/arquivos/1) | 791010 | 1 | 11 | Texto extraído | A conferir |
+| 00394502000144-1-010147/2026-000005 | [00006/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/10147/atas/5/arquivos/1) | 773202 | 1 | 9 | Texto extraído | A conferir |
+| 00394502000144-1-011225/2026-000001 | [00235/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11225/atas/1/arquivos/1) | 765720 | 1 | 9 | Texto extraído | A conferir |
+| 00394502000144-1-011225/2026-000002 | [00233/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11225/atas/2/arquivos/1) | 765720 | 1 | 9 | Texto extraído | A conferir |
+| 00394502000144-1-011225/2026-000003 | [00232/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11225/atas/3/arquivos/1) | 765720 | 1 | 9 | Texto extraído | A conferir |
+| 00394502000144-1-011225/2026-000004 | [00231/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11225/atas/4/arquivos/1) | 765720 | 1 | 9 | Texto extraído | A conferir |
+| 00394502000144-1-011225/2026-000005 | [00230/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11225/atas/5/arquivos/1) | 765720 | 1 | 9 | Texto extraído | A conferir |
+| 00394502000144-1-011225/2026-000006 | [00227/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11225/atas/6/arquivos/1) | 765720 | 1 | 10 | Texto extraído | A conferir |
+| 00394502000144-1-011225/2026-000007 | [00226/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11225/atas/7/arquivos/1) | 765720 | 1 | 9 | Texto extraído | A conferir |
+| 00394502000144-1-011264/2026-000023 | [00236/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11264/atas/23/arquivos/1) | 765720 | 1 | 10 | Texto extraído | A conferir |
+| 00394502000144-1-011264/2026-000024 | [00238/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11264/atas/24/arquivos/1) | 765720 | 1 | 8 | Texto extraído | A conferir |
+| 00394502000144-1-012353/2026-000001 | [00224/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/12353/atas/1/arquivos/1) | 765720 | 1 | 10 | Texto extraído | A conferir |
+| 00394502000144-1-012353/2026-000002 | [00220/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/12353/atas/2/arquivos/1) | 765720 | 1 | 10 | Texto extraído | A conferir |
+| 00394502000144-1-012353/2026-000003 | [00218/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/12353/atas/3/arquivos/1) | 765720 | 1 | 9 | Texto extraído | A conferir |
+| 00394544000185-1-002228/2026-000001 | [00328/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394544000185/compras/2026/2228/atas/1/arquivos/1) | 250057 | 2 | 10 | Texto extraído | A conferir |
+| 00394544000185-1-002228/2026-000002 | [00329/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394544000185/compras/2026/2228/atas/2/arquivos/1) | 250057 | 2 | 9 | Texto extraído | A conferir |
+| 00394544000185-1-002228/2026-000003 | [00330/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00394544000185/compras/2026/2228/atas/3/arquivos/1) | 250057 | 2 | 10 | Texto extraído | A conferir |
+| 00399857000126-1-000279/2026-000001 | [00031/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/1/arquivos/1) | 195005 | 2 | 22 | Texto extraído | A conferir |
+| 00399857000126-1-000279/2026-000002 | [00032/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/2/arquivos/1) | 195005 | 2 | 18 | Texto extraído | A conferir |
+| 00399857000126-1-000279/2026-000003 | [00033/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/3/arquivos/1) | 195005 | 2 | 18 | Texto extraído | A conferir |
+| 00399857000126-1-000279/2026-000004 | [00034/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/4/arquivos/1) | 195005 | 2 | 18 | Texto extraído | A conferir |
+| 00399857000126-1-000279/2026-000005 | [00036/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/5/arquivos/1) | 195005 | 2 | 18 | Texto extraído | A conferir |
+| 00399857000126-1-000279/2026-000006 | [00037/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/6/arquivos/1) | 195005 | 2 | 18 | Texto extraído | A conferir |
+| 00399857000126-1-000279/2026-000007 | [00035/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/279/atas/7/arquivos/1) | 195005 | 2 | 20 | Texto extraído | A conferir |
+| 00399857000126-1-000327/2026-000001 | [00038/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/1/arquivos/1) | 195005 | 2 | 20 | Texto extraído | A conferir |
+| 00399857000126-1-000327/2026-000002 | [00039/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/2/arquivos/1) | 195005 | 2 | 24 | Texto extraído | A conferir |
+| 00399857000126-1-000327/2026-000003 | [00040/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/3/arquivos/1) | 195005 | 2 | 18 | Texto extraído | A conferir |
+| 00399857000126-1-000327/2026-000004 | [00041/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/4/arquivos/1) | 195005 | 2 | 20 | Texto extraído | A conferir |
+| 00399857000126-1-000327/2026-000005 | [00042/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/5/arquivos/1) | 195005 | 2 | 20 | Texto extraído | A conferir |
+| 00399857000126-1-000327/2026-000006 | [00044/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/6/arquivos/1) | 195005 | 2 | 18 | Texto extraído | A conferir |
+| 00399857000126-1-000327/2026-000007 | [00043/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00399857000126/compras/2026/327/atas/7/arquivos/1) | 195005 | 2 | 20 | Texto extraído | A conferir |
+| 00508903000188-1-002166/2026-000001 | [00028/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00508903000188/compras/2026/2166/atas/1/arquivos/1) | 090018 | 1 | 11 | Texto extraído | A conferir |
+| 00509968000148-1-003652/2026-000001 | [00008/2026](https://pncp.gov.br/pncp-api/v1/orgaos/00509968000148/compras/2026/3652/atas/1/arquivos/1) | 080014 | 1 | 3 | Texto extraído | A conferir |
+| 03277610000125-1-000387/2026-000012 | [00314/2026](https://pncp.gov.br/pncp-api/v1/orgaos/03277610000125/compras/2026/387/atas/12/arquivos/1) | 112408 | 1 | 17 | Texto extraído | A conferir |
+| 03277610000125-1-000407/2026-000007 | [00419/2026](https://pncp.gov.br/pncp-api/v1/orgaos/03277610000125/compras/2026/407/atas/7/arquivos/1) | 112408 | 1 | 13 | Texto extraído | A conferir |
+| 10626896000172-1-000117/2026-000005 | [00172/2026](https://pncp.gov.br/pncp-api/v1/orgaos/10626896000172/compras/2026/117/atas/5/arquivos/1) | 158122 | 1 | 14 | OCR concluído | A conferir |
+| 10626896000172-1-000117/2026-000006 | [00173/2026](https://pncp.gov.br/pncp-api/v1/orgaos/10626896000172/compras/2026/117/atas/6/arquivos/1) | 158122 | 1 | 9 | OCR concluído | A conferir |
+| 10764307000112-1-000361/2025-000004 | [00006/2026](https://pncp.gov.br/pncp-api/v1/orgaos/10764307000112/compras/2025/361/atas/4/arquivos/1) | 158410 | 1 | 8 | Texto extraído | 6 itens cruzados |
+| 11234780000150-1-000052/2026-000006 | [00215/2026](https://pncp.gov.br/pncp-api/v1/orgaos/11234780000150/compras/2026/52/atas/6/arquivos/1) | 158517 | 1 | 11 | Texto extraído | A conferir |
+| 11402887000160-1-000121/2026-000002 | [00152/2026](https://pncp.gov.br/pncp-api/v1/orgaos/11402887000160/compras/2026/121/atas/2/arquivos/1) | 158516 | 1 | 13 | Texto extraído | A conferir |
+| 15126437000305-1-003457/2026-000009 | [44010/2026](https://pncp.gov.br/pncp-api/v1/orgaos/15126437000305/compras/2026/3457/atas/9/arquivos/1) | 155911 | 1 | 6 | Texto extraído | A conferir |
+| 18641263000145-1-000074/2025-000008 | [00127/2026](https://pncp.gov.br/pncp-api/v1/orgaos/18641263000145/compras/2025/74/atas/8/arquivos/1) | 158717 | 1 | 7 | OCR concluído | A conferir |
+| 21040001000130-1-000113/2026-000001 | [00013/2026](https://pncp.gov.br/pncp-api/v1/orgaos/21040001000130/compras/2026/113/atas/1/arquivos/1) | 153030 | 1 | 36 | Texto extraído | A conferir |
+| 22078679000174-1-000046/2026-000011 | [00370/2026](https://pncp.gov.br/pncp-api/v1/orgaos/22078679000174/compras/2026/46/atas/11/arquivos/1) | 153032 | 1 | 8 | Texto extraído | A conferir |
+| 25944455000196-1-000100/2026-000006 | [00189/2026](https://pncp.gov.br/pncp-api/v1/orgaos/25944455000196/compras/2026/100/atas/6/arquivos/1) | 154051 | 1 | 17 | Texto extraído | A conferir |
+| 75101873000190-1-000257/2026-000003 | [00198/2026](https://pncp.gov.br/pncp-api/v1/orgaos/75101873000190/compras/2026/257/atas/3/arquivos/1) | 153177 | 1 | 15 | Texto extraído | A conferir |
+| 75101873000190-1-000544/2026-000016 | [00154/2026](https://pncp.gov.br/pncp-api/v1/orgaos/75101873000190/compras/2026/544/atas/16/arquivos/1) | 153178 | 1 | 6 | Texto extraído | A conferir |
+| 75101873000190-1-000544/2026-000017 | [00196/2026](https://pncp.gov.br/pncp-api/v1/orgaos/75101873000190/compras/2026/544/atas/17/arquivos/1) | 153178 | 1 | 6 | Texto extraído | A conferir |
+| 75101873000190-1-000609/2026-000001 | [00182/2026](https://pncp.gov.br/pncp-api/v1/orgaos/75101873000190/compras/2026/609/atas/1/arquivos/1) | 153176 | 1 | 4 | Texto extraído | A conferir |
+| 75101873000190-1-000609/2026-000002 | [00183/2026](https://pncp.gov.br/pncp-api/v1/orgaos/75101873000190/compras/2026/609/atas/2/arquivos/1) | 153176 | 1 | 4 | Texto extraído | A conferir |
+| 75101873000190-1-000609/2026-000003 | [00184/2026](https://pncp.gov.br/pncp-api/v1/orgaos/75101873000190/compras/2026/609/atas/3/arquivos/1) | 153176 | 1 | 4 | Texto extraído | A conferir |
+
+## Limites registrados
+
+Os retornos vazios das rotas de ARP do Compras continuam sendo uma limitação da integração consultada. A investigação demonstrou que os documentos e dados necessários podem estar disponíveis em outras rotas oficiais; isso não identifica, sozinho, a causa interna do retorno vazio. Não se declarou que as atas não existem.
+
+Quantidade registrada não confirma saldo disponível para adesão. Nenhum preço ou quantidade foi aceito somente porque o OCR reconheceu um número. Os três documentos digitalizados permanecem com exigência de conferência comercial individual.
+
+A varredura não foi retomada e não houve publicação dos seis registros recuperados. A finalidade desta etapa foi resolver o acesso e comprovar um método de recuperação correto por ata.

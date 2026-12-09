@@ -10,6 +10,7 @@ import json
 import re
 import subprocess
 import threading
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -25,14 +26,18 @@ def investigate(ident, destination, stop):
     case=destination/ident.replace('/','_');case.mkdir(parents=True,exist_ok=True)
     result=dict(pncp=ident,checkedAt=now(),documents=[],remoteWrites=0)
     base=f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}/atas/{int(ata)}'
+    stage='ata_metadata'
     try:
         metadata=pncp(base)
+        if not isinstance(metadata,dict) or metadata.get('numeroControlePNCP')!=ident:
+            raise SourceError('Detalhe da ata não corresponde ao identificador consultado.',code='case_identity_mismatch')
         (case/'ata.json').write_text(json.dumps(metadata,ensure_ascii=False))
         result.update(ata=metadata.get('numeroAtaRegistroPreco'),year=metadata.get('anoAta'),
             uasg=(metadata.get('unidadeOrgao') or {}).get('codigoUnidade'),
             source=metadata.get('usuarioNome'),publication=metadata.get('dataPublicacaoPncp'),
             permission=metadata.get('possibilidadeAdesao'),
             metadataUrl='https://pncp.gov.br/api/'+base)
+        stage='document_list'
         docs=pncp(base+'/arquivos')
         if not isinstance(docs,list):
             raise SourceError('Listagem de documentos em formato inesperado.',code='document_list_schema_invalid')
@@ -41,6 +46,7 @@ def investigate(ident, destination, stop):
         result['primaryDocuments']=len(primary)
         if len(primary)>10:raise SourceError('Mais de dez documentos principais; revisão individual necessária.',code='document_versions_need_review')
         for doc in primary:
+            stage='document_download'
             url=doc.get('url','');parsed=urllib.parse.urlparse(url)
             if parsed.scheme!='https' or parsed.hostname not in ('pncp.gov.br','www.pncp.gov.br'):
                 raise SourceError('URL do documento fora do PNCP.',code='document_host_invalid')
@@ -48,6 +54,7 @@ def investigate(ident, destination, stop):
             if len(content)>15_000_000:raise SourceError('Documento excede limite individual; não foi truncado.',code='document_too_large')
             if not content.startswith(b'%PDF'):raise SourceError('Arquivo oficial não é PDF.',code='document_not_pdf')
             pdf=case/('document-'+str(doc['sequencialDocumento'])+'.pdf');pdf.write_bytes(content)
+            stage='document_text_extraction'
             textfile=pdf.with_suffix('.txt')
             subprocess.run(['pdftotext','-layout',str(pdf),str(textfile)],check=True,capture_output=True,timeout=45)
             text=textfile.read_text()
@@ -58,10 +65,18 @@ def investigate(ident, destination, stop):
         result['status']='official_document_accessible' if any(d['textAccessible'] for d in result['documents']) else 'needs_document_or_ocr_review'
         result['itemsValidatedForImport']=False
     except SourceError as error:
-        result.update(status='source_error',errorCode=error.code or 'pncp_source_failure',message=str(error),retryAt=error.retry_at)
+        result.update(status='source_error',stage=stage,errorCode=error.code or 'pncp_source_failure',message=str(error),retryAt=error.retry_at)
         if error.retry_at or 'HTTP 429' in str(error):stop.set()
+    except urllib.error.HTTPError as error:
+        result.update(status='document_access_error',stage=stage,errorCode=f'http_{error.code}',
+            message=f'Download do documento retornou HTTP {error.code}.')
+        if error.code==429 or (error.headers and error.headers.get('Retry-After')):stop.set()
+    except subprocess.CalledProcessError:
+        result.update(status='needs_document_or_ocr_review',stage=stage,errorCode='pdf_text_extraction_failed',
+            message='PDF obtido; extração de texto falhou e exige análise do arquivo.')
     except Exception as error:
-        result.update(status='document_access_error',errorType=type(error).__name__)
+        result.update(status='document_access_error',stage=stage,errorCode='document_processing_failed',
+            message='Falha na etapa '+stage,errorType=type(error).__name__)
     return result
 
 

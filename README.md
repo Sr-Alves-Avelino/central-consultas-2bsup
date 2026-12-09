@@ -1,5 +1,7 @@
 # Central de Consultas — 2º B Sup
 
+**Orientação vigente de 09/12/2026:** a varredura federal está pausada por determinação do proprietário, inclusive nas rotinas automáticas. A prioridade é a recuperação individual das atas já pendentes. Foram acessados 94 documentos oficiais de 75 atas; três casos exigiram OCR. A ata 6/2026 do IFBA teve seis itens cruzados com os resultados homologados e CATMAT do TR, sem publicação no banco. Veja o [relatório por ata](docs/recuperacao-individual/Relatorio_Acesso_75_Atas_20261209.md). O controle da pausa está em `config/federal-discovery.json`; não retomar a varredura sem nova orientação do proprietário.
+
 Endereço operacional único: **https://central-consultas-2bsup.consultas-2bsup.workers.dev/**.
 
 Em 08/12/2026, por decisão do proprietário, o site anterior foi retirado do acesso público e mantido somente para o proprietário, com os dados preservados. Todas as automações que escreviam nele estão pausadas. Não reativar essas rotinas nem utilizar o site anterior como destino de manutenção. Veja [o registro da descontinuação](docs/site-anterior-descontinuado.md).
