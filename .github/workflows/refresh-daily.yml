@@ -46,8 +46,13 @@ jobs:
         if: github.event_name == 'workflow_run'
         id: initial_window
         run: python tools/initial_load.py --github-output
+      - name: Consolidar atas que faltam no bloco de 10/10 a 09/12
+        id: new_block
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python tools/refresh_federal.py --apply --missing-only --plan "$REFRESH_PLAN" --seconds 7200 --github-output
       - name: Atualizar atas próprias
-        if: env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test' || (github.event_name == 'workflow_run' && steps.initial_window.outputs.active == 'true')
+        if: steps.new_block.outputs.block_complete == 'true' && (env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test' || (github.event_name == 'workflow_run' && steps.initial_window.outputs.active == 'true'))
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
@@ -59,12 +64,12 @@ jobs:
             python tools/refresh_own.py --apply --plan "$REFRESH_PLAN" --seconds 1200
           fi
       - name: Recuperar pendências sem esperar a varredura histórica
-        if: env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test'
+        if: steps.new_block.outputs.block_complete == 'true' && (env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python tools/refresh_federal.py --apply --plan "$REFRESH_PLAN" --pending-only --max-steps 40 --seconds 600
       - name: Recuperar alterações e reconciliar catálogo federal
-        if: github.event_name != 'workflow_run' || steps.initial_window.outputs.active == 'true'
+        if: steps.new_block.outputs.block_complete == 'true' && (github.event_name != 'workflow_run' || steps.initial_window.outputs.active == 'true')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
@@ -80,7 +85,7 @@ jobs:
             *) exit 1 ;;
           esac
       - name: Continuar conferência GCALC
-        if: env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test'
+        if: steps.new_block.outputs.block_complete == 'true' && (env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
@@ -90,7 +95,7 @@ jobs:
             python tools/refresh_participants.py --apply --plan "$REFRESH_PLAN" --seconds 7200
           fi
       - name: Conferir resultado do teste dos três módulos
-        if: env.REFRESH_MODE == 'test'
+        if: steps.new_block.outputs.block_complete == 'true' && (env.REFRESH_MODE == 'test')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python tools/check_updates.py --require-clear
@@ -118,11 +123,6 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python tools/check_updates.py
-      - name: Atualizar atas próprias durante a carga inicial
-        if: steps.window.outputs.active == 'true'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: python tools/refresh_own.py --apply --plan paid --seconds 240 --restart-completed
       - name: Continuar alterações recentes e recuperação histórica
         if: steps.window.outputs.active == 'true'
         env:

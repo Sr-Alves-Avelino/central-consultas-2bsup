@@ -26,6 +26,10 @@ JOURNAL='''CREATE TABLE IF NOT EXISTS federal_refresh_batches(
  cycle TEXT NOT NULL,step INTEGER NOT NULL,day TEXT NOT NULL,
  rows_written INTEGER,rows_read INTEGER,PRIMARY KEY(cycle,step))'''
 PENDING='federal-retry:'
+NEW_STATE='new-atas-20261010-20261209-v1'
+NEW_PENDING='new-ata-retry:'
+NEW_START='2026-10-10'
+NEW_END='2026-12-09'
 
 
 def pncp(path, params=None):
@@ -81,7 +85,7 @@ def new_state(meta, highest, since=None,verify_saved=True):
 def scan_page(state, fetch):
     s=copy.deepcopy(state)
     data=fetch('consulta/v1/atas/atualizacao',dict(dataInicial=s['day'].replace('-',''),
-        dataFinal=s['day'].replace('-',''),pagina=s['page'],tamanhoPagina=100))
+        dataFinal=s['day'].replace('-',''),pagina=s['page'],tamanhoPagina=s.get('pageSize',100)))
     if data is None:
         if s['page']!=1:raise SourceError('Página PNCP vazia antes da conclusão.')
         data=dict(data=[],totalRegistros=0,totalPaginas=0,numeroPagina=1)
@@ -104,6 +108,8 @@ def scan_page(state, fetch):
         ids.append(ident)
     s.update(queue=list(dict.fromkeys(ids)),index=0,expected=data['totalRegistros'],pages=data['totalPaginas'],
              seen=s['seen']+len(rows),pageHashes=s['pageHashes']+[fingerprint],phase='atas')
+    if s.get('missingOnly'):
+        s['queueMeta']={r['numeroControlePNCPAta']:{'publishedAt':r.get('dataPublicacaoPncp'),'sourceUpdatedAt':r.get('dataAtualizacaoGlobal')} for r in rows}
     return s
 
 
@@ -113,6 +119,13 @@ def next_page(s):
         return
     if s['seen']!=s['expected']:raise SourceError('Total PNCP divergente; conclusão bloqueada.')
     s['scannedThrough']=s['day']
+    if s.get('missingOnly'):
+        s['completedDays']=s.get('completedDays',0)+1
+        if s['day']>s['from']:
+            s.update(day=(dt.date.fromisoformat(s['day'])-dt.timedelta(days=1)).isoformat(),
+                page=1,pages=None,expected=None,seen=0,pageHashes=[],queue=[],queueMeta={},index=0,phase='scan')
+        else:s.update(phase='pending',queue=[],queueMeta={},index=0,scanComplete=True)
+        return
     if s['day']<s['until']:
         s.update(day=(dt.date.fromisoformat(s['day'])+dt.timedelta(days=1)).isoformat(),
                  page=1,pages=None,expected=None,seen=0,pageHashes=[],queue=[],index=0,phase='scan')
@@ -165,7 +178,7 @@ def bulk_item_writes(ident, rows):
       query('DELETE FROM snapshots WHERE id=?',stage)]
 
 
-def prepare_ata(client, ident, fetch=pncp, compras=official):
+def prepare_ata(client, ident, fetch=pncp, compras=official, publication_window=None):
     match=ID.fullmatch(ident)
     if not match:raise SourceError('Identificador de ata inválido.')
     cnpj,seq,year,ata_seq=re.fullmatch(r'(\d{14})-1-(\d+)/(\d{4})-(\d+)',ident).groups()
@@ -202,6 +215,10 @@ def prepare_ata(client, ident, fetch=pncp, compras=official):
         except (KeyError,ValueError):raise SourceError('Vigência PNCP incompleta; ata preservada.') from None
         if start>end:raise SourceError('Vigência PNCP contraditória; ata preservada.')
         eligible=permission['possibilidadeAdesao'] and start<=day<=end
+    if eligible and publication_window:
+        try:published=dt.date.fromisoformat(str(permission['dataPublicacaoPncp'])[:10]).isoformat()
+        except (KeyError,ValueError):raise SourceError('Publicação PNCP ausente; inclusão no bloco não comprovada.') from None
+        eligible=publication_window[0]<=published<=publication_window[1]
     rows=[]
     if eligible:
         data=compras('1.1_consultarARP_Id',dict(numeroControlePncpAta=ident))
@@ -272,7 +289,32 @@ def coverage(s, pending):
     return result
 
 
-def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan='free',state_key=STATE,since=None,verify_saved=True,pending_only=False,pending_prefix=None):
+def new_block_summary(state):
+    return {key:state.get(key) for key in ('from','until','day','page','phase','completedDays','scanComplete','includedAtas','includedItems','skippedKnown','skippedOutsidePublication','pending','lastAttemptAt')}
+
+
+def filter_new_candidates(client,state):
+    candidates=[]
+    for ident in state['queue']:
+        published=str(state['queueMeta'][ident].get('publishedAt') or '')[:10]
+        # Unknown dates are kept for authoritative detail validation, not guessed.
+        try:date=dt.date.fromisoformat(published).isoformat()
+        except ValueError:date=None
+        if date and not state['from']<=date<=state['until']:
+            state['skippedOutsidePublication']+=1
+        else:candidates.append(ident)
+    known=client.rows("SELECT a.pncp FROM atas a WHERE a.pncp IN(SELECT value FROM json_each(?)) AND EXISTS(SELECT 1 FROM items i WHERE i.ata_id=a.id)",canonical(candidates)) if candidates else []
+    known={row['pncp'] for row in known}
+    state['skippedKnown']+=len(known)
+    state['queue']=[ident for ident in candidates if ident not in known]
+    state['queueMeta']={ident:state['queueMeta'][ident] for ident in state['queue']}
+
+
+def run_new_atas(client, **kwargs):
+    return run(client,state_key=NEW_STATE,pending_prefix=NEW_PENDING,missing_only=True,verify_saved=False,**kwargs)
+
+
+def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan='free',state_key=STATE,since=None,verify_saved=True,pending_only=False,pending_prefix=None,missing_only=False):
     if plan not in ('free','paid') or not 1<=max_steps<=50000 or not 1<=seconds<=18000:
         raise ValueError('Limites inválidos')
     client=Meter(client)
@@ -292,7 +334,10 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
     if not s:
         s=new_state(meta,client.rows('SELECT COALESCE(MAX(id),0) n FROM atas')[0]['n'],since,verify_saved)
         if pending_only:s['phase']='pending'
+        if missing_only:
+            s.update(missingOnly=True,phase='scan',day=NEW_END,until=NEW_END,**{'from':NEW_START},pageSize=500,completedDays=0,scanComplete=False,includedAtas=0,includedItems=0,skippedKnown=0,skippedOutsidePublication=0)
     elif s['status']=='complete':
+        if missing_only:return dict(status='complete',blockComplete=True,**new_block_summary(s))
         recent_due=(s.get('recentOnly') and s.get('completedAt')
             and (dt.datetime.now(dt.timezone.utc)-dt.datetime.fromisoformat(s['completedAt'])).total_seconds()>=3600)
         if s['until']==today() and not recent_due and not pending_only:return dict(status='complete',checked=s['checked'],coverageCurrent=False)
@@ -304,13 +349,13 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
     # Both lanes share the global catalogue; refresh counters on every resume.
     s['count']=int(meta['count']);s['catalogRevision']=meta.get('revision',s['catalogRevision'])
     s['recentThrough']=meta.get('recentThrough')
-    pending_prefix=pending_prefix or (PENDING if state_key==STATE else 'federal-recent-retry:')
+    pending_prefix=pending_prefix or (NEW_PENDING if missing_only else PENDING if state_key==STATE else 'federal-recent-retry:')
     deadline=time.monotonic()+seconds
     # Reserve daily capacity for own atas and GCALC instead of starving them.
     budget=12000 if plan=='free' else 5000000
     completed_steps=0
     while completed_steps<max_steps:
-        if s['status']=='complete':return dict(status='complete',checked=s['checked'],coverageCurrent=False)
+        if s['status']=='complete':return dict(status='complete',checked=s['checked'],coverageCurrent=False,**({'blockComplete':True,**new_block_summary(s)} if missing_only else {}))
         if time.monotonic()+150>=deadline:return dict(status='paused',reason='time')
         if client.rows('SELECT step FROM federal_refresh_batches WHERE rows_written IS NULL OR rows_read IS NULL LIMIT 1'):
             raise RuntimeError('Medição federal pendente; não repetir automaticamente.')
@@ -329,7 +374,10 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
         next_s=copy.deepcopy(s)
         writes=[];ident=None;pending_id=None
         try:
-            if s['phase']=='scan':next_s=scan_page(s,fetch)
+            if s['phase']=='scan':
+                next_s=scan_page(s,fetch)
+                if missing_only:
+                    filter_new_candidates(client,next_s)
             elif s['phase']=='atas':
                 if s['index']<len(s['queue']):ident=s['queue'][s['index']]
                 else:next_page(next_s)
@@ -347,7 +395,20 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                 else:next_s.update(status='complete',completedAt=now())
             else:raise ValueError('Fase federal desconhecida')
             if ident:
-                data,delta,changed=prepare_ata(client,ident,fetch,compras)
+                known=bool(client.rows('SELECT 1 FROM atas a WHERE a.pncp=? AND EXISTS(SELECT 1 FROM items i WHERE i.ata_id=a.id) LIMIT 1',ident)) if missing_only else False
+                if known:
+                    data,delta,changed=[],0,False
+                    next_s['skippedKnown']=next_s.get('skippedKnown',0)+1
+                else:
+                    data,delta,changed=prepare_ata(client,ident,fetch,compras,publication_window=(NEW_START,NEW_END)) if missing_only else prepare_ata(client,ident,fetch,compras)
+                if missing_only and len(canonical(data).encode())+len(canonical(next_s).encode())>470000:
+                    raise SourceError('Ata excede payload do bloco; pendência preservada sem truncamento.')
+                if missing_only and delta>0:
+                    next_s['includedAtas']=next_s.get('includedAtas',0)+1
+                    next_s['includedItems']=next_s.get('includedItems',0)+delta
+                if missing_only:
+                    origin=s.get('queueMeta',{}).get(ident) or (load(client,'new-ata-candidate:'+ident) or {})
+                    writes.append(snapshot('new-ata-candidate:'+ident,dict(origin,status='already_loaded' if known else 'included' if delta>0 else 'outside_current_scope',checkedAt=now()),now()))
                 writes+=data
                 next_s.update(count=s['count']+delta,checked=s['checked']+1,changed=s['changed']+int(changed))
                 if changed:next_s['catalogRevision']=f"federal:{s['cycle']}:{s['step']+1}"
@@ -363,6 +424,9 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
             if ident and (attempts>=2 or retry_details(error)['category']=='incomplete_source') and 'HTTP 429' not in str(error) and not error.retry_at:
                 previous_pending=load(client,pending_prefix+ident) or {}
                 details=retry_details(error,int(previous_pending.get('attempts',0))+1)
+                if missing_only:
+                    origin=s.get('queueMeta',{}).get(ident) or (load(client,'new-ata-candidate:'+ident) or {})
+                    writes.append(snapshot('new-ata-candidate:'+ident,dict(origin,status='pending',checkedAt=now()),now()))
                 writes.append(snapshot(pending_prefix+ident,dict(pncp=ident,error=str(error),**details),now()))
                 if s['phase']=='atas':next_s['index']+=1
                 elif s['phase']=='verify':next_s['verifyCursor']=row[0]['id']
@@ -380,6 +444,8 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
         global_pending=(client.rows("SELECT count(*) n FROM snapshots WHERE (id>=? AND id<?) OR (id>=? AND id<?)",PENDING,PENDING+'\uffff','federal-recent-retry:','federal-recent-retry:\uffff')[0]['n']
             +pending-pending_before) if pending_only else pending
         public_update=(dict(count=next_s['count'],revision=next_s['catalogRevision'],pending=global_pending,lastAttemptAt=now()) if pending_only else coverage(next_s,pending))
+        if missing_only:
+            public_update=dict(count=next_s['count'],revision=next_s['catalogRevision'],newAtasBlock=new_block_summary(next_s),pending=pending,complete=False,lastAttemptAt=now(),message=f"Consolidação de atas novas de 10/10 a 09/12: {next_s.get('includedAtas',0)} atas incluídas; {next_s.get('completedDays',0)} de 61 dias percorridos; {pending} pendências de inclusão. Reconferência do catálogo existente adiada.")
         writes+=meta_writes(public_update)+[snapshot(state_key,next_s,now()),
             query('INSERT INTO federal_refresh_batches(cycle,step,day) VALUES(?,?,?)',s['cycle'],s['step'],day)]
         if len(canonical(writes).encode())>500000:raise ValueError('Ata excede 500 KB; preservada sem truncamento.')
@@ -434,14 +500,20 @@ def main():
     selection=parser.add_mutually_exclusive_group()
     selection.add_argument('--recent-first',action='store_true')
     selection.add_argument('--pending-only',action='store_true')
+    selection.add_argument('--missing-only',action='store_true')
+    parser.add_argument('--github-output',action='store_true')
     args=parser.parse_args()
     if not args.apply:
         print(canonical(dict(mode='inspection-only',remoteWrites=0)));return
     config=json.loads((ROOT/'wrangler.json').read_text())
     binding=next(d for d in config['d1_databases'] if d['binding']=='DB')
     client=D1(config['account_id'],binding['database_id'],os.environ.get('CLOUDFLARE_API_TOKEN',''))
-    runner=recover_pending if args.pending_only else run_recent_first if args.recent_first else run
-    print(canonical(runner(client,plan=args.plan,max_steps=args.max_steps,seconds=args.seconds)))
+    runner=run_new_atas if args.missing_only else recover_pending if args.pending_only else run_recent_first if args.recent_first else run
+    result=runner(client,plan=args.plan,max_steps=args.max_steps,seconds=args.seconds)
+    print(canonical(result))
+    if args.github_output:
+        state=load(client,NEW_STATE) or {}
+        with open(os.environ['GITHUB_OUTPUT'],'a') as output:output.write('block_complete='+str(state.get('status')=='complete' and not state.get('pending')).lower()+'\n')
 
 
 if __name__=='__main__':main()

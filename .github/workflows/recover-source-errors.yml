@@ -1,4 +1,4 @@
-name: Recuperar pendências com cruzamentos oficiais
+name: Consolidar atas novas de outubro a dezembro
 on:
   push:
     branches: [main]
@@ -37,6 +37,6 @@ jobs:
       - name: Conferir medições e pontos salvos antes de gravar
         if: steps.window.outputs.active == 'true'
         run: python tools/check_updates.py
-      - name: Recuperar GCALC, pendências federais e continuar a carga
+      - name: Incluir atas ausentes do bloco de 10/10 a 09/12
         if: steps.window.outputs.active == 'true'
         run: python -u tools/initial_load.py --apply

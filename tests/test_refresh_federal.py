@@ -35,7 +35,7 @@ class FederalRefreshTests(unittest.TestCase):
         self.permission=copy.deepcopy(PERMISSION)
         self.items=[ITEM,{**ITEM,'numeroItem':'00002'}]
 
-    def tearDown(self):self.clock.stop();self.client.db.close()
+    def tearDown(self):self.registry.stop();self.clock.stop();self.client.db.close()
 
     def fetch(self,path,params=None):
         if path.startswith('consulta/'):

@@ -9,6 +9,7 @@ from d1_import import D1, ROOT
 def diagnose(client):
     # Return only fixed categories and counts; never return the raw error text.
     rows=client.rows('''SELECT CASE
+      WHEN id>='new-ata-retry:' AND id<'new-ata-retry;' THEN 'new_atas'
       WHEN id>='participation-retry:' AND id<'participation-retry;' THEN 'gcalc'
       ELSE 'federal' END module,
       CASE
@@ -34,6 +35,7 @@ def diagnose(client):
       FROM snapshots WHERE (id>='federal-retry:' AND id<'federal-retry;')
        OR (id>='federal-recent-retry:' AND id<'federal-recent-retry;')
        OR (id>='participation-retry:' AND id<'participation-retry;')
+       OR (id>='new-ata-retry:' AND id<'new-ata-retry;')
       GROUP BY module,category ORDER BY module,category''')
     print(json.dumps(dict(failureCounts=rows)),flush=True)
     counts=client.rows("SELECT count(*) confirmedRecords,sum(CASE WHEN json_extract(payload,'$.identityRecovery.source')='Compras.gov/1_consultarARP' THEN 1 ELSE 0 END) recoveredIdentities,sum(CASE WHEN json_extract(payload,'$.supplierRecovery.source')='Compras.gov/3_consultarUnidadesItem' THEN 1 ELSE 0 END) recoveredSuppliers FROM snapshots WHERE id>='participation:' AND id<'participation;'")[0]
@@ -66,6 +68,8 @@ def diagnose(client):
       WHERE a.uasg<>'160494' AND a.start<=date('now','-3 hours') AND a.end>=date('now','-3 hours')""")[0]
     print(json.dumps(dict(federalNewerDates=newer)),flush=True)
 
+    block=client.rows("SELECT value FROM metadata WHERE key='newAtasBlock'")
+    if block:print(json.dumps(dict(newAtasBlock=json.loads(block[0]['value']))),flush=True)
 
 if __name__=='__main__':
     config=json.loads((ROOT/'wrangler.json').read_text())

@@ -1,0 +1,121 @@
+import copy
+import json
+import unittest
+from unittest.mock import patch
+
+from test_d1_progressive import MeteredLocal
+from d1_import import JOURNAL, query
+from refresh_own import SourceError, load
+from refresh_federal import (NEW_STATE, NEW_PENDING, NEW_START, NEW_END,
+    filter_new_candidates, metadata, run_new_atas)
+from test_refresh_federal import ATA, ITEM, ID, PERMISSION, page
+
+NEW_ID='12345678000199-1-000002/2026-000001'
+OLD_ID='12345678000199-1-000003/2026-000001'
+
+
+class ConsolidateNewAtasTests(unittest.TestCase):
+    def setUp(self):
+        self.client=MeteredLocal()
+        self.client.batch([query(JOURNAL)])
+        for k,v in dict(initialLoadComplete=True,count=0,ready=True,sourceAt='2026-10-10',syncThrough='2026-10-10').items():
+            self.client.batch([query('INSERT INTO metadata VALUES(?,?)',k,json.dumps(v))])
+        self.calls=[]
+        self.feed=[dict(numeroControlePNCPAta=NEW_ID,dataPublicacaoPncp='2026-11-15')]
+        self.fail=False
+        self.patches=[patch('refresh_federal.today',return_value=NEW_END),
+                      patch('refresh_federal.registry_sphere',return_value=None)]
+        for p in self.patches:p.start()
+
+    def tearDown(self):
+        for p in self.patches:p.stop()
+        self.client.db.close()
+
+    def fetch(self,path,params=None):
+        self.calls.append((path,params))
+        if path=='consulta/v1/atas/atualizacao':
+            if params['dataInicial']!='20261209':return None
+            return dict(data=self.feed,totalRegistros=len(self.feed),totalPaginas=1,numeroPagina=1)
+        ident=NEW_ID if '/compras/2026/2/atas/' in path else ID
+        return dict(PERMISSION,numeroControlePNCP=ident,dataPublicacaoPncp='2026-11-15')
+
+    def compras(self,path,params):
+        if self.fail:raise SourceError('Metadados incompletos para inclusão.')
+        ident=params['numeroControlePncpAta']
+        return page([{**ATA,'numeroControlePncpAta':ident}] if path.startswith('1.1') else [{**ITEM,'numeroControlePncpAta':ident}])
+
+    def test_fixed_block_scans_backwards_and_only_includes_new_eligible_ata(self):
+        result=self.collect()
+        self.assertEqual(result['status'],'complete')
+        state=load(self.client,NEW_STATE)
+        self.assertEqual(state['completedDays'],61)
+        self.assertTrue(state['scanComplete'])
+        self.assertEqual((state['includedAtas'],state['includedItems']),(1,1))
+        calls=[p for path,p in self.calls if path=='consulta/v1/atas/atualizacao']
+        self.assertEqual(calls[0]['dataInicial'],'20261209')
+        self.assertEqual(calls[-1]['dataInicial'],'20261010')
+        self.assertTrue(all(p['tamanhoPagina']==500 for p in calls))
+        self.assertEqual(metadata(self.client)['syncThrough'],'2026-10-10')
+        self.assertEqual(metadata(self.client)['sourceAt'],'2026-10-10')
+        # Publication inside the block can have an earlier start of vigência.
+        self.assertEqual(self.client.rows('SELECT start FROM atas')[0]['start'],'2026-01-01')
+
+    def collect(self,**kwargs):
+        return run_new_atas(self.client,fetch=self.fetch,compras=self.compras,**kwargs)
+
+    def test_resume_avoids_restart_and_finished_block_never_restarts(self):
+        self.collect(max_steps=1)
+        self.assertEqual(load(self.client,NEW_STATE)['phase'],'atas')
+        self.collect()
+        count=len(self.calls)
+        self.assertTrue(self.collect()['blockComplete'])
+        self.assertEqual(len(self.calls),count)
+
+    def test_old_publication_is_skipped_before_any_detail_request(self):
+        self.feed=[dict(numeroControlePNCPAta=OLD_ID,dataPublicacaoPncp='2024-12-10')]
+        self.collect()
+        self.assertTrue(all(path=='consulta/v1/atas/atualizacao' for path,_ in self.calls))
+        self.assertEqual(load(self.client,NEW_STATE)['skippedOutsidePublication'],1)
+        self.assertFalse(self.client.rows('SELECT * FROM atas'))
+
+    def test_existing_ata_is_never_rechecked_or_modified(self):
+        self.collect()
+        self.calls=[]
+        # Simulate another page advertising an update to the now-existing ata.
+        state=load(self.client,NEW_STATE)
+        candidate=dict(queue=[NEW_ID],queueMeta={NEW_ID:{'publishedAt':'2026-11-15'}},
+                       skippedKnown=0,skippedOutsidePublication=0,**{'from':NEW_START,'until':NEW_END})
+        before=self.client.rows('SELECT * FROM items')
+        filter_new_candidates(self.client,candidate)
+        self.assertEqual(candidate['queue'],[])
+        self.assertEqual(candidate['skippedKnown'],1)
+        self.assertEqual(before,self.client.rows('SELECT * FROM items'))
+        self.assertEqual(self.calls,[])
+
+    def test_missing_publication_is_not_guessed_and_does_not_claim_complete(self):
+        original=self.fetch
+        def source(path,params=None):
+            data=original(path,params)
+            if isinstance(data,dict) and 'numeroControlePNCP' in data:data.pop('dataPublicacaoPncp')
+            return data
+        result=run_new_atas(self.client,fetch=source,compras=self.compras)
+        self.assertEqual(result['reason'],'pending_atas')
+        state=load(self.client,NEW_STATE)
+        self.assertTrue(state['scanComplete'])
+        self.assertEqual(state['pending'],1)
+        self.assertNotEqual(state['status'],'complete')
+        self.assertIsNotNone(load(self.client,NEW_PENDING+NEW_ID))
+        self.assertIsNotNone(load(self.client,'new-ata-candidate:'+NEW_ID))
+
+    def test_incomplete_new_ata_does_not_block_scanning_other_dates(self):
+        self.fail=True
+        self.collect()
+        state=load(self.client,NEW_STATE)
+        self.assertEqual(state['completedDays'],61)
+        self.assertEqual(state['includedAtas'],0)
+        self.assertEqual(state['pending'],1)
+        self.assertEqual(metadata(self.client)['newAtasBlock']['pending'],1)
+        self.assertFalse(self.client.rows('SELECT * FROM items'))
+
+
+if __name__=='__main__':unittest.main()
