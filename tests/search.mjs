@@ -10,7 +10,7 @@ const meta=(k,v)=>sqlite.prepare('INSERT OR REPLACE INTO metadata VALUES(?,?)').
 await assert.rejects(search(db,{filters:{text:'papel'}}),/carga inicial/);
 meta('ready',true);meta('revision','test-1');meta('complete',false);
 const ata=sqlite.prepare('INSERT INTO atas(pncp,uasg,unit_name,ata,purchase,year,objeto,start,end) VALUES(?,?,?,?,?,?,?,?,?)');
-ata.run('00394452000103-1-000001/2026-000001','160490','Unidade São Paulo','1/2026','90001','2026','Material de escritório','2026-01-01','2099-01-01');
+ata.run('00394452000103-1-000001/2026-000001','160455','Unidade São Paulo','1/2026','90001','2026','Material de escritório','2026-01-01','2099-01-01');
 ata.run('00394452000103-1-000002/2026-000001','160494','2º B Sup','2/2026','90002','2026','Papel','2026-01-01','2099-01-01');
 ata.run('00394452000103-1-000003/2026-000001','160488','Outra unidade','3/2026','90003','2026','Material de escritório','2020-01-01','2021-01-01');
 sqlite.prepare('INSERT INTO suppliers(document,name) VALUES(?,?)').run('12345678000100','Fornecedor São João');
@@ -35,5 +35,14 @@ meta('revision','test-2');await assert.rejects(search(db,{filters:{code:'123'},p
 await assert.rejects(search(db,{filters:{uasg:"160490' OR 1=1"}}),/seis dígitos/);
 await assert.rejects(search(db,{filters:{code:'123'},order:'DROP TABLE items'}),/Ordenação/);
 assert.equal(sqlite.prepare('SELECT count(*) n FROM items').get().n,29);
+r=await search(db,{filters:{uf:'SP',code:'123'},pageSize:10,order:'price_asc'});assert.equal(r.totalCount,27);
+assert.equal(r.rows[0].ufGerenciadora,'SP');
+const stateCursor=r.nextCursor;
+r=await search(db,{filters:{uf:'SP',code:'123'},pageSize:10,order:'price_asc',cursor:stateCursor});assert.equal(r.rows[0].valorUnitario,11);
+r=await search(db,{filters:{uf:'RJ',code:'123'}});assert.equal(r.totalCount,0);
+await assert.rejects(search(db,{filters:{uf:'SP OR 1=1'}}),/Estado inválido/);
+sqlite.prepare("UPDATE atas SET uasg='999999' WHERE id=1").run();
+r=await search(db,{filters:{uf:'unknown',code:'123'}});assert.equal(r.totalCount,27);
+r=await search(db,{filters:{uf:'SP',code:'123'}});assert.equal(r.totalCount,0);
 sqlite.close();
 console.log('Buscas: vigência, UASG, acentos, objeto, descrição, filtros, ordenação, paginação e revisão aprovados.');

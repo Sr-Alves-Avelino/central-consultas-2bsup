@@ -1,12 +1,15 @@
+import {STATES} from './geography.ts';
 // Search data is temporary; it never changes the participant database.
 export const SEARCH_VERSION=3;
-export type Filters={uasg:string;code:string;text:string;kind:string;supplier?:string;unitName?:string;ataYear?:string;ata?:string;purchase?:string;year?:string;item?:string;startFrom?:string;startTo?:string;endFrom?:string;endTo?:string;minPrice?:string;maxPrice?:string};
+export type Filters={uf?:string;uasg:string;code:string;text:string;kind:string;supplier?:string;unitName?:string;ataYear?:string;ata?:string;purchase?:string;year?:string;item?:string;startFrom?:string;startTo?:string;endFrom?:string;endTo?:string;minPrice?:string;maxPrice?:string};
 export const normal=(value:any)=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 export function filtersOf(input:any):Filters{
  const f={uasg:String(input?.uasg||'').trim(),code:String(input?.code||'').trim(),text:String(input?.text||'').trim(),kind:String(input?.kind||'')};
  const extra:Record<string,string>={};
- for(const key of ['supplier','unitName','ataYear','ata','purchase','year','item','startFrom','startTo','endFrom','endTo','minPrice','maxPrice'])extra[key]=String(input?.[key]??'').trim();
+ for(const key of ['uf','supplier','unitName','ataYear','ata','purchase','year','item','startFrom','startTo','endFrom','endTo','minPrice','maxPrice'])extra[key]=String(input?.[key]??'').trim();
  if(!f.uasg&&!f.code&&!f.text&&!f.kind&&!Object.values(extra).some(Boolean))throw Error('Preencha pelo menos um filtro de pesquisa.');
+ extra.uf=extra.uf.toUpperCase();if(extra.uf==='UNKNOWN')extra.uf='unknown';
+ if(extra.uf&&!STATES.includes(extra.uf)&&extra.uf!=='unknown')throw Error('Estado inválido.');
  if(extra.unitName.length>160)throw Error('Use até 160 caracteres no nome da unidade.');
  if(extra.ataYear&&!/^20\d{2}$/.test(extra.ataYear))throw Error('Informe o ano da ata com quatro dígitos.');
  if(extra.supplier.length>160)throw Error('Use até 160 caracteres no fornecedor.');

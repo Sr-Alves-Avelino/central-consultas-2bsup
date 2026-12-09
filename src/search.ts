@@ -1,3 +1,4 @@
+import {stateCodes,stateOf} from '../lib/geography.ts';
 import {filtersOf,normal} from '../lib/adhesion-search.ts';
 
 export interface Database {
@@ -45,6 +46,7 @@ export async function search(db:Database,body:any){
  const cursor=body.cursor==null?null:decode(body.cursor);
  if(cursor&&(cursor.signature!==signature||!Number.isSafeInteger(cursor.id)||cursor.id<1||!Number.isSafeInteger(cursor.total)||cursor.total<0))throw Error('A base ou os filtros mudaram. Reinicie a pesquisa.');
  const where=['a.uasg<>?','a.start<=?','a.end>=?'],args:unknown[]=['160494',date,date];
+ if(f.uf){const codes=stateCodes(f.uf);where.push('a.uasg '+(f.uf==='unknown'?'NOT IN':'IN')+' (SELECT value FROM json_each(?))');args.push(JSON.stringify(codes));}
  if(f.uasg){where.push('a.uasg=?');args.push(f.uasg);}
  if(f.code){where.push('i.code=?');args.push(Number(f.code));}
  if(f.kind){where.push('i.kind=?');args.push(f.kind);}
@@ -76,6 +78,6 @@ export async function search(db:Database,body:any){
  if(cursor){where.push(`(${sort[0]}${sort[1]==='ASC'?'>':'<'}? OR (${sort[0]}=? AND i.id>?))`);args.push(cursor.value,cursor.value,cursor.id);}
  const result=await db.prepare(prefix+`SELECT i.*,a.pncp,a.uasg,a.unit_name,a.ata,a.purchase,a.year,a.objeto,a.start,a.end,s.document,s.name,${sort[0]} sort_value`+from+where.join(' AND ')+` ORDER BY ${sort[0]} ${sort[1]},i.id ASC LIMIT ?`).bind(...searchArgs,...args,pageSize+1).all();
  const selected=result.results.slice(0,pageSize),last=selected.at(-1);
- const rows=selected.map(r=>({esferaId:'F',numeroControlePncpAta:r.pncp,numeroControlePncpCompra:r.pncp.replace(/-\d+$/,''),codigoUnidadeGerenciadora:r.uasg,nomeUnidadeGerenciadora:r.unit_name,numeroAtaRegistroPreco:r.ata,numeroCompra:r.purchase,anoCompra:r.year,objeto:r.objeto,numeroItem:r.item,niFornecedor:r.document,nomeRazaoSocialFornecedor:r.name,codigoItem:r.code,tipoItem:r.kind,descricaoItem:r.description,valorUnitario:Number(r.price),dataVigenciaInicial:r.start,dataVigenciaFinal:r.end,aceitaAdesao:true,adesaoConsultadaEm:meta.sourceAt||meta.manifest?.sourceAt}));
+ const rows=selected.map(r=>({ufGerenciadora:stateOf({codigoUnidadeGerenciadora:r.uasg}),esferaId:'F',numeroControlePncpAta:r.pncp,numeroControlePncpCompra:r.pncp.replace(/-\d+$/,''),codigoUnidadeGerenciadora:r.uasg,nomeUnidadeGerenciadora:r.unit_name,numeroAtaRegistroPreco:r.ata,numeroCompra:r.purchase,anoCompra:r.year,objeto:r.objeto,numeroItem:r.item,niFornecedor:r.document,nomeRazaoSocialFornecedor:r.name,codigoItem:r.code,tipoItem:r.kind,descricaoItem:r.description,valorUnitario:Number(r.price),dataVigenciaInicial:r.start,dataVigenciaFinal:r.end,aceitaAdesao:true,adesaoConsultadaEm:meta.sourceAt||meta.manifest?.sourceAt}));
  return {mode:'indexed',status:'complete',rows,filters:f,order,orderLabel:sort[2],pageSize,totalCount:total,checked:rows.length,pages:1,checkedAt:meta.checkedAt||null,sourceAt:meta.sourceAt||meta.manifest?.sourceAt,syncThrough:meta.syncThrough||null,initialLoadPending:meta.initialLoadComplete===false,loadedCount:Number(meta.count||0),expectedCount:Number(meta.expectedCount||meta.count||0),updatePending:meta.complete!==true,scope:'federal',dataset:revision,nextCursor:result.results.length>pageSize&&last?encode({signature,id:last.id,total,value:last.sort_value}):null,note:'Base federal salva. Confira a cobertura e a atualização. Quantidades e saldos não são consultados nesta pesquisa.'};
 }

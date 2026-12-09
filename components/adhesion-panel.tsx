@@ -1,3 +1,4 @@
+import StateFilter from './state-filter';
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {Search,ExternalLink} from 'lucide-react';
@@ -7,7 +8,7 @@ const money=(v:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency
 const official=(r:any)=>{const m=String(r.numeroControlePncpAta||'').match(/^(\d{14})-1-(\d+)\/(\d{4})-(\d+)$/);return m?'https://pncp.gov.br/app/atas/'+m[1]+'/'+m[3]+'/'+Number(m[2])+'/'+Number(m[4]):null;};
 export default function AdhesionPanel(){
  const [uasg,setUasg]=useState(''),[code,setCode]=useState(''),[text,setText]=useState(''),[kind,setKind]=useState('');
- const emptyAdvanced={supplier:'',unitName:'',ataYear:'',ata:'',purchase:'',year:'',item:'',startFrom:'',startTo:'',endFrom:'',endTo:'',minPrice:'',maxPrice:''};
+ const emptyAdvanced={uf:'',supplier:'',unitName:'',ataYear:'',ata:'',purchase:'',year:'',item:'',startFrom:'',startTo:'',endFrom:'',endTo:'',minPrice:'',maxPrice:''};
  const [advanced,setAdvanced]=useState(emptyAdvanced),[order,setOrder]=useState('expiry'),[pageSize,setPageSize]=useState(50);
  const [data,setData]=useState<any>(null),[error,setError]=useState(''),[running,setRunning]=useState(false);
  const busy=useRef(false),stop=useRef(false),generation=useRef(0);
@@ -32,7 +33,7 @@ export default function AdhesionPanel(){
  return <section className="adhesion-panel" aria-label="Buscar itens para adesão">
   <div className="notice"><Search size={22}/><div><strong>Buscar itens para adesão</strong><p>Itens de órgãos federais em atas vigentes com adesão permitida. Preencha um ou mais filtros.</p></div></div>
   <form className="adhesion-form" onSubmit={e=>{e.preventDefault();search();}}>
-   <label>UASG gerenciadora<input aria-label="UASG gerenciadora" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="Ex.: 160488" value={uasg} onChange={e=>setUasg(e.target.value)} disabled={running}/></label>
+   <StateFilter value={advanced.uf} disabled={running} onChange={uf=>setAdvanced({...advanced,uf})}/><label>UASG gerenciadora<input aria-label="UASG gerenciadora" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="Ex.: 160488" value={uasg} onChange={e=>setUasg(e.target.value)} disabled={running}/></label>
    <label>CATMAT / CATSER<input aria-label="CATMAT ou CATSER" inputMode="numeric" pattern="[0-9]{1,10}" maxLength={10} placeholder="Ex.: 463536" value={code} onChange={e=>setCode(e.target.value)} disabled={running}/></label>
    <label>Tipo de item<select value={kind} onChange={e=>setKind(e.target.value)} disabled={running}><option value="">Materiais e serviços</option><option value="Material">Material — CATMAT</option><option value="Servico">Serviço — CATSER</option></select></label>
    <label className="adhesion-text">Objeto ou descrição<input aria-label="Objeto ou descrição" minLength={3} maxLength={160} placeholder="Ex.: impressora, chocolate ou manutenção" value={text} onChange={e=>setText(e.target.value)} disabled={running}/></label>

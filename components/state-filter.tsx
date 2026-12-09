@@ -1,0 +1,2 @@
+import {STATES} from '../lib/geography';
+export default function StateFilter({value,onChange,disabled=false}:{value:string;onChange:(uf:string)=>void;disabled?:boolean}){return <label>Estado da gerenciadora<select value={value} disabled={disabled} onChange={e=>onChange(e.target.value)}><option value="">Todos os estados</option>{STATES.map(uf=><option key={uf} value={uf}>{uf}</option>)}<option value="unknown">UF não identificada</option></select><small>UF da unidade gerenciadora, não do local de entrega. Sem cadastro confirmado: UF não identificada.</small></label>}
