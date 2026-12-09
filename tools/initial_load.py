@@ -23,6 +23,9 @@ def main():
     parser.add_argument('--github-output',action='store_true')
     args=parser.parse_args()
     limits=window()
+    from discovery_control import discovery_control
+    control=discovery_control()
+    if control['paused']:limits.update(active=False,reason=control.get('reason'),status='paused_by_user')
     if args.github_output:
         with Path(os.environ['GITHUB_OUTPUT']).open('a') as out:
             out.write('active='+str(limits['active']).lower()+'\n')

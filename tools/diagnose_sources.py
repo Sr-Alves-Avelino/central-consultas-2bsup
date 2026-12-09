@@ -7,6 +7,8 @@ from d1_import import D1, ROOT
 
 
 def diagnose(client):
+    from discovery_control import discovery_control
+    print(json.dumps(dict(discoveryControl=discovery_control()),ensure_ascii=False),flush=True)
     # Return only fixed categories and counts; never return the raw error text.
     rows=client.rows('''SELECT CASE
       WHEN id>='new-ata-retry:' AND id<'new-ata-retry;' THEN 'new_atas'

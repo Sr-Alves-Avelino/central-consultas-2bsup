@@ -1,0 +1,25 @@
+name: Identificar atas pendentes para investigação individual
+on:
+  push:
+    branches: [main]
+    paths: ['tools/export_pending_cases.py','.github/workflows/export-pending-cases.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Ler somente identidades públicas da fila pausada
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python -u tools/export_pending_cases.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pending-case-identities
+          path: pending-case-identities.json

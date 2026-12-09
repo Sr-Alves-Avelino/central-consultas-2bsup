@@ -564,6 +564,14 @@ def main():
     selection.add_argument('--missing-only',action='store_true')
     parser.add_argument('--github-output',action='store_true')
     args=parser.parse_args()
+    if args.missing_only:
+        from discovery_control import discovery_control
+        control=discovery_control()
+        if control['paused']:
+            if args.github_output:
+                with open(os.environ['GITHUB_OUTPUT'],'a') as output:output.write('block_complete=false\n')
+            print(canonical(dict(status='paused_by_user',reason=control.get('reason'),remoteWrites=0)))
+            return
     if not args.apply:
         print(canonical(dict(mode='inspection-only',remoteWrites=0)));return
     config=json.loads((ROOT/'wrangler.json').read_text())
