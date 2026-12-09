@@ -40,3 +40,12 @@ com cobertura e datas independentes.
 
 Referência técnica: [Swagger oficial](https://dadosabertos.compras.gov.br/swagger-ui/index.html),
 endpoints `1.2_consultarARP_FimVigencia` e `2.1_consultarARPItem_Id` do módulo ARP.
+
+## Primeira execução confirmada
+
+A execução [48207211539](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48207211539)
+terminou com sucesso em 08/12/2026 às 22h45 de Brasília: 50 atas e 50 detalhes
+conferidos. O site mostrou 50 atas agrupadas em 4 pregões. A ata 35001/2025,
+do pregão 90035/2025, exibiu os 13 registros de itens e fornecedores.
+Os 43 testes Python e a validação completa da aplicação passaram no GitHub.
+O agendamento está na branch principal, sem depender de publicação da interface.
