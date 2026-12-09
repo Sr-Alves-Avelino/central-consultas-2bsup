@@ -19,6 +19,7 @@ from d1_import import D1, ROOT, ata_statements, item_statements, measured, query
 from d1_progressive import Meter
 from refresh_own import ID, SourceError, flag, load, now, official, snapshot, today, validate_page
 from refresh_participants import usage
+from source_recovery import complete_rows, recover_items, registry_sphere, retry_details
 
 STATE='refresh-federal-v1'
 JOURNAL='''CREATE TABLE IF NOT EXISTS federal_refresh_batches(
@@ -97,6 +98,7 @@ def scan_page(state, fetch):
     if fingerprint in s['pageHashes'] and rows:raise SourceError('PNCP repetiu uma página de alterações.')
     ids=[]
     for row in rows:
+        if not isinstance(row,dict):raise SourceError('Alteração PNCP em formato inválido.')
         ident=row.get('numeroControlePNCPAta')
         if not ID.fullmatch(str(ident)):raise SourceError('Alteração PNCP sem identificador válido.')
         ids.append(ident)
@@ -146,6 +148,23 @@ def normalized_ata(ident, raw, items, permission, day):
     return [result[k] for k in sorted(result)]
 
 
+def bulk_item_writes(ident, rows):
+    """One atomic JSON staging row avoids hundreds of D1 SQL statements.
+
+    The staging row is inserted and removed in the same transaction, together
+    with all catalogue changes. No incomplete replacement is publicly visible.
+    """
+    stage='federal-atomic:'+ident
+    source="json_each((SELECT payload FROM snapshots WHERE id=?),'$.rows') r"
+    fields=('item','document','name','code','kind','description','price')
+    incoming=','.join("json_extract(r.value,'$."+field+"') AS "+field for field in fields)
+    return [snapshot(stage,dict(rows=rows),now()),
+      query("INSERT INTO suppliers(document,name) SELECT DISTINCT json_extract(r.value,'$.document'),json_extract(r.value,'$.name') FROM "+source+" WHERE 1 ON CONFLICT(document,name) DO NOTHING",stage),
+      query("WITH incoming AS MATERIALIZED (SELECT "+incoming+" FROM "+source+") UPDATE items SET supplier_id=s.id,code=r.code,kind=r.kind,description=r.description,price=r.price FROM incoming r JOIN suppliers s ON s.document=r.document AND s.name=r.name WHERE items.ata_id=(SELECT id FROM atas WHERE pncp=?) AND items.item=r.item AND items.supplier_id IN(SELECT id FROM suppliers old WHERE old.document=r.document) AND (items.supplier_id IS NOT s.id OR items.code IS NOT r.code OR items.kind IS NOT r.kind OR items.description IS NOT r.description OR items.price IS NOT r.price)",stage,ident),
+      query("WITH incoming AS MATERIALIZED (SELECT "+incoming+" FROM "+source+") INSERT INTO items(ata_id,supplier_id,item,code,kind,description,price) SELECT a.id,s.id,r.item,r.code,r.kind,r.description,r.price FROM incoming r JOIN suppliers s ON s.document=r.document AND s.name=r.name JOIN atas a ON a.pncp=? WHERE NOT EXISTS(SELECT 1 FROM items i JOIN suppliers old ON old.id=i.supplier_id WHERE i.ata_id=a.id AND i.item=r.item AND old.document=r.document)",stage,ident),
+      query('DELETE FROM snapshots WHERE id=?',stage)]
+
+
 def prepare_ata(client, ident, fetch=pncp, compras=official):
     match=ID.fullmatch(ident)
     if not match:raise SourceError('Identificador de ata inválido.')
@@ -160,10 +179,16 @@ def prepare_ata(client, ident, fetch=pncp, compras=official):
     if not isinstance(permission,dict):raise SourceError('Ata sem resposta PNCP completa.')
     if permission.get('numeroControlePNCP')!=ident:
         raise SourceError('Identificador PNCP divergente; ata preservada.')
-    sphere=(permission.get('orgaoEntidade') or {}).get('esferaId')
+    org_data=permission.get('orgaoEntidade')
+    sphere=org_data.get('esferaId') if isinstance(org_data,dict) else None
     if sphere not in ('F','E','M','D'):
         purchase=fetch(f'consulta/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}')
-        sphere=(purchase.get('orgaoEntidade') or {}).get('esferaId') if isinstance(purchase,dict) else None
+        org_data=purchase.get('orgaoEntidade') if isinstance(purchase,dict) else None
+        sphere=org_data.get('esferaId') if isinstance(org_data,dict) else None
+    sphere_source='PNCP/orgaoEntidade.esferaId'
+    if sphere not in ('F','E','M','D'):
+        sphere=registry_sphere(cnpj)
+        sphere_source='Compras.gov/2_consultarOrgao.esfera'
     if sphere not in ('F','E','M','D'):raise SourceError('Esfera do órgão não confirmada; ata preservada.')
     day=today()
     cancelled=flag(permission.get('cancelado')) or bool(permission.get('dataCancelamento'))
@@ -181,17 +206,25 @@ def prepare_ata(client, ident, fetch=pncp, compras=official):
     if eligible:
         data=compras('1.1_consultarARP_Id',dict(numeroControlePncpAta=ident))
         atas=validate_page(data)
-        if data['totalPaginas']>1 or len(atas)!=data['totalRegistros'] or len(atas)!=1:
+        if not atas and data['totalRegistros']==0:
+            unit=permission.get('unidadeOrgao')
+            manager=str(unit.get('codigoUnidade','')) if isinstance(unit,dict) else ''
+            if not re.fullmatch(r'\d{6}',manager):
+                raise SourceError('Metadados de ata incompletos no Compras.gov.br.')
+            listing=complete_rows(compras,'1_consultarARP',dict(codigoUnidadeGerenciadora=manager,
+                dataVigenciaInicialMin=start,dataVigenciaInicialMax=start))
+            atas=[a for a in listing if a.get('numeroControlePncpAta')==ident]
+        if len(atas)!=1 or (data['resultado'] and (data['totalPaginas']>1 or len(data['resultado'])!=data['totalRegistros'])):
             raise SourceError('Metadados de ata incompletos no Compras.gov.br.')
         raw=atas[0]
         if flag(raw.get('ataExcluido')) or raw.get('dataHoraExclusao'):
             raise SourceError('Fontes divergem sobre exclusão da ata; dados preservados.')
         data=compras('2.1_consultarARPItem_Id',dict(numeroControlePncpAta=ident))
         items=validate_page(data)
-        if data['totalPaginas']>1 or len(items)!=data['totalRegistros']:
-            raise SourceError('Lista de itens incompleta; ata preservada.')
-        if not items and int(raw.get('quantidadeItens') or 0)>0:
-            raise SourceError('Ata informa itens mas a resposta está vazia; dados preservados.')
+        if data['totalPaginas']>1 or len(items)!=data['totalRegistros'] or (not items and raw.get('quantidadeItens')!=0):
+            items=recover_items(raw,compras)
+        if not items and raw.get('quantidadeItens')!=0:
+            raise SourceError('Lista vazia sem comprovação de ata sem itens; dados preservados.')
         rows=normalized_ata(ident,raw,items,permission,day)
     digest=hashlib.sha256(canonical([sphere,eligible,rows]).encode()).hexdigest()
     previous=client.rows('SELECT fingerprint FROM federal_ata_checks WHERE pncp=?',ident)
@@ -200,7 +233,10 @@ def prepare_ata(client, ident, fetch=pncp, compras=official):
     if not previous or previous[0]['fingerprint']!=digest or len(rows)!=old_count:
         if rows:
             writes+=ata_statements(rows[0])
-            for row in rows:writes+=item_statements(row)
+            if len(rows)>200:
+                writes+=bulk_item_writes(ident,rows)
+            else:
+                for row in rows:writes+=item_statements(row)
             identities=canonical([[row['item'],row['document']] for row in rows])
             # Only a complete, validated per-ata source response authorizes removal.
             writes.append(query('''DELETE FROM items WHERE ata_id=(SELECT id FROM atas WHERE pncp=?)
@@ -213,7 +249,7 @@ def prepare_ata(client, ident, fetch=pncp, compras=official):
       VALUES(?,?,?,?) ON CONFLICT(pncp) DO UPDATE SET fingerprint=excluded.fingerprint,
       checked_at=excluded.checked_at,eligible=excluded.eligible''',ident,digest,now(),int(eligible)))
     if sphere!='F' and not nonfederal_cache:
-        writes.append(snapshot('federal-org:'+cnpj,dict(sphere=sphere,checkedAt=now(),source='PNCP/orgaoEntidade.esferaId'),now()))
+        writes.append(snapshot('federal-org:'+cnpj,dict(sphere=sphere,checkedAt=now(),source=sphere_source),now()))
     if len(writes)>850 or len(canonical(writes).encode())>480000:
         raise SourceError('Ata excede o lote atômico; fracionamento exige conferência. Dados preservados.')
     changed=bool(rows or old_count) and (not previous or previous[0]['fingerprint']!=digest or len(rows)!=old_count)
@@ -236,29 +272,39 @@ def coverage(s, pending):
     return result
 
 
-def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan='free',state_key=STATE,since=None,verify_saved=True):
+def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan='free',state_key=STATE,since=None,verify_saved=True,pending_only=False,pending_prefix=None):
     if plan not in ('free','paid') or not 1<=max_steps<=50000 or not 1<=seconds<=18000:
         raise ValueError('Limites inválidos')
     client=Meter(client)
     client.batch([query(JOURNAL),query('CREATE INDEX IF NOT EXISTS federal_refresh_day ON federal_refresh_batches(day)'),
         query('''CREATE TABLE IF NOT EXISTS federal_ata_checks(pncp TEXT PRIMARY KEY,
           fingerprint TEXT NOT NULL,checked_at TEXT NOT NULL,eligible INTEGER NOT NULL CHECK(eligible IN(0,1)))''')])
+    # A repair lane must not let a later scheduled run bypass Retry-After.
+    for key in (STATE,'refresh-federal-recent-v1','refresh-federal-repair-recent-v1','refresh-federal-repair-history-v1'):
+        if key==state_key:continue
+        other=load(client,key)
+        if (other and other.get('retryAt') and any(code in str(other.get('error','')) for code in ('HTTP 429','HTTP 5'))
+            and dt.datetime.fromisoformat(other['retryAt'])>dt.datetime.now(dt.timezone.utc)):
+            return dict(status='paused',reason='source_retry',retryAt=other['retryAt'])
     meta=metadata(client)
     if meta.get('initialLoadComplete') is not True:raise ValueError('Carga inicial não concluída.')
     s=load(client,state_key)
-    if not s:s=new_state(meta,client.rows('SELECT COALESCE(MAX(id),0) n FROM atas')[0]['n'],since,verify_saved)
+    if not s:
+        s=new_state(meta,client.rows('SELECT COALESCE(MAX(id),0) n FROM atas')[0]['n'],since,verify_saved)
+        if pending_only:s['phase']='pending'
     elif s['status']=='complete':
         recent_due=(s.get('recentOnly') and s.get('completedAt')
             and (dt.datetime.now(dt.timezone.utc)-dt.datetime.fromisoformat(s['completedAt'])).total_seconds()>=3600)
-        if s['until']==today() and not recent_due:return dict(status='complete',checked=s['checked'],coverageCurrent=False)
+        if s['until']==today() and not recent_due and not pending_only:return dict(status='complete',checked=s['checked'],coverageCurrent=False)
         s=copy.deepcopy(s)
         s.update(cycle=now(),startedAt=now(),step=0,day=max(s['baseline'],since or (dt.date.fromisoformat(s['until'])-dt.timedelta(days=2)).isoformat()),
             until=today(),phase='scan',page=1,pages=None,expected=None,seen=0,pageHashes=[],queue=[],index=0,
             verifyCursor=0,verifyUntil=client.rows('SELECT COALESCE(MAX(id),0) n FROM atas')[0]['n'],status='running',retryAt=None)
+    if pending_only:s['phase']='pending'
     # Both lanes share the global catalogue; refresh counters on every resume.
     s['count']=int(meta['count']);s['catalogRevision']=meta.get('revision',s['catalogRevision'])
     s['recentThrough']=meta.get('recentThrough')
-    pending_prefix=PENDING if state_key==STATE else 'federal-recent-retry:'
+    pending_prefix=pending_prefix or (PENDING if state_key==STATE else 'federal-recent-retry:')
     deadline=time.monotonic()+seconds
     # Reserve daily capacity for own atas and GCALC instead of starving them.
     budget=12000 if plan=='free' else 5000000
@@ -314,9 +360,10 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
             retry=error.retry_at or (dt.datetime.now(dt.timezone.utc)+dt.timedelta(seconds=60)).isoformat()
             next_s.update(attempts=attempts,retryAt=retry,error=str(error))
             writes=[]
-            if ident and attempts>=2 and 'HTTP 429' not in str(error) and not error.retry_at:
-                writes.append(snapshot(pending_prefix+ident,dict(pncp=ident,error=str(error),
-                    retryAt=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=5)).isoformat()),now()))
+            if ident and (attempts>=2 or retry_details(error)['category']=='incomplete_source') and 'HTTP 429' not in str(error) and not error.retry_at:
+                previous_pending=load(client,pending_prefix+ident) or {}
+                details=retry_details(error,int(previous_pending.get('attempts',0))+1)
+                writes.append(snapshot(pending_prefix+ident,dict(pncp=ident,error=str(error),**details),now()))
                 if s['phase']=='atas':next_s['index']+=1
                 elif s['phase']=='verify':next_s['verifyCursor']=row[0]['id']
                 next_s.update(retryAt=None,attempts=0)
@@ -324,12 +371,16 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                 # Re-read this day's pages. Per-ata writes are idempotent.
                 next_s.update(page=1,pages=None,expected=None,seen=0,pageHashes=[],queue=[],index=0)
         pending=client.rows('SELECT count(*) n FROM snapshots WHERE id>=? AND id<?',pending_prefix,pending_prefix+'\uffff')[0]['n']
+        pending_before=pending
         for w in writes:
             if w['params'] and isinstance(w['params'][0],str) and w['params'][0].startswith(pending_prefix):
                 exists=bool(client.rows('SELECT id FROM snapshots WHERE id=?',w['params'][0]))
                 pending+=(0 if exists else 1) if w['sql'].startswith('INSERT') else (-1 if exists else 0)
         next_s.update(step=s['step']+1,pending=pending,lastAttemptAt=now())
-        writes+=meta_writes(coverage(next_s,pending))+[snapshot(state_key,next_s,now()),
+        global_pending=(client.rows("SELECT count(*) n FROM snapshots WHERE (id>=? AND id<?) OR (id>=? AND id<?)",PENDING,PENDING+'\uffff','federal-recent-retry:','federal-recent-retry:\uffff')[0]['n']
+            +pending-pending_before) if pending_only else pending
+        public_update=(dict(count=next_s['count'],revision=next_s['catalogRevision'],pending=global_pending,lastAttemptAt=now()) if pending_only else coverage(next_s,pending))
+        writes+=meta_writes(public_update)+[snapshot(state_key,next_s,now()),
             query('INSERT INTO federal_refresh_batches(cycle,step,day) VALUES(?,?,?)',s['cycle'],s['step'],day)]
         if len(canonical(writes).encode())>500000:raise ValueError('Ata excede 500 KB; preservada sem truncamento.')
         result=client.batch(writes)
@@ -340,6 +391,22 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
         print(canonical(dict(status=s['status'],phase=s['phase'],day=s['day'],page=s['page'],
             checked=s['checked'],changed=s['changed'],items=s['count'],pending=pending,error=s.get('error'))),flush=True)
     return dict(status=s['status'],reason='max_steps',checked=s['checked'],coverageCurrent=False)
+
+
+def recover_pending(client, fetch=pncp, compras=official, seconds=600, max_steps=40, plan='free'):
+    started=time.monotonic();results=[]
+    for key in (STATE,'refresh-federal-recent-v1','refresh-federal-repair-recent-v1','refresh-federal-repair-history-v1'):
+        state=load(client,key)
+        if state and state.get('retryAt') and dt.datetime.fromisoformat(state['retryAt'])>dt.datetime.now(dt.timezone.utc):
+            return [dict(status='paused',reason='source_retry',retryAt=state['retryAt'])]
+    for label,prefix in (('recent','federal-recent-retry:'),('history',PENDING)):
+        remaining=int(seconds-(time.monotonic()-started))
+        if remaining<180:break
+        result=run(client,fetch,compras,seconds=remaining,max_steps=max_steps,plan=plan,
+            state_key='refresh-federal-repair-'+label+'-v1',pending_only=True,pending_prefix=prefix)
+        results.append(dict(lane=label,**result))
+        if result.get('reason') in ('source_retry','daily_read_budget','daily_write_budget','storage'):break
+    return results
 
 
 def run_recent_first(client,fetch=pncp,compras=official,**kwargs):
@@ -364,14 +431,16 @@ def main():
     parser.add_argument('--plan',choices=('free','paid'),default='free')
     parser.add_argument('--max-steps',type=int,default=30000)
     parser.add_argument('--seconds',type=int,default=18000)
-    parser.add_argument('--recent-first',action='store_true')
+    selection=parser.add_mutually_exclusive_group()
+    selection.add_argument('--recent-first',action='store_true')
+    selection.add_argument('--pending-only',action='store_true')
     args=parser.parse_args()
     if not args.apply:
         print(canonical(dict(mode='inspection-only',remoteWrites=0)));return
     config=json.loads((ROOT/'wrangler.json').read_text())
     binding=next(d for d in config['d1_databases'] if d['binding']=='DB')
     client=D1(config['account_id'],binding['database_id'],os.environ.get('CLOUDFLARE_API_TOKEN',''))
-    runner=run_recent_first if args.recent_first else run
+    runner=recover_pending if args.pending_only else run_recent_first if args.recent_first else run
     print(canonical(runner(client,plan=args.plan,max_steps=args.max_steps,seconds=args.seconds)))
 
 

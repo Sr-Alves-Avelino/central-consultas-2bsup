@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from catalog import build, compare
+from catalog import build, compare, normalize
 
 
 class CatalogTests(unittest.TestCase):
@@ -70,6 +70,11 @@ class CatalogTests(unittest.TestCase):
         for field, value in [("esferaId", "M"), ("aceitaAdesao", False), ("dataVigenciaFinal", "2026-11-01")]:
             with self.subTest(field=field), self.assertRaises(ValueError):
                 self.snapshot(field, [{**self.row, field: value}])
+
+    def test_null_supplier_and_description_are_missing_not_literal_none(self):
+        for field in ('niFornecedor','descricaoItem'):
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                normalize({**self.row,field:None},'2026-12-08')
 
     def test_precision_and_full_description_preserved(self):
         a = self.snapshot("a", [{**self.row, "descricaoItem": "çá" * 10000}])

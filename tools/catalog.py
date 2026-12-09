@@ -40,8 +40,8 @@ def normalize(raw, as_of):
     start, end = date(raw["dataVigenciaInicial"]), date(raw["dataVigenciaFinal"])
     if not start <= as_of <= end:
         raise ValueError("Registro fora da vigência na data da extração")
-    supplier = str(raw.get("niFornecedor", ""))
-    description = str(raw.get("descricaoItem", ""))
+    supplier = str(raw.get("niFornecedor") or "")
+    description = str(raw.get("descricaoItem") or "")
     if not supplier or not description.strip():
         raise ValueError("Fornecedor ou descrição ausente")
     try:

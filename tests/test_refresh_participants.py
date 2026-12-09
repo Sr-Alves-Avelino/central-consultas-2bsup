@@ -149,6 +149,22 @@ class ParticipationRefreshTests(unittest.TestCase):
         self.assertEqual(writes[0]['params'][0],DEFERRED+'discovery:'+ITEM['numeroControlePncpAta'])
         self.assertIn('"kind":"discovery"',writes[0]['params'][1])
 
+    def test_missing_supplier_recovers_only_after_all_unit_pages_and_removes_old_pending(self):
+        missing={**ITEM,'niFornecedor':None}
+        old_key=DEFERRED+identity(missing)
+        deferred=dict(item=missing,retryAt='2020-01-01T00:00:00+00:00')
+        state=new_state();state.update(phase='deferred',manager=1)
+        unit=dict(UNIT,numeroAta=ITEM['numeroAtaRegistroPreco'],numeroItem=1,
+            unidadeGerenciadora='160488',descricaoItem=ITEM['descricaoItem'])
+        def source(path,params):
+            return dict(page([unit if params['pagina']==2 else {**unit,'codigoUnidade':'other'}]),totalRegistros=2,totalPaginas=2)
+        state,writes=advance(state,source,'stamp',deferred)
+        self.assertFalse(writes)
+        self.assertEqual(state['unitPage'],2)
+        state,writes=advance(state,source,'stamp',deferred)
+        self.assertTrue(any(w['sql'].startswith('INSERT') and w['params'][0]==PREFIX+identity(ITEM) for w in writes))
+        self.assertTrue(any(w['sql'].startswith('DELETE') and w['params'][0]==old_key for w in writes))
+
     def test_discovery_pending_recovers_real_item_numbers_before_unit_confirmation(self):
         s=new_state();s.update(phase='deferred',manager=1)
         pending=dict(kind='discovery',pncp=ITEM['numeroControlePncpAta'],item={**ITEM,'numeroItem':None})

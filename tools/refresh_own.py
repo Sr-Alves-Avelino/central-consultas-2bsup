@@ -149,8 +149,9 @@ def advance(state, fetch, timestamp):
         ident = ata['numeroControlePncpAta']
         data = fetch('2.1_consultarARPItem_Id', {'numeroControlePncpAta': ident})
         rows = validate_page(data)
-        if data['totalPaginas'] > 1 or len(rows) != data['totalRegistros']:
-            raise SourceError('Lista de itens incompleta; detalhes anteriores preservados.')
+        if data['totalPaginas'] > 1 or len(rows) != data['totalRegistros'] or (not rows and ata.get('quantidadeItens') != 0):
+            from source_recovery import recover_items
+            rows = recover_items(ata, fetch)
         seen, kept = set(), []
         for row in rows:
             identity = (str(row.get('numeroItem')), str(row.get('niFornecedor', '')))
@@ -160,9 +161,9 @@ def advance(state, fetch, timestamp):
                 raise SourceError('Item duplicado, inválido ou de outra ata.')
             seen.add(identity)
             if not flag(row.get('itemExcluido')) and not row.get('dataHoraExclusao'):
-                # Never round money or shorten descriptions.
-                if row.get('valorUnitario') is not None:
-                    Decimal(str(row['valorUnitario']))
+                # Validate before replacing the whole per-ata detail snapshot.
+                from source_recovery import validate_item
+                validate_item(row)
                 kept.append(row)
         statements.append(snapshot('own-detail:' + ident, dict(rows=kept, checkedAt=timestamp,
             note='Itens e fornecedores do Compras.gov.br. Quantidade homologada não representa saldo disponível.'), timestamp))

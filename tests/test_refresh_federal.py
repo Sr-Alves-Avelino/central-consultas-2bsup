@@ -31,6 +31,7 @@ class FederalRefreshTests(unittest.TestCase):
         for k,v in dict(initialLoadComplete=True,count=0,ready=True,sourceAt=DAY).items():
             self.client.batch([query('INSERT INTO metadata VALUES(?,?)',k,json.dumps(v))])
         self.clock=patch('refresh_federal.today',return_value=DAY);self.clock.start()
+        self.registry=patch('refresh_federal.registry_sphere',return_value=None);self.registry.start()
         self.permission=copy.deepcopy(PERMISSION)
         self.items=[ITEM,{**ITEM,'numeroItem':'00002'}]
 
@@ -146,11 +147,38 @@ class FederalRefreshTests(unittest.TestCase):
 
     def test_oversized_ata_and_contradictory_dates_preserve_old_data(self):
         self.initialize();self.apply_ata()
-        self.items=[{**ITEM,'numeroItem':str(i)} for i in range(1,350)]
+        self.items=[{**ITEM,'numeroItem':str(i),'descricaoItem':'A'*300000} for i in range(1,4)]
         with self.assertRaisesRegex(SourceError,'lote atômico'):prepare_ata(self.client,ID,self.fetch,self.compras)
         self.permission['dataVigenciaFim']='2020-01-01'
         with self.assertRaisesRegex(SourceError,'contraditória'):prepare_ata(self.client,ID,self.fetch,self.compras)
         self.assertEqual(self.client.rows('SELECT count(*) n FROM items')[0]['n'],2)
+
+    def test_large_ata_bulk_update_is_atomic_and_preserves_exact_prices(self):
+        self.initialize();self.apply_ata()
+        self.items=[{**ITEM,'numeroItem':str(i)} for i in range(1,350)]
+        writes,delta,_=prepare_ata(self.client,ID,self.fetch,self.compras)
+        self.assertLess(len(writes),15)
+        self.client.batch(writes)
+        self.assertEqual(delta,347)
+        self.assertEqual(self.client.rows('SELECT count(*) n FROM items')[0]['n'],349)
+        self.assertEqual(self.client.rows('SELECT DISTINCT price FROM items'),[{'price':ITEM['valorUnitario']}])
+        self.assertFalse(self.client.rows("SELECT id FROM snapshots WHERE id LIKE 'federal-atomic:%'"))
+        self.items=[{**row,'valorUnitario':'0.0000000000000001','descricaoItem':'Atualizado'} for row in self.items]
+        self.apply_ata()
+        self.assertEqual(self.client.rows('SELECT DISTINCT price FROM items'),[{'price':'0.0000000000000001'}])
+        self.assertEqual(self.client.rows("SELECT count(*) n FROM item_fts WHERE item_fts MATCH 'Atualizado'")[0]['n'],349)
+        self.items=self.items[:201]
+        self.apply_ata()
+        self.assertEqual(self.client.rows('SELECT count(*) n FROM items')[0]['n'],201)
+
+    def test_large_ata_failure_rolls_back_catalogue_and_staging(self):
+        self.initialize();self.apply_ata()
+        self.items=[{**ITEM,'numeroItem':str(i)} for i in range(1,350)]
+        writes,_,_=prepare_ata(self.client,ID,self.fetch,self.compras)
+        with self.assertRaises(Exception):
+            self.client.batch(writes+[query('INSERT INTO nonexistent VALUES(1)')])
+        self.assertEqual(self.client.rows('SELECT count(*) n FROM items')[0]['n'],2)
+        self.assertFalse(self.client.rows("SELECT id FROM snapshots WHERE id LIKE 'federal-atomic:%'"))
 
     def test_lost_d1_response_keeps_cursor_atomic_and_blocks_replay(self):
         original=self.client.batch
@@ -189,6 +217,41 @@ class FederalRefreshTests(unittest.TestCase):
         self.assertEqual(result['lane'],'recent')
         self.assertEqual(days,['20261207'])
         self.assertEqual(load(self.client,STATE)['day'],'2026-10-10')
+
+    def test_pending_repair_does_not_advance_historical_coverage_or_lose_total(self):
+        self.initialize();old=load(self.client,STATE)
+        self.client.batch([query('INSERT INTO snapshots VALUES(?,?,?)','federal-retry:'+ID,
+            json.dumps(dict(pncp=ID,retryAt='2020-01-01T00:00:00+00:00')),'stamp'),
+            query('INSERT INTO snapshots VALUES(?,?,?)','federal-recent-retry:other',
+            json.dumps(dict(pncp='other',retryAt='2099-01-01T00:00:00+00:00')),'stamp')])
+        result=run(self.client,self.fetch,self.compras,state_key='repair-test',pending_only=True,pending_prefix='federal-retry:')
+        self.assertEqual(result['status'],'complete')
+        self.assertEqual(load(self.client,STATE),old)
+        self.assertEqual(metadata(self.client)['count'],2)
+        self.assertEqual(metadata(self.client)['pending'],1)
+        self.assertIsNone(metadata(self.client).get('syncThrough'))
+        self.assertIsNone(load(self.client,'federal-retry:'+ID))
+
+    def test_unknown_sphere_can_be_confirmed_by_exact_official_registry(self):
+        self.initialize();self.permission['orgaoEntidade']={'esferaId':'N'}
+        with patch('refresh_federal.registry_sphere',return_value='F') as registry:
+            writes,delta,_=prepare_ata(self.client,ID,self.fetch,self.compras)
+            self.assertEqual(delta,2)
+            registry.assert_called_once_with('12345678000199')
+        with self.assertRaises(SourceError):prepare_ata(self.client,ID,self.fetch,self.compras)
+
+    def test_missing_indexed_metadata_and_items_can_use_exact_complete_listing(self):
+        self.initialize()
+        permission={**self.permission,'unidadeOrgao':{'codigoUnidade':'160488'}}
+        raw={**ATA,'idCompra':'16048805900012026','dataVigenciaInicial':'2026-01-01','dataVigenciaFinal':'2027-01-01'}
+        rows=[{**row,**{k:raw[k] for k in ('idCompra','numeroAtaRegistroPreco','dataVigenciaInicial','dataVigenciaFinal')},'numeroControlePncpAta':None} for row in self.items]
+        def compras(path,params):
+            if path.startswith('1.1') or path.startswith('2.1'):return page([])
+            return page([raw] if path=='1_consultarARP' else rows)
+        writes,delta,_=prepare_ata(self.client,ID,lambda *_:permission,compras)
+        self.client.batch(writes)
+        self.assertEqual(delta,2)
+        self.assertEqual(self.client.rows('SELECT count(*) n FROM items')[0]['n'],2)
 
     def test_initial_paid_window_expires_and_bounds_execution(self):
         from initial_load import window,UNTIL

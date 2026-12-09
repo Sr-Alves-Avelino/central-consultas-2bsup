@@ -10,6 +10,7 @@ import time
 
 from catalog import canonical
 from d1_import import D1, ROOT, measured, query
+from source_recovery import metadata_for_item, recover_identity, recover_items, retry_details, supplier_from_units, validate_item
 from refresh_own import (ID, TARGET, SourceError, active, load, now, official,
                          snapshot, today, validate_page)
 
@@ -58,7 +59,7 @@ def supplier_matches(unit, item):
 
 
 def reset_units(s):
-    s.update(unitPage=1, unitSeen=0, unitExpected=None, unitPages=None, matches=[], unitIds=[], attempts=0)
+    s.update(unitPage=1, unitSeen=0, unitExpected=None, unitPages=None, matches=[], unitIds=[], attempts=0, supplierCandidates=[])
 
 
 def advance_item(s):
@@ -88,9 +89,13 @@ def advance(state, fetch, stamp, deferred=None):
         rows=validate_page(data,deferred['params']['pagina'])
         fields=('codigoUnidadeGerenciadora','numeroAtaRegistroPreco','numeroItem','niFornecedor')
         candidates=[r for r in rows if all(r.get(k)==original.get(k) for k in fields)]
-        if len(candidates)!=1 or not ID.fullmatch(str(candidates[0].get('numeroControlePncpAta',''))):
-            raise SourceError('A fonte ainda não informou o identificador PNCP do item.')
+        if len(candidates)!=1:
+            raise SourceError('A fonte não retornou um item único para cruzamento.')
         row=candidates[0]
+        if not row.get('numeroControlePncpAta'):
+            row=recover_identity(row,fetch)
+        if not ID.fullmatch(str(row.get('numeroControlePncpAta',''))):
+            raise SourceError('A fonte ainda não informou o identificador PNCP do item.')
         if active(row,today()):
             writes.append(snapshot(DEFERRED+identity(row),dict(item=row,retryAt=stamp),stamp))
         writes.append(query('DELETE FROM snapshots WHERE id=?',deferred['pendingKey']))
@@ -101,7 +106,10 @@ def advance(state, fetch, stamp, deferred=None):
         data=fetch('2.1_consultarARPItem_Id',dict(numeroControlePncpAta=ident))
         rows=validate_page(data)
         if data['totalPaginas']>1 or len(rows)!=data['totalRegistros'] or not rows:
-            raise SourceError('Itens da ata incompletos; pendência de descoberta preservada.')
+            raw=metadata_for_item(deferred['item'],fetch)
+            if raw['numeroControlePncpAta']!=ident:
+                raise SourceError('Cruzamento da descoberta retornou outra ata.')
+            rows=recover_items(raw,fetch)
         valid={}
         for row in rows:
             if (row.get('numeroControlePncpAta')!=ident
@@ -141,15 +149,13 @@ def advance(state, fetch, stamp, deferred=None):
             if (str(item.get('codigoUnidadeGerenciadora')) != s['managers'][s['manager']]
                     or not start.isoformat() <= str(item.get('dataVigenciaInicial', ''))[:10] <= end.isoformat()):
                 raise SourceError('A fonte retornou item fora do recorte ou inválido.')
-            if not item.get('numeroControlePncpAta'):
+            if not ID.fullmatch(str(item.get('numeroControlePncpAta',''))):
                 key=DEFERRED+'identity:'+hashlib.sha256(canonical([params,[item.get(k) for k in ('codigoUnidadeGerenciadora','numeroAtaRegistroPreco','numeroItem','niFornecedor')]]).encode()).hexdigest()
                 if any(w['params'][0]==key for w in writes):continue
                 writes.append(snapshot(key,dict(kind='identity',item=item,params=params,pendingKey=key,
                     retryAt=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=5)).isoformat(),
                     error='Identificador PNCP ausente na fonte; item não confirmado.'),stamp))
                 continue
-            if not ID.fullmatch(str(item['numeroControlePncpAta'])):
-                raise SourceError('Identificador PNCP malformado; página preservada.')
             if not str(item.get('numeroItem','')).isdigit():
                 # Keep incomplete source rows visible as pending atas, without
                 # stalling all valid candidates on this page or inventing an item.
@@ -201,7 +207,9 @@ def advance(state, fetch, stamp, deferred=None):
                     or (row.get('numeroItem') is not None and str(row['numeroItem']).lstrip('0') != str(item['numeroItem']).lstrip('0'))
                     or (row.get('unidadeGerenciadora') is not None and str(row['unidadeGerenciadora']) != str(item['codigoUnidadeGerenciadora']))):
                 raise SourceError('A fonte retornou unidades de outro item.')
-            if participant(row) and supplier_matches(row, item):
+            if participant(row) and not item.get('niFornecedor'):
+                s.setdefault('supplierCandidates',[]).append(row)
+            elif participant(row) and supplier_matches(row, item):
                 s['matches'].append(row)
             elif participant(row) and not str(row.get('fornecedor','')).strip():
                 raise SourceError('Participação sem identificação do fornecedor; confirmação anterior preservada.')
@@ -211,6 +219,10 @@ def advance(state, fetch, stamp, deferred=None):
         else:
             if s['unitSeen'] != s['unitExpected']:
                 raise SourceError('Lista de unidades incompleta; confirmação anterior preservada.')
+            if not item.get('niFornecedor'):
+                item=supplier_from_units(item,s.get('supplierCandidates',[]),TARGET)
+                s['matches']=[row for row in s['supplierCandidates'] if supplier_matches(row,item)]
+            validate_item(item)
             key = identity(item)
             signatures = {canonical({k:r.get(k) for k in ('codigoUnidade','tipoUnidade','fornecedor',
                 'quantidadeRegistrada','saldoRemanejamentoEmpenho','dataHoraExclusao')}) for r in s['matches']}
@@ -225,6 +237,8 @@ def advance(state, fetch, stamp, deferred=None):
                 # Recoverable public snapshot only, after complete source evidence.
                 writes.append(query('DELETE FROM snapshots WHERE id=?', PREFIX + key))
             writes.append(query('DELETE FROM snapshots WHERE id=?', DEFERRED + key))
+            if deferred and not deferred['item'].get('niFornecedor'):
+                writes.append(query('DELETE FROM snapshots WHERE id=?',DEFERRED+identity(deferred['item'])))
             s['checked'] += 1
             if s['phase'] == 'deferred':
                 reset_units(s)
@@ -315,14 +329,16 @@ def run(client, fetch=official, max_steps=30000, seconds=18000, plan='free'):
             retry = error.retry_at or (dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=60)).isoformat()
             next_s.update(step=s['step'] + 1, attempts=attempts, error=str(error), retryAt=retry)
             writes = []
+            if s['phase']=='items' and attempts>=2 and ('contagem mudou' in str(error) or 'repetiu uma página' in str(error)):
+                next_s.update(page=1,pages=None,expected=None,seen=0,pageIds=[],items=[],item=0)
             if s['phase']=='deferred' and deferred and deferred.get('kind') in ('discovery','identity') and 'HTTP 429' not in str(error) and not error.retry_at:
-                writes.append(snapshot(deferred.get('pendingKey') or DEFERRED+'discovery:'+deferred['pncp'],dict(deferred,error=str(error),
-                    retryAt=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=5)).isoformat()),stamp))
+                details=retry_details(error,int(deferred.get('attempts',0))+1)
+                writes.append(snapshot(deferred.get('pendingKey') or DEFERRED+'discovery:'+deferred['pncp'],dict(deferred,error=str(error),**details),stamp))
                 next_s.update(retryAt=None,attempts=0)
             elif s['phase'] in ('units','deferred') and attempts >= 2 and 'HTTP 429' not in str(error) and not error.retry_at:
                 item = deferred['item'] if deferred else s['items'][s['item']]
-                writes.append(snapshot(DEFERRED + identity(item), dict(item=item, error=str(error),
-                    retryAt=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=5)).isoformat()), stamp))
+                details=retry_details(error,int((deferred or {}).get('attempts',0))+1)
+                writes.append(snapshot(DEFERRED + identity(item), dict(item=item,error=str(error),**details),stamp))
                 if s['phase'] == 'units':
                     advance_item(next_s)
                 else:
