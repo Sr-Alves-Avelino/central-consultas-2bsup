@@ -1,0 +1,38 @@
+name: Registrar UFs dos fornecedores
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/refresh_supplier_locations.py'
+      - '.github/workflows/supplier-locations.yml'
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+# Independent tables and budget: do not replace/cancel the long initial load.
+concurrency:
+  group: supplier-locations
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar coletor
+        run: python -m unittest discover -s tests -p 'test_supplier_locations.py' -v
+      - name: Registrar UFs com retomada e orçamento diário
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SUPPLIER_EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$SUPPLIER_EVENT" = push ]; then
+            python -u tools/refresh_supplier_locations.py --apply --max-suppliers 20 --seconds 600
+          else
+            python -u tools/refresh_supplier_locations.py --apply --max-suppliers 200 --seconds 1500
+          fi
