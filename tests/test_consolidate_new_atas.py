@@ -7,7 +7,7 @@ from test_d1_progressive import MeteredLocal
 from d1_import import JOURNAL, query
 from refresh_own import SourceError, load
 from refresh_federal import (NEW_STATE, NEW_PENDING, NEW_START, NEW_END,
-    filter_new_candidates, metadata, run_new_atas)
+    filter_new_candidates, metadata, run_new_atas, defer_unstable_day, next_page, new_block_summary)
 from test_refresh_federal import ATA, ITEM, ID, PERMISSION, page
 
 NEW_ID='12345678000199-1-000002/2026-000001'
@@ -179,6 +179,50 @@ class ConsolidateNewAtasTests(unittest.TestCase):
         self.assertGreater(entry['retryAt'],'2020-01-01')
         self.collect(max_steps=1)
         self.assertEqual(load(self.client,NEW_STATE)['includedAtas'],1)
+
+
+    def test_unstable_day_is_deferred_without_claiming_it_complete(self):
+        self.collect(max_steps=1)
+        state=load(self.client,NEW_STATE)
+        error=SourceError('Totais mudaram',code='pncp_totals_changed',stage='discovery_pagination',details={'expectedTotal':2,'receivedTotal':3})
+        defer_unstable_day(state,error)
+        self.assertEqual(state['day'],'2026-12-08')
+        self.assertEqual(state['completedDays'],0)
+        self.assertFalse(state['scanComplete'])
+        self.assertIn(NEW_END,new_block_summary(state)['deferredDays'])
+        # Concluding the last stable day revisits the gap before scanComplete.
+        state.update(day=NEW_START,phase='atas',page=1,pages=1,seen=1,expected=1)
+        next_page(state)
+        self.assertEqual(state['day'],NEW_END)
+        self.assertTrue(state['retryDeferred'])
+        self.assertFalse(state['scanComplete'])
+        state.update(phase='atas',page=1,pages=1,seen=1,expected=1)
+        next_page(state)
+        self.assertTrue(state['scanComplete'])
+        self.assertEqual(state['deferredDays'],{})
+
+    def test_live_day_change_does_not_starve_earlier_days_or_duplicate_items(self):
+        original=self.fetch
+        changed=[False]
+        calls=[]
+        def source(path,params=None):
+            if path=='consulta/v1/atas/atualizacao':
+                calls.append(params['dataInicial'])
+                if params['dataInicial']!='20261209':return None
+                page_number=params['pagina']
+                total=2
+                if page_number==2 and not changed[0]:total=3;changed[0]=True
+                return dict(data=[dict(numeroControlePNCPAta=NEW_ID if page_number==1 else ID,dataPublicacaoPncp='2026-11-15')],numeroPagina=page_number,totalPaginas=2,totalRegistros=total)
+            return original(path,params)
+        result=run_new_atas(self.client,fetch=source,compras=self.compras)
+        self.assertEqual(result['status'],'complete')
+        state=load(self.client,NEW_STATE)
+        self.assertEqual(state['completedDays'],61)
+        self.assertTrue(state['scanComplete'])
+        self.assertEqual(state['deferredDays'],{})
+        self.assertEqual(state['includedAtas'],2)
+        self.assertIn('20261208',calls)
+        self.assertEqual(self.client.rows('SELECT count(*) n FROM items')[0]['n'],2)
 
 
 if __name__=='__main__':unittest.main()

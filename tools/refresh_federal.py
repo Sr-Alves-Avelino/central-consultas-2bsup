@@ -97,7 +97,7 @@ def scan_page(state, fetch):
         or data.get('numeroPagina')!=s['page']):
         raise SourceError('Página incremental PNCP incompleta ou incorreta.')
     if s['expected'] is not None and (s['expected']!=data['totalRegistros'] or s['pages']!=data['totalPaginas']):
-        raise SourceError('Totais PNCP mudaram entre páginas; recorte precisa ser reiniciado.')
+        raise SourceError('Totais PNCP mudaram entre páginas; dia permanece não concluído.',code='pncp_totals_changed',stage='discovery_pagination',details={'page':s['page'],'expectedTotal':s['expected'],'receivedTotal':data['totalRegistros'],'expectedPages':s['pages'],'receivedPages':data['totalPaginas']})
     rows=data['data']
     if not rows and data['totalRegistros']:raise SourceError('Página PNCP vazia com registros pendentes.')
     fingerprint=hashlib.sha256(canonical(rows).encode()).hexdigest()
@@ -115,6 +115,26 @@ def scan_page(state, fetch):
     return s
 
 
+
+def restart_scan_day(s, day):
+    s.update(day=day,page=1,pages=None,expected=None,seen=0,pageHashes=[],
+        queue=[],queueMeta={},index=0,phase='scan',retryAt=None,attempts=0)
+
+
+def defer_unstable_day(s, error):
+    """Retain a coverage gap rather than starving every earlier day."""
+    deferred=s.setdefault('deferredDays',{})
+    deferred[s['day']]=dict(errorCode=error.code,stage=error.stage,
+        details=error.details,lastAttemptAt=now())
+    if not s.get('retryDeferred') and s['day']>s['from']:
+        restart_scan_day(s,(dt.date.fromisoformat(s['day'])-dt.timedelta(days=1)).isoformat())
+    else:
+        s['retryDeferred']=True
+        restart_scan_day(s,max(deferred))
+        # If only unstable days remain, wait instead of continuously restarting.
+        s['retryAt']=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(seconds=60)).isoformat()
+
+
 def next_page(s):
     if s['page']<max(1,s['pages']):
         s.update(page=s['page']+1,phase='scan',queue=[],index=0)
@@ -123,9 +143,12 @@ def next_page(s):
     s['scannedThrough']=s['day']
     if s.get('missingOnly'):
         s['completedDays']=s.get('completedDays',0)+1
-        if s['day']>s['from']:
-            s.update(day=(dt.date.fromisoformat(s['day'])-dt.timedelta(days=1)).isoformat(),
-                page=1,pages=None,expected=None,seen=0,pageHashes=[],queue=[],queueMeta={},index=0,phase='scan')
+        s.setdefault('deferredDays',{}).pop(s['day'],None)
+        if not s.get('retryDeferred') and s['day']>s['from']:
+            restart_scan_day(s,(dt.date.fromisoformat(s['day'])-dt.timedelta(days=1)).isoformat())
+        elif s['deferredDays']:
+            s['retryDeferred']=True
+            restart_scan_day(s,max(s['deferredDays']))
         else:s.update(phase='pending',queue=[],queueMeta={},index=0,scanComplete=True)
         return
     if s['day']<s['until']:
@@ -319,7 +342,7 @@ def coverage(s, pending):
 
 
 def new_block_summary(state):
-    return {key:state.get(key) for key in ('from','until','day','page','phase','completedDays','scanComplete','includedAtas','includedItems','skippedKnown','skippedOutsidePublication','pending','lastAttemptAt')}
+    return {key:state.get(key) for key in ('from','until','day','page','phase','completedDays','scanComplete','includedAtas','includedItems','skippedKnown','skippedOutsidePublication','pending','lastAttemptAt','deferredDays')}
 
 
 def filter_new_candidates(client,state):
@@ -467,8 +490,10 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                 if s['phase']=='atas' and not repairing:next_s['index']+=1
                 elif s['phase']=='verify' and not repairing:next_s['verifyCursor']=row[0]['id']
                 next_s.update(retryAt=None,attempts=0)
-            elif s['phase']=='scan' and attempts>=2 and 'Totais PNCP mudaram' in str(error):
-                # Re-read this day's pages. Per-ata writes are idempotent.
+            elif s['phase']=='scan' and not repairing and error.code=='pncp_totals_changed' and missing_only:
+                defer_unstable_day(next_s,error)
+            elif s['phase']=='scan' and attempts>=2 and error.code=='pncp_totals_changed':
+                # Maintenance retains its existing contiguous coverage rule.
                 next_s.update(page=1,pages=None,expected=None,seen=0,pageHashes=[],queue=[],index=0)
         pending=client.rows('SELECT count(*) n FROM snapshots WHERE id>=? AND id<?',pending_prefix,pending_prefix+'\uffff')[0]['n']
         pending_before=pending

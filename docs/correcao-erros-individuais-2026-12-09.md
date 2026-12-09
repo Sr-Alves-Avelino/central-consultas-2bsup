@@ -62,12 +62,34 @@ suposição; a publicação exige identidade e completude verificáveis.
 As pendências antigas ganham detalhes quando forem reconsultadas; esta mudança
 não reescreve retrospectivamente as evidências que não foram coletadas.
 
-As correções e a inspeção estão preparadas para revisão. A tentativa de enviar
-diretamente à branch principal foi bloqueada pela revisão automática. Não se
-aplicaram alterações no banco, nem se alteraram cobrança, janela paga ou limites.
-A inspeção autenticada da fila e a retomada com o código corrigido dependem da
-aplicação desta mudança. Os testes locais passam em 115 casos, incluindo avanço
-após uma ata de esfera N e persistência dos novos detalhes na pendência.
+O PR #2 foi autorizado e aplicado na branch principal. A validação automática
+passou. O lote inicial de inspeção examinou 12 entradas; depois, a análise
+ampliada examinou todas as 86 entradas de inclusão capturadas no início daquele
+job (a carga continuava removendo pendências em paralelo). Nesse conjunto,
+25 não encontraram correspondência no Compras e 61 ficaram fora do recorte por
+classificação oficial consultada ou armazenada em cache. Não se trata de 61
+atas novas carregadas. O relatório está no workflow de análise individual.
+
+O diagnóstico de 09/12 às 19h41 de Brasília registrou 82 pendências, contra 145
+antes da correção, sem nova inclusão completa confirmada no bloco. Também
+mostrou reinício da paginação do dia atual: os totais mudavam entre páginas.
+
+Para evitar que um dia mutável impeça a leitura de todo o histórico, a rotina
+agora registra esse dia em `deferredDays`, sem contá-lo em `completedDays`, e
+continua nos anteriores. Ao chegar ao início do bloco, volta aos dias adiados.
+`scanComplete` só é verdadeiro depois de concluir também essas lacunas; o bloco
+só termina após resolver as pendências de atas. As falhas registram contagens
+esperadas e recebidas. Não se presume que paginação mutável seja uma fotografia
+completa. A manutenção antiga conserva a regra de cobertura contínua.
+
+A correção reexamina pendências de inclusão cujo prazo venceu sem avançar o
+cursor da descoberta. Casos ainda sem correspondência são reprogramados com
+causa específica; negativas de escopo saem da fila. Os limites de consumo e o
+encerramento da janela paga permanecem inalterados.
+
+Validação local: 119 testes aprovados, incluindo variação realista de total
+entre páginas, continuação histórica, retorno ao dia adiado, ausência de
+duplicações e preservação dos detalhes de cada falha.
 
 ## Referências oficiais
 
