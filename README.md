@@ -4,13 +4,13 @@ Endereço operacional único: **https://central-consultas-2bsup.consultas-2bsup.
 
 Em 08/12/2026, por decisão do proprietário, o site anterior foi retirado do acesso público e mantido somente para o proprietário, com os dados preservados. Todas as automações que escreviam nele estão pausadas. Não reativar essas rotinas nem utilizar o site anterior como destino de manutenção. Veja [o registro da descontinuação](docs/site-anterior-descontinuado.md).
 
-A consulta de possíveis adesões está publicada com cobertura parcial: 1.900 itens confirmados ao término da carga de 08/12. A continuação da carga está programada diariamente às 21h20 de Brasília, com pausas pelo orçamento operacional gratuito. **A carga completa, os módulos de atas gerenciadas e participantes e a coleta incremental de dados novos ainda estão pendentes.**
+A carga inicial federal de possíveis adesões foi concluída em 08/12/2026 às 19h25 de Brasília: **255.861 registros de itens importados e validados**, em banco remoto de 114.688.000 bytes. A consulta está disponível no endereço operacional. **A reconciliação das fontes, os módulos de atas gerenciadas e participantes e a coleta incremental de dados novos ainda estão pendentes.** Os arquivos oficiais deste catálogo são de 10/10/2026; conclusão da importação não comprova atualidade das fontes.
 
 ## Carga no plano pago
 
 O Workers Paid foi confirmado em 08/12/2026. Para a carga inicial acelerada, usar **Actions → Carga acelerada no plano pago**: `pilot` mede três lotes de 100 itens; `full` retoma até concluir, com lotes adaptativos de até 250 itens. O perfil pago usa orçamento acumulado de 5 milhões de gravações para o catálogo, não o antigo limite diário de 20 mil. A integridade, o checkpoint, a medição, a proteção contra duplicações e a pausa por tamanho são preservados. Veja [os parâmetros e limites](docs/d1-paid-load.md).
 
-A execução completa foi iniciada em [48172715510](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48172715510), após o piloto [48172468812](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48172468812) concluir 300 itens adicionais com sucesso. A contagem vigente deve ser lida no painel da aplicação; não tratar uma contagem parcial como catálogo completo.
+A execução completa [48172715510](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48172715510) terminou com sucesso às 19h25 de Brasília, após o piloto [48172468812](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48172468812). O checkpoint está em `done`, com 255.861 itens esperados e confirmados. O painel confirmou a conclusão e a pesquisa de UASG 179087 retornou os 13 registros da ata 90004/2026.
 
 O workflow gratuito diário permanece separado, sem receber os limites pagos. O retorno ao plano gratuito requer conferir armazenamento e consumo; a coleta incremental continua pendente. Não ativar plano pago, renovar ou cancelar assinatura por inferência de instruções deste repositório.
 
@@ -43,7 +43,7 @@ A data `--as-of` deve ser a data em que a extração foi filtrada. Para a primei
 
 ## Etapas seguintes
 
-1. Continuar a carga inicial pelo workflow **Continuar carga gratuita**; preservar checkpoint, catálogo e hash. Veja [a rotina e seus limites](docs/d1-loading.md).
+1. Preservar o checkpoint concluído, o catálogo e o hash. O workflow **Continuar carga gratuita**, programado às 21h20 de Brasília, não regrava o catálogo concluído e não coleta dados novos. Veja [a rotina e seus limites](docs/d1-loading.md).
 2. Migrar atas gerenciadas e participações confirmadas para o novo aplicativo, preservando a distinção entre dados ausentes e levantamento incompleto.
 3. Implementar coleta incremental e reconciliação das fontes oficiais no novo ambiente; as rotinas pausadas do site antigo não atualizam o banco novo.
 4. Medir o consumo compartilhado da conta antes de ampliar o orçamento diário. Não habilitar cobrança sem autorização expressa.
