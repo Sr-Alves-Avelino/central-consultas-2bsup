@@ -1,0 +1,40 @@
+name: Retomar carga inicial corrigida
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-publication
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 140
+    strategy:
+      fail-fast: true
+      max-parallel: 1
+      matrix:
+        round: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -q
+      - id: window
+        run: python tools/initial_load.py --github-output
+      - name: Conferir medições antes de retomar
+        if: steps.window.outputs.active == 'true'
+        run: python tools/check_updates.py
+      - name: Verificar avanço GCALC com correção
+        if: steps.window.outputs.active == 'true' && matrix.round == 1
+        run: python tools/refresh_participants.py --apply --plan paid --max-steps 20 --seconds 600
+      - name: Reconferir atas próprias
+        if: steps.window.outputs.active == 'true'
+        run: python tools/refresh_own.py --apply --plan paid --seconds 240 --restart-completed
+      - name: Continuar carga federal e GCALC na janela autorizada
+        if: steps.window.outputs.active == 'true'
+        run: python tools/initial_load.py --apply

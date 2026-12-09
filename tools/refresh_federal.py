@@ -162,7 +162,7 @@ def prepare_ata(client, ident, fetch=pncp, compras=official):
         raise SourceError('Identificador PNCP divergente; ata preservada.')
     sphere=(permission.get('orgaoEntidade') or {}).get('esferaId')
     if sphere not in ('F','E','M','D'):
-        purchase=fetch(f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}')
+        purchase=fetch(f'consulta/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}')
         sphere=(purchase.get('orgaoEntidade') or {}).get('esferaId') if isinstance(purchase,dict) else None
     if sphere not in ('F','E','M','D'):raise SourceError('Esfera do órgão não confirmada; ata preservada.')
     day=today()

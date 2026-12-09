@@ -50,6 +50,19 @@ class FederalRefreshTests(unittest.TestCase):
         self.client.batch(writes)
         return delta,changed
 
+    def test_purchase_sphere_uses_migrated_consulta_endpoint(self):
+        self.initialize()
+        self.permission['orgaoEntidade']={}
+        calls=[]
+        def source(path,params=None):
+            calls.append(path)
+            if path.startswith('consulta/v1/orgaos/'):
+                return {'orgaoEntidade':{'esferaId':'F'}}
+            return self.permission
+        _,delta,_=prepare_ata(self.client,ID,source,self.compras)
+        self.assertEqual(delta,2)
+        self.assertTrue(any(p.startswith('consulta/v1/orgaos/') for p in calls))
+
     def test_resume_updates_items_atomically_and_keeps_truthful_coverage(self):
         self.initialize()
         self.assertEqual(load(self.client,STATE)['phase'],'atas')

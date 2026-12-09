@@ -88,6 +88,23 @@ class ParticipationRefreshTests(unittest.TestCase):
         with self.assertRaises(SourceError):
             advance(new_state(),lambda *_:page([{**ITEM,'codigoUnidadeGerenciadora':'160490'}]),'stamp')
 
+    def test_missing_pncp_is_pending_without_blocking_valid_items(self):
+        missing={**ITEM,'numeroControlePncpAta':None,'numeroItem':'00002'}
+        s,writes=advance(new_state(),lambda *_:page([missing,ITEM]),'stamp')
+        self.assertEqual(s['seen'],2)
+        self.assertEqual(s['items'],[ITEM])
+        pending=next(w for w in writes if w['params'][0].startswith(DEFERRED+'identity:'))
+        import json
+        deferred=json.loads(pending['params'][1])
+        self.assertEqual(deferred['kind'],'identity')
+        retry=new_state();retry['phase']='deferred'
+        with self.assertRaises(SourceError):
+            advance(retry,lambda *_:page([missing,ITEM]),'stamp',deferred)
+        restored={**missing,'numeroControlePncpAta':ITEM['numeroControlePncpAta']}
+        _,recovered=advance(retry,lambda *_:page([restored,ITEM]),'stamp',deferred)
+        self.assertEqual(recovered[-1]['params'][0],pending['params'][0])
+        self.assertTrue(recovered[-1]['sql'].startswith('DELETE'))
+
     def test_catalog_metadata_duplicates_do_not_duplicate_candidate(self):
         s,_=advance(new_state(),lambda *_:page([ITEM,{**ITEM,'codigoPdm':'123'}]),'stamp')
         self.assertEqual(len(s['items']),1)

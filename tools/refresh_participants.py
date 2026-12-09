@@ -82,7 +82,21 @@ def advance_item(s):
 def advance(state, fetch, stamp, deferred=None):
     s = copy.deepcopy(state)
     writes = []
-    if s['phase']=='deferred' and deferred and deferred.get('kind')=='discovery':
+    if s['phase']=='deferred' and deferred and deferred.get('kind')=='identity':
+        original=deferred['item']
+        data=fetch('2_consultarARPItem',deferred['params'])
+        rows=validate_page(data,deferred['params']['pagina'])
+        fields=('codigoUnidadeGerenciadora','numeroAtaRegistroPreco','numeroItem','niFornecedor')
+        candidates=[r for r in rows if all(r.get(k)==original.get(k) for k in fields)]
+        if len(candidates)!=1 or not ID.fullmatch(str(candidates[0].get('numeroControlePncpAta',''))):
+            raise SourceError('A fonte ainda não informou o identificador PNCP do item.')
+        row=candidates[0]
+        if active(row,today()):
+            writes.append(snapshot(DEFERRED+identity(row),dict(item=row,retryAt=stamp),stamp))
+        writes.append(query('DELETE FROM snapshots WHERE id=?',deferred['pendingKey']))
+        reset_units(s)
+        s.pop('deferredId',None)
+    elif s['phase']=='deferred' and deferred and deferred.get('kind')=='discovery':
         ident=deferred['pncp']
         data=fetch('2.1_consultarARPItem_Id',dict(numeroControlePncpAta=ident))
         rows=validate_page(data)
@@ -110,9 +124,10 @@ def advance(state, fetch, stamp, deferred=None):
         base = dt.date.fromisoformat(s['day'])
         start = base - dt.timedelta(days=364 if s['window'] == 0 else 729)
         end = base if s['window'] == 0 else base - dt.timedelta(days=365)
-        data = fetch('2_consultarARPItem', dict(codigoUnidadeGerenciadora=s['managers'][s['manager']],
+        params = dict(codigoUnidadeGerenciadora=s['managers'][s['manager']],
             dataVigenciaInicialMin=start.isoformat(), dataVigenciaInicialMax=end.isoformat(),
-            pagina=s['page'], tamanhoPagina=100))
+            pagina=s['page'], tamanhoPagina=100)
+        data = fetch('2_consultarARPItem',params)
         rows = validate_page(data, s['page'])
         if s['expected'] is not None and (s['expected'] != data['totalRegistros'] or s['pages'] != data['totalPaginas']):
             raise SourceError('A contagem mudou durante a paginação; revisão do recorte necessária.')
@@ -124,9 +139,17 @@ def advance(state, fetch, stamp, deferred=None):
         kept = {}
         for item in rows:
             if (str(item.get('codigoUnidadeGerenciadora')) != s['managers'][s['manager']]
-                    or not ID.fullmatch(str(item.get('numeroControlePncpAta', '')))
                     or not start.isoformat() <= str(item.get('dataVigenciaInicial', ''))[:10] <= end.isoformat()):
                 raise SourceError('A fonte retornou item fora do recorte ou inválido.')
+            if not item.get('numeroControlePncpAta'):
+                key=DEFERRED+'identity:'+hashlib.sha256(canonical([params,[item.get(k) for k in ('codigoUnidadeGerenciadora','numeroAtaRegistroPreco','numeroItem','niFornecedor')]]).encode()).hexdigest()
+                if any(w['params'][0]==key for w in writes):continue
+                writes.append(snapshot(key,dict(kind='identity',item=item,params=params,pendingKey=key,
+                    retryAt=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=5)).isoformat(),
+                    error='Identificador PNCP ausente na fonte; item não confirmado.'),stamp))
+                continue
+            if not ID.fullmatch(str(item['numeroControlePncpAta'])):
+                raise SourceError('Identificador PNCP malformado; página preservada.')
             if not str(item.get('numeroItem','')).isdigit():
                 # Keep incomplete source rows visible as pending atas, without
                 # stalling all valid candidates on this page or inventing an item.
@@ -292,8 +315,8 @@ def run(client, fetch=official, max_steps=30000, seconds=18000, plan='free'):
             retry = error.retry_at or (dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=60)).isoformat()
             next_s.update(step=s['step'] + 1, attempts=attempts, error=str(error), retryAt=retry)
             writes = []
-            if s['phase']=='deferred' and deferred and deferred.get('kind')=='discovery' and 'HTTP 429' not in str(error) and not error.retry_at:
-                writes.append(snapshot(DEFERRED+'discovery:'+deferred['pncp'],dict(deferred,error=str(error),
+            if s['phase']=='deferred' and deferred and deferred.get('kind') in ('discovery','identity') and 'HTTP 429' not in str(error) and not error.retry_at:
+                writes.append(snapshot(deferred.get('pendingKey') or DEFERRED+'discovery:'+deferred['pncp'],dict(deferred,error=str(error),
                     retryAt=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=5)).isoformat()),stamp))
                 next_s.update(retryAt=None,attempts=0)
             elif s['phase'] in ('units','deferred') and attempts >= 2 and 'HTTP 429' not in str(error) and not error.retry_at:
