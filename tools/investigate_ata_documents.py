@@ -1,0 +1,87 @@
+"""Read only: investigate a fixed list of failed atas, never discover new ones.
+
+Download official ata documents to private scratch. Publish only metadata and
+fingerprints in the case report; signatures, contacts and personal IDs are omitted.
+"""
+import argparse
+import concurrent.futures
+import hashlib
+import json
+import re
+import subprocess
+import threading
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from refresh_federal import pncp
+from refresh_own import SourceError, now
+
+
+def investigate(ident, destination, stop):
+    if stop.is_set():return dict(pncp=ident,status='not_attempted_source_retry')
+    match=re.fullmatch(r'(\d{14})-1-(\d+)/(\d{4})-(\d+)',ident)
+    if not match:return dict(pncp=ident,status='invalid_identifier')
+    cnpj,seq,year,ata=match.groups()
+    case=destination/ident.replace('/','_');case.mkdir(parents=True,exist_ok=True)
+    result=dict(pncp=ident,checkedAt=now(),documents=[],remoteWrites=0)
+    base=f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}/atas/{int(ata)}'
+    try:
+        metadata=pncp(base)
+        (case/'ata.json').write_text(json.dumps(metadata,ensure_ascii=False))
+        result.update(ata=metadata.get('numeroAtaRegistroPreco'),year=metadata.get('anoAta'),
+            uasg=(metadata.get('unidadeOrgao') or {}).get('codigoUnidade'),
+            source=metadata.get('usuarioNome'),publication=metadata.get('dataPublicacaoPncp'),
+            permission=metadata.get('possibilidadeAdesao'),
+            metadataUrl='https://pncp.gov.br/api/'+base)
+        docs=pncp(base+'/arquivos')
+        if not isinstance(docs,list):
+            raise SourceError('Listagem de documentos em formato inesperado.',code='document_list_schema_invalid')
+        (case/'documents.json').write_text(json.dumps(docs,ensure_ascii=False))
+        primary=[d for d in docs if d.get('tipoDocumentoId')==11]
+        result['primaryDocuments']=len(primary)
+        if len(primary)>10:raise SourceError('Mais de dez documentos principais; revisão individual necessária.',code='document_versions_need_review')
+        for doc in primary:
+            url=doc.get('url','');parsed=urllib.parse.urlparse(url)
+            if parsed.scheme!='https' or parsed.hostname not in ('pncp.gov.br','www.pncp.gov.br'):
+                raise SourceError('URL do documento fora do PNCP.',code='document_host_invalid')
+            with urllib.request.urlopen(url,timeout=35) as response:content=response.read(15_000_001)
+            if len(content)>15_000_000:raise SourceError('Documento excede limite individual; não foi truncado.',code='document_too_large')
+            if not content.startswith(b'%PDF'):raise SourceError('Arquivo oficial não é PDF.',code='document_not_pdf')
+            pdf=case/('document-'+str(doc['sequencialDocumento'])+'.pdf');pdf.write_bytes(content)
+            textfile=pdf.with_suffix('.txt')
+            subprocess.run(['pdftotext','-layout',str(pdf),str(textfile)],check=True,capture_output=True,timeout=45)
+            text=textfile.read_text()
+            result['documents'].append(dict(url=url,sequence=doc['sequencialDocumento'],
+                sha256=hashlib.sha256(content).hexdigest(),bytes=len(content),
+                pages=text.count('\f'),textCharacters=len(text),textAccessible=len(text.strip())>100,
+                priceTablePresent=bool(re.search(r'PRE[ÇC]OS.*(?:ESPECIFICA|QUANTITATIVOS)',text,re.I))))
+        result['status']='official_document_accessible' if any(d['textAccessible'] for d in result['documents']) else 'needs_document_or_ocr_review'
+        result['itemsValidatedForImport']=False
+    except SourceError as error:
+        result.update(status='source_error',errorCode=error.code or 'pncp_source_failure',message=str(error),retryAt=error.retry_at)
+        if error.retry_at or 'HTTP 429' in str(error):stop.set()
+    except Exception as error:
+        result.update(status='document_access_error',errorType=type(error).__name__)
+    return result
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--queue',required=True,type=Path)
+    parser.add_argument('--destination',required=True,type=Path)
+    parser.add_argument('--report',required=True,type=Path)
+    args=parser.parse_args()
+    queue=json.loads(args.queue.read_text())
+    ids=list(dict.fromkeys(row['pncp'] for row in queue['cases']))
+    args.destination.mkdir(parents=True,exist_ok=True)
+    results=[];stop=threading.Event()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+        futures=[executor.submit(investigate,ident,args.destination,stop) for ident in ids]
+        for future in concurrent.futures.as_completed(futures):
+            case=future.result();results.append(case)
+            print(json.dumps({k:v for k,v in case.items() if k!='documents'},ensure_ascii=False),flush=True)
+            args.report.write_text(json.dumps(dict(totalCases=len(ids),examined=len(results),remoteWrites=0,
+                discovery='paused',checkedAt=now(),cases=sorted(results,key=lambda x:x['pncp'])),ensure_ascii=False,indent=2))
+    print(json.dumps(dict(total=len(ids),examined=len(results),accessible=sum(x['status']=='official_document_accessible' for x in results)),ensure_ascii=False),flush=True)
+
+if __name__=='__main__':main()

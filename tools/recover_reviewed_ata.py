@@ -1,0 +1,121 @@
+"""Recover one explicitly reviewed ata from its PDF, TR and PNCP item results.
+
+Read-only: never discovers other atas or writes to D1. A purchase item is not
+assigned to an ata until a reviewed, fingerprinted ata document establishes it.
+"""
+import argparse
+import datetime as dt
+import hashlib
+import json
+import re
+import urllib.parse
+import urllib.request
+from decimal import Decimal
+from pathlib import Path
+from catalog import normalize
+from refresh_federal import pncp
+from refresh_own import SourceError, now, today
+
+
+def validate_reviewed(manifest, permission, records, ata_bytes, tr_bytes, tr_text, as_of):
+    ident=manifest['pncp']
+    if manifest.get('reviewedCompleteItemList') is not True:
+        raise ValueError('Revisão integral da lista de itens da ata não confirmada.')
+    cnpj,seq,year,ata=re.fullmatch(r'(\d{14})-1-(\d+)/(\d{4})-(\d+)',ident).groups()
+    prefix=f'/pncp-api/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}'
+    for field,expected in (('ataDocument',prefix+f'/atas/{int(ata)}/arquivos/'),('catalogueDocument',prefix+'/arquivos/')):
+        url=urllib.parse.urlparse(manifest[field]['url'])
+        if url.scheme!='https' or url.hostname!='pncp.gov.br' or not url.path.startswith(expected):
+            raise ValueError('Documento não pertence à ata/compra confirmada: '+field)
+    for data,field in ((ata_bytes,'ataDocument'),(tr_bytes,'catalogueDocument')):
+
+        if hashlib.sha256(data).hexdigest()!=manifest[field]['sha256']:
+            raise ValueError('Documento oficial alterado desde a revisão: '+field)
+    if permission.get('numeroControlePNCP')!=ident:
+        raise ValueError('Identidade do detalhe PNCP divergente.')
+    if permission.get('possibilidadeAdesao') is not True or permission.get('cancelado') or permission.get('dataCancelamento'):
+        raise ValueError('Ata não elegível para adesão no detalhe PNCP.')
+    if (permission.get('orgaoEntidade') or {}).get('esferaId')!='F':
+        raise ValueError('Esfera federal não confirmada.')
+    if str((permission.get('unidadeOrgao') or {}).get('codigoUnidade'))!=manifest['uasg']:
+        raise ValueError('UASG do detalhe PNCP divergente.')
+    start=str(permission.get('dataVigenciaInicio',''))[:10];end=str(permission.get('dataVigenciaFim',''))[:10]
+    if not dt.date.fromisoformat(start).isoformat()<=as_of<=dt.date.fromisoformat(end).isoformat():
+        raise ValueError('Ata fora da vigência atual.')
+    number,year=manifest['ata'].split('/')
+    if int(permission['numeroAtaRegistroPreco'])!=int(number) or str(permission['anoAta'])!=year:
+        raise ValueError('Número/ano da ata divergente.')
+    items=manifest['items'];numbers=[i['number'] for i in items]
+    if not items or len(numbers)!=len(set(numbers)) or set(records)!=set(numbers):
+        raise ValueError('Lista de itens vazia, duplicada ou sem resposta para cada item revisto.')
+    rows=[];normalized=[];total=Decimal(0)
+    purchase_id=ident.rsplit('-',1)[0]
+    for entry in items:
+        n=entry['number'];item,results=records[n]
+        if item.get('numeroItem')!=n or not item.get('temResultado'):
+            raise ValueError(f'Identidade ou resultado ausente no item {n}.')
+        matches=[r for r in results if r.get('numeroItem')==n and r.get('niFornecedor')==manifest['supplierDocument']
+            and not r.get('dataCancelamento') and r.get('situacaoCompraItemResultadoId')==1
+            and r.get('numeroControlePNCPCompra')==purchase_id]
+        if len(matches)!=1:raise ValueError(f'Resultado ativo não é único para o fornecedor da ata no item {n}.')
+        result=matches[0]
+        if result.get('nomeRazaoSocialFornecedor','').strip().upper()!=manifest['supplierName'].strip().upper():
+            raise ValueError(f'Razão social divergente no item {n}.')
+        price=Decimal(str(result['valorUnitarioHomologado']));quantity=Decimal(str(result['quantidadeHomologada']))
+        line_total=Decimal(str(result['valorTotalHomologado']))
+        if not all(x.is_finite() and x>=0 for x in (price,quantity,line_total)):
+            raise ValueError(f'Valores comerciais inválidos no item {n}.')
+        if (price!=Decimal(entry['price']) or quantity!=Decimal(entry['quantity']) or line_total!=Decimal(entry['total'])
+            or price*quantity!=line_total):
+            raise ValueError(f'Preço, quantidade ou total diverge entre ata e resultado no item {n}.')
+        code=entry['code']
+        if type(code) is not int or code<=0 or not re.search(r'^\s*'+str(n)+r'\s+[^\n]*\b'+str(code)+r'\b',tr_text,re.M):
+            raise ValueError(f'CATMAT não confirmado na linha do item {n} no TR.')
+        if item.get('materialOuServico')!='M':raise ValueError(f'Tipo de item não confirmado como material: {n}.')
+        row=dict(numeroControlePncpAta=ident,codigoUnidadeGerenciadora=manifest['uasg'],
+            nomeUnidadeGerenciadora=permission['unidadeOrgao'].get('nomeUnidade',''),
+            numeroAtaRegistroPreco=manifest['ata'],numeroCompra=manifest['purchase'],anoCompra=manifest['purchaseYear'],
+            objeto=permission.get('objetoCompra',''),dataVigenciaInicial=start,dataVigenciaFinal=end,
+            esferaId='F',aceitaAdesao=True,numeroItem=n,codigoItem=code,tipoItem='Material',
+            niFornecedor=manifest['supplierDocument'],nomeRazaoSocialFornecedor=manifest['supplierName'],
+            descricaoItem=entry['description'],valorUnitario=str(price),quantidadeRegistrada=str(quantity),
+            unidadeMedida=entry['unit'])
+        rows.append(row);normalized.append(normalize(row,as_of));total+=line_total
+    if total!=Decimal(manifest['expectedTotal']):raise ValueError('Total geral não corresponde ao documento da ata.')
+    return dict(status='recovered_and_cross_checked',pncp=ident,remoteWrites=0,items=len(rows),total=str(total),
+        checkedAt=now(),ataDocument=manifest['ataDocument'],catalogueDocument=manifest['catalogueDocument'],
+        membershipBasis='complete manually reviewed ata PDF; not all items of the purchase',
+        quantityMeaning='quantidade registrada; saldo de adesão não confirmado',
+        descriptionSource='ata PDF; generic catalogue descriptions not substituted',
+        notPublished=True,requiresFreshEligibilityBeforePublish=True,
+        publication=str(permission.get('dataPublicacaoPncp',''))[:10],rawRows=rows,normalizedRows=normalized)
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--manifest',required=True,type=Path)
+    parser.add_argument('--output',required=True,type=Path)
+    parser.add_argument('--cache',type=Path,help='Existing official responses and PDF text for reproducible offline validation')
+    args=parser.parse_args();m=json.loads(args.manifest.read_text());ident=m['pncp']
+    cnpj,seq,year,ata=re.fullmatch(r'(\d{14})-1-(\d+)/(\d{4})-(\d+)',ident).groups()
+    base=f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}'
+    if args.cache:
+        key=ident.replace('/','_')
+        files=m['cacheFiles']
+        def cache_file(field):
+            path=(args.cache/files[field]).resolve()
+            if not path.is_relative_to(args.cache.resolve()):raise ValueError('Arquivo fora do cache autorizado.')
+            return path
+        permission=json.loads(cache_file('ataMetadata').read_text())
+        ata_bytes=cache_file('ataPdf').read_bytes()
+        tr_bytes=cache_file('cataloguePdf').read_bytes()
+        tr_text=cache_file('catalogueText').read_text()
+        records={e['number']:(json.loads((args.cache/(key+'-item-'+str(e['number'])+'.json')).read_text()),
+            json.loads((args.cache/(key+'-results-'+str(e['number'])+'.json')).read_text())) for e in m['items']}
+    else:
+        raise SystemExit('Provide independently downloaded official responses with --cache; direct bulk import is not supported.')
+    result=validate_reviewed(m,permission,records,ata_bytes,tr_bytes,tr_text,today())
+    args.output.write_text(json.dumps(result,ensure_ascii=False,indent=2))
+    print(json.dumps({k:v for k,v in result.items() if k not in ('rawRows','normalizedRows')},ensure_ascii=False))
+
+if __name__=='__main__':main()

@@ -1,0 +1,88 @@
+{
+  "pncp": "10764307000112-1-000361/2025-000004",
+  "uasg": "158410",
+  "ata": "6/2026",
+  "purchase": "90009",
+  "purchaseYear": "2025",
+  "supplierDocument": "31206933000163",
+  "supplierName": "INOVARE GOURMET LTDA",
+  "reviewedCompleteItemList": true,
+  "reviewMethod": "Conferência integral das páginas 1 e 2 da ata; CATMAT conferido na tabela do Termo de Referência.",
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10764307000112/compras/2025/361/atas/4/arquivos/1",
+    "sha256": "8599558cbb9e4fe98423ff277c17eda5642e9b50ebef2d2b1d4a01c969ecd9e5"
+  },
+  "catalogueDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/10764307000112/compras/2025/361/arquivos/4",
+    "sha256": "6af1f76195fa8790db6a3c3b9b8655f143ceb94504680e75a255f63932d723cc"
+  },
+  "expectedTotal": "4582.66",
+  "items": [
+    {
+      "number": 20,
+      "code": 422019,
+      "quantity": "600",
+      "price": "5.65",
+      "total": "3390.00",
+      "unit": "UND",
+      "description": "Copo escolar em aço inox 200ml. Copo em aço inox, resistente, capacidade de 200ml, dimensões aproximadas 10cm (altura) x 7cm (diâmetro da borda) x 4cm (diâmetro da base).",
+      "ataPage": 2
+    },
+    {
+      "number": 36,
+      "code": 431290,
+      "quantity": "4",
+      "price": "17.74",
+      "total": "70.96",
+      "unit": "UND",
+      "description": "Faca chef profissional 10\". Faca com lâmina em aço inoxidável, tamanho 10 polegadas, cabo de polipropileno texturizado, material rígido, leve e resistente a produtos químicos.. Faca profissional com lâmina multifuncional ideal que pode ser utilizada para fatiar, picar e cortar alimentos. Dimensões aproximadas: 36,7cm x 5,8cm x 2,2 cm. Peso médio 170g",
+      "ataPage": 2
+    },
+    {
+      "number": 37,
+      "code": 357200,
+      "quantity": "6",
+      "price": "15.52",
+      "total": "93.12",
+      "unit": "UND",
+      "description": "Faca chef profissional 8\". Faca com lâmina em aço inoxidável, tamanho 8 polegadas, cabo de polipropileno texturizado, material rígido, leve e resistente a produtos químicos. Faca profissional com lâmina multifuncional ideal que pode ser utilizada para fatiar, picar e cortar alimentos. Dimensões aproximadas: 32,5 cm x 4,4cm x 2cm",
+      "ataPage": 2
+    },
+    {
+      "number": 38,
+      "code": 282595,
+      "quantity": "6",
+      "price": "14.10",
+      "total": "84.60",
+      "unit": "UND",
+      "description": "Faca chef profissional 6\". Faca com lâmina em aço inoxidável, tamanho 6 polegadas, cabo de polipropileno texturizado, material rígido, leve e resistente a produtos químicos. Faca profissional com lâmina multifuncional ideal que pode ser utilizada para fatiar, picar e cortar alimentos. Dimensões: 27,2cm x 4,6cm x 2 cm",
+      "ataPage": 2
+    },
+    {
+      "number": 50,
+      "code": 270149,
+      "quantity": "25",
+      "price": "36.28",
+      "total": "907.00",
+      "unit": "PACOTE (12 UND)",
+      "description": "Faca de mesa em aço inox. Faca indicada para mesa, toda em material de aço inox (18/10 ), borda da faca arredondada (sem ponta afiada, lâmina sem serra, dimensões aproximadas: 20cm (comprimento) x 9 cm (comprimento da lâmina) x 11cm (comprimento do cabo), x 2,1cm (largura da lâmina) e espessura mínima de 2mm, peso aproximado da unidade: 60g. Apresentação em conjuntos de 12 unidades",
+      "ataPage": 2
+    },
+    {
+      "number": 59,
+      "code": 328792,
+      "quantity": "2",
+      "price": "18.49",
+      "total": "36.98",
+      "unit": "UND",
+      "description": "Espátula curva profissional em aço inox. Espátula curva profissional gourmet confeccionada em aço inox, cabo de de polipropileno, de uso profissional/industrial, utilizada para corte de massas, bolos. Dimensões aproximadas: 26cm x 6cm x 2cm",
+      "ataPage": 2
+    }
+  ],
+  "cacheFiles": {
+    "ataMetadata": "10764307000112-1-000361_2025-000004-ata.json",
+    "ataPdf": "10764307000112-1-000361_2025-000004-doc-1.pdf",
+    "cataloguePdf": "ifba-term-reference.pdf",
+    "catalogueText": "ifba-term-reference.txt"
+  }
+}

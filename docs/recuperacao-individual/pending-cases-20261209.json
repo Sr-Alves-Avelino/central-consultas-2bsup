@@ -1,0 +1,306 @@
+{
+  "total": 75,
+  "discovery": "paused_by_user",
+  "cases": [
+    {
+      "pncp": "00348003000110-1-001337/2026-000005",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-015999/2026-000012",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-018928/2026-000018",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-020163/2026-000035",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-020168/2026-000002",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-020262/2026-000009",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-020262/2026-000010",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-020936/2026-000023",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-021339/2026-000020",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-021608/2026-000001",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-021912/2026-000001",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-021912/2026-000002",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-021912/2026-000003",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-021912/2026-000004",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-021912/2026-000005",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-021912/2026-000006",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-022501/2026-000001",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-022501/2026-000002",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-022501/2026-000003",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-022501/2026-000004",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-022501/2026-000005",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-022501/2026-000006",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-022501/2026-000007",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394452000103-1-022501/2026-000008",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394502000144-1-008287/2026-000008",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394502000144-1-010147/2026-000005",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394502000144-1-011225/2026-000001",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394502000144-1-011225/2026-000002",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394502000144-1-011225/2026-000003",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394502000144-1-011225/2026-000004",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394502000144-1-011225/2026-000005",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394502000144-1-011225/2026-000006",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394502000144-1-011225/2026-000007",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394502000144-1-011264/2026-000023",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394502000144-1-011264/2026-000024",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394502000144-1-012353/2026-000001",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394502000144-1-012353/2026-000002",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394502000144-1-012353/2026-000003",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394544000185-1-002228/2026-000001",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394544000185-1-002228/2026-000002",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00394544000185-1-002228/2026-000003",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00399857000126-1-000279/2026-000001",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00399857000126-1-000279/2026-000002",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00399857000126-1-000279/2026-000003",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00399857000126-1-000279/2026-000004",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00399857000126-1-000279/2026-000005",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00399857000126-1-000279/2026-000006",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00399857000126-1-000279/2026-000007",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00399857000126-1-000327/2026-000001",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00399857000126-1-000327/2026-000002",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00399857000126-1-000327/2026-000003",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00399857000126-1-000327/2026-000004",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00399857000126-1-000327/2026-000005",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00399857000126-1-000327/2026-000006",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00399857000126-1-000327/2026-000007",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00508903000188-1-002166/2026-000001",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "00509968000148-1-003652/2026-000001",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "03277610000125-1-000387/2026-000012",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "03277610000125-1-000407/2026-000007",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "10626896000172-1-000117/2026-000005",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "10626896000172-1-000117/2026-000006",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "10764307000112-1-000361/2025-000004",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "11234780000150-1-000052/2026-000006",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "11402887000160-1-000121/2026-000002",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "15126437000305-1-003457/2026-000009",
+      "errorCode": null
+    },
+    {
+      "pncp": "18641263000145-1-000074/2025-000008",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "21040001000130-1-000113/2026-000001",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "22078679000174-1-000046/2026-000011",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "25944455000196-1-000100/2026-000006",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "75101873000190-1-000257/2026-000003",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "75101873000190-1-000544/2026-000016",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "75101873000190-1-000544/2026-000017",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "75101873000190-1-000609/2026-000001",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "75101873000190-1-000609/2026-000002",
+      "errorCode": "compras_ata_not_found"
+    },
+    {
+      "pncp": "75101873000190-1-000609/2026-000003",
+      "errorCode": "compras_ata_not_found"
+    }
+  ]
+}
