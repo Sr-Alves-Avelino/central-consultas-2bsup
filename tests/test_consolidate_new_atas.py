@@ -118,4 +118,34 @@ class ConsolidateNewAtasTests(unittest.TestCase):
         self.assertFalse(self.client.rows('SELECT * FROM items'))
 
 
+    def test_official_n_is_excluded_and_next_federal_candidate_is_inserted(self):
+        nonfederal='99999999000199-1-000003/2026-000001'
+        self.feed.append(dict(numeroControlePNCPAta=nonfederal,dataPublicacaoPncp='2026-11-15'))
+        original=self.fetch
+        def source(path,params=None):
+            data=original(path,params)
+            if '/orgaos/99999999000199/' in path:
+                data['orgaoEntidade']={'esferaId':'N'}
+                data['numeroControlePNCP']=nonfederal
+            return data
+        result=run_new_atas(self.client,fetch=source,compras=self.compras)
+        self.assertEqual(result['status'],'complete')
+        state=load(self.client,NEW_STATE)
+        self.assertEqual(state['includedAtas'],1)
+        self.assertEqual(state['pending'],0)
+        self.assertEqual(self.client.rows('SELECT pncp FROM atas'),[{'pncp':NEW_ID}])
+
+    def test_pending_stores_exact_code_stage_and_field_for_later_diagnosis(self):
+        def source(*_):
+            raise SourceError('Ausência de correspondência na consulta por identificador.',
+                code='compras_ata_not_found',stage='compras_ata',
+                details={'endpoint':'1.1_consultarARP_Id','matchingAtas':0})
+        run_new_atas(self.client,fetch=self.fetch,compras=source)
+        entry=load(self.client,NEW_PENDING+NEW_ID)
+        self.assertEqual(entry['errorCode'],'compras_ata_not_found')
+        self.assertEqual(entry['stage'],'compras_ata')
+        self.assertEqual(entry['details']['matchingAtas'],0)
+        self.assertEqual(load(self.client,NEW_STATE)['completedDays'],61)
+
+
 if __name__=='__main__':unittest.main()

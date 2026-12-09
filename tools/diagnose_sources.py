@@ -13,6 +13,7 @@ def diagnose(client):
       WHEN id>='participation-retry:' AND id<'participation-retry;' THEN 'gcalc'
       ELSE 'federal' END module,
       CASE
+       WHEN json_extract(payload,'$.errorCode') IS NOT NULL AND json_extract(payload,'$.errorCode')<>'legacy_source_error' THEN json_extract(payload,'$.errorCode')
        WHEN json_extract(payload,'$.kind')='identity' THEN 'missing_pncp'
        WHEN json_extract(payload,'$.kind')='discovery' THEN 'missing_item_number'
        WHEN json_extract(payload,'$.error') LIKE '%Metadados de ata incompletos%' THEN 'missing_ata_metadata'

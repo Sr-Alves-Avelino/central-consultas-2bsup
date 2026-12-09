@@ -108,9 +108,9 @@ def recover_items(raw, fetch):
         output[key]=candidate
     try:expected=int(raw['quantidadeItens'])
     except (KeyError,TypeError,ValueError):
-        raise SourceError('Quantidade de itens ausente; completude não comprovada.') from None
+        raise SourceError('Quantidade de itens ausente ou inválida nos metadados; completude não comprovada.',code='item_count_missing',stage='compras_items',details={'field':'quantidadeItens'}) from None
     if expected<0 or len(output)!=expected:
-        raise SourceError('Cruzamento de itens não comprovou quantidade completa.')
+        raise SourceError('Cruzamento de itens não comprovou quantidade completa.',code='items_count_mismatch',stage='compras_items',details={'expected':expected,'matched':len(output),'endpoint':'2_consultarARPItem'})
     return list(output.values())
 
 
@@ -142,12 +142,12 @@ def registry_sphere(cnpj, fetch=reference):
         rows=complete_rows(fetch,'2_consultarOrgao',dict(cnpjCpfOrgao=cnpj,statusOrgao=active))
         for row in rows:
             if str(row.get('cnpjCpfOrgao'))!=cnpj:
-                raise SourceError('Cadastro do órgão retornou outro CNPJ.')
+                raise SourceError('Cadastro do órgão retornou outro CNPJ.',code='registry_cnpj_mismatch',stage='organization',details={'field':'cnpjCpfOrgao','endpoint':'2_consultarOrgao'})
             sphere={'FEDERAL':'F','ESTADUAL':'E','MUNICIPAL':'M','DISTRITAL':'D',
-                    'F':'F','E':'E','M':'M','D':'D'}.get(str(row.get('esfera','')).strip().upper())
+                    'F':'F','E':'E','M':'M','D':'D','N':'N','NÃO SE APLICA':'N','NAO SE APLICA':'N'}.get(str(row.get('esfera','')).strip().upper())
             if sphere:spheres.add(sphere)
         if spheres:break
-    if len(spheres)>1:raise SourceError('Cadastro do órgão possui esferas conflitantes.')
+    if len(spheres)>1:raise SourceError('Cadastro do órgão possui esferas conflitantes.',code='registry_sphere_conflict',stage='organization',details={'field':'esfera','recognizedSpheres':sorted(spheres)})
     return next(iter(spheres),None)
 
 
@@ -161,7 +161,8 @@ def retry_details(error, attempts=1, moment=None):
     if error.retry_at:
         try:deadline=max(deadline,dt.datetime.fromisoformat(error.retry_at))
         except ValueError:pass
-    return dict(category=category,attempts=attempts,retryAt=deadline.isoformat())
+    return dict(category=category,attempts=attempts,retryAt=deadline.isoformat(),
+        errorCode=error.code or 'legacy_source_error',stage=error.stage,details=error.details)
 
 
 def supplier_from_units(item, rows, target):

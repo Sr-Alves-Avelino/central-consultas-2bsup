@@ -47,9 +47,12 @@ def active(row, day):
 
 
 class SourceError(RuntimeError):
-    def __init__(self, message, retry_at=None):
+    def __init__(self, message, retry_at=None, *, code=None, stage=None, details=None):
         super().__init__(message)
         self.retry_at = retry_at
+        self.code = code
+        self.stage = stage
+        self.details = details or {}
 
 
 def official(path, params):
@@ -72,9 +75,11 @@ def official(path, params):
                 retry_at = parsedate_to_datetime(retry).isoformat()
             except (ValueError, TypeError):
                 pass
-        raise SourceError(f'Compras.gov.br respondeu HTTP {error.code}.', retry_at) from None
-    except (OSError, ValueError):
-        raise SourceError('Compras.gov.br indisponível ou resposta inválida; dados preservados.') from None
+        raise SourceError(f'Compras.gov.br respondeu HTTP {error.code}.', retry_at,code=f'http_{error.code}',stage='compras_request',details={'httpStatus':error.code,'endpoint':path}) from None
+    except ValueError:
+        raise SourceError('Compras.gov.br retornou conteúdo que não é JSON válido; dados preservados.',code='invalid_json',stage='compras_request',details={'endpoint':path}) from None
+    except OSError:
+        raise SourceError('Compras.gov.br indisponível por falha de transporte; dados preservados.',code='transport_unavailable',stage='compras_request',details={'endpoint':path}) from None
 
 
 def validate_page(data, page=None):
@@ -82,11 +87,11 @@ def validate_page(data, page=None):
             or type(data.get('totalPaginas')) is not int or data['totalPaginas'] < 0
             or type(data.get('totalRegistros')) is not int or data['totalRegistros'] < 0
             or any(not isinstance(r, dict) for r in data['resultado'])):
-        raise SourceError('Resposta incompleta da fonte.')
+        raise SourceError('Resposta incompleta da fonte: resultado e contadores de paginação inválidos.',code='page_schema_invalid',stage='pagination',details={'requiredFields':['resultado','totalRegistros','totalPaginas'],'receivedFields':sorted(data) if isinstance(data,dict) else [],'responseType':type(data).__name__})
     if page is not None and 'numeroPagina' in data and data['numeroPagina'] != page:
-        raise SourceError('A fonte não retornou a página solicitada.')
+        raise SourceError('A fonte não retornou a página solicitada.',code='page_number_mismatch',stage='pagination',details={'requestedPage':page,'receivedPage':data['numeroPagina']})
     if page is not None and data['totalRegistros'] and (not data['resultado'] or page > data['totalPaginas']):
-        raise SourceError('Página vazia ou paginação inconsistente.')
+        raise SourceError('Página vazia ou paginação inconsistente.',code='page_empty_or_inconsistent',stage='pagination',details={'requestedPage':page,'returned':len(data['resultado']),'total':data['totalRegistros'],'pages':data['totalPaginas']})
     return data['resultado']
 
 
