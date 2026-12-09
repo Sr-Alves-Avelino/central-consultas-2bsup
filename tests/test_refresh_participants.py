@@ -124,5 +124,23 @@ class ParticipationRefreshTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'medição'):
             run(self.client,lambda *_:self.fail('must not replay'))
 
+    def test_missing_item_number_is_isolated_without_blocking_valid_rows(self):
+        missing={**ITEM,'numeroItem':None}
+        s,writes=advance(new_state(),lambda *_:page([ITEM,missing]),'2026-12-08T12:00:00+00:00')
+        self.assertEqual(s['items'],[ITEM])
+        self.assertEqual(s['seen'],2)
+        self.assertEqual(writes[0]['params'][0],DEFERRED+'discovery:'+ITEM['numeroControlePncpAta'])
+        self.assertIn('"kind":"discovery"',writes[0]['params'][1])
+
+    def test_discovery_pending_recovers_real_item_numbers_before_unit_confirmation(self):
+        s=new_state();s.update(phase='deferred',manager=1)
+        pending=dict(kind='discovery',pncp=ITEM['numeroControlePncpAta'],item={**ITEM,'numeroItem':None})
+        next_s,writes=advance(s,lambda *_:page([ITEM]),'2026-12-08T12:00:00+00:00',pending)
+        self.assertEqual(next_s['checked'],0)
+        self.assertEqual(writes[0]['params'][0],DEFERRED+identity(ITEM))
+        self.assertTrue(writes[-1]['sql'].startswith('DELETE'))
+        with self.assertRaises(SourceError):
+            advance(s,lambda *_:page([{**ITEM,'numeroItem':None}]),'stamp',pending)
+
 
 if __name__=='__main__':unittest.main()

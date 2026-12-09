@@ -77,3 +77,9 @@ A continuação [48210674776](https://github.com/Sr-Alves-Avelino/central-consul
 foi iniciada em modo full/paid, retomando o checkpoint do piloto. O estado vigente
 deve ser consultado no site e nos logs; não tratar o início da execução como
 carga concluída. A reconciliação federal continua pendente.
+
+Linhas de descoberta sem número de item são isoladas como pendências por ata,
+sem impedir os candidatos válidos da mesma página. A ata é consultada novamente
+no endpoint de itens antes de tentar confirmar unidades. Um identificador não é
+inventado. O caso real da ata 00017/2026 (UASG 160462) motivou essa proteção.
+Esperas de Retry-After não consomem a quantidade de etapas configurada.

@@ -249,7 +249,8 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
     deadline=time.monotonic()+seconds
     # Reserve daily capacity for own atas and GCALC instead of starving them.
     budget=12000 if plan=='free' else 5000000
-    for _ in range(max_steps):
+    completed_steps=0
+    while completed_steps<max_steps:
         if s['status']=='complete':return dict(status='complete',checked=s['checked'],coverageCurrent=False)
         if time.monotonic()+150>=deadline:return dict(status='paused',reason='time')
         if client.rows('SELECT step FROM federal_refresh_batches WHERE rows_written IS NULL OR rows_read IS NULL LIMIT 1'):
@@ -322,6 +323,7 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
         cost=measured(result);reads=client.reads
         client.batch([query('UPDATE federal_refresh_batches SET rows_written=?,rows_read=? WHERE cycle=? AND step=? AND rows_written IS NULL',cost+10,reads+100,s['cycle'],s['step'])])
         client.reads=0;s=next_s
+        completed_steps+=1
         print(canonical(dict(status=s['status'],phase=s['phase'],day=s['day'],page=s['page'],
             checked=s['checked'],changed=s['changed'],items=s['count'],pending=pending,error=s.get('error'))),flush=True)
     return dict(status=s['status'],reason='max_steps',checked=s['checked'],coverageCurrent=False)

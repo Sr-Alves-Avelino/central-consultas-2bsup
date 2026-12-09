@@ -82,7 +82,31 @@ def advance_item(s):
 def advance(state, fetch, stamp, deferred=None):
     s = copy.deepcopy(state)
     writes = []
-    if s['phase'] == 'items':
+    if s['phase']=='deferred' and deferred and deferred.get('kind')=='discovery':
+        ident=deferred['pncp']
+        data=fetch('2.1_consultarARPItem_Id',dict(numeroControlePncpAta=ident))
+        rows=validate_page(data)
+        if data['totalPaginas']>1 or len(rows)!=data['totalRegistros'] or not rows:
+            raise SourceError('Itens da ata incompletos; pendência de descoberta preservada.')
+        valid={}
+        for row in rows:
+            if (row.get('numeroControlePncpAta')!=ident
+                    or str(row.get('codigoUnidadeGerenciadora'))!=str(deferred['item']['codigoUnidadeGerenciadora'])
+                    or not str(row.get('numeroItem','')).isdigit()):
+                raise SourceError('A fonte ainda não informou a identificação completa dos itens da ata.')
+            if active(row,today()):
+                key=identity(row)
+                fields=('numeroItem','niFornecedor','descricaoItem','codigoItem','tipoItem','valorUnitario',
+                        'quantidadeHomologadaItem','dataVigenciaInicial','dataVigenciaFinal')
+                if key in valid and any(valid[key].get(f)!=row.get(f) for f in fields):
+                    raise SourceError('Itens recuperados com dados conflitantes; pendência preservada.')
+                valid[key]=row
+        for key,row in valid.items():
+            writes.append(snapshot(DEFERRED+key,dict(item=row,retryAt=stamp),stamp))
+        writes.append(query('DELETE FROM snapshots WHERE id=?',DEFERRED+'discovery:'+ident))
+        reset_units(s)
+        s.pop('deferredId',None)
+    elif s['phase'] == 'items':
         base = dt.date.fromisoformat(s['day'])
         start = base - dt.timedelta(days=364 if s['window'] == 0 else 729)
         end = base if s['window'] == 0 else base - dt.timedelta(days=365)
@@ -101,9 +125,19 @@ def advance(state, fetch, stamp, deferred=None):
         for item in rows:
             if (str(item.get('codigoUnidadeGerenciadora')) != s['managers'][s['manager']]
                     or not ID.fullmatch(str(item.get('numeroControlePncpAta', '')))
-                    or not str(item.get('numeroItem', '')).isdigit()
                     or not start.isoformat() <= str(item.get('dataVigenciaInicial', ''))[:10] <= end.isoformat()):
                 raise SourceError('A fonte retornou item fora do recorte ou inválido.')
+            if not str(item.get('numeroItem','')).isdigit():
+                # Keep incomplete source rows visible as pending atas, without
+                # stalling all valid candidates on this page or inventing an item.
+                if active(item,s['day']):
+                    pending_key=DEFERRED+'discovery:'+item['numeroControlePncpAta']
+                    if not any(w['params'][0]==pending_key for w in writes):
+                        writes.append(snapshot(pending_key,
+                            dict(kind='discovery',pncp=item['numeroControlePncpAta'],item=item,
+                                 retryAt=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=5)).isoformat(),
+                                 error='A fonte não informou o número do item.'),stamp))
+                continue
             key = identity(item)
             if active(item, s['day']):
                 fields=('numeroItem','niFornecedor','descricaoItem','codigoItem','tipoItem','valorUnitario',
@@ -212,7 +246,8 @@ def run(client, fetch=official, max_steps=30000, seconds=18000, plan='free'):
     if not s or (s['status'] == 'complete' and s['day'] != today()):
         s = new_state()
     deadline = time.monotonic() + seconds
-    for _ in range(max_steps):
+    completed_steps=0
+    while completed_steps<max_steps:
         if s['status'] == 'complete':
             return dict(status='complete', checked=s['checked'], found=s['found'])
         if time.monotonic() + 50 >= deadline:
@@ -258,7 +293,11 @@ def run(client, fetch=official, max_steps=30000, seconds=18000, plan='free'):
             retry = error.retry_at or (dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=60)).isoformat()
             next_s.update(step=s['step'] + 1, attempts=attempts, error=str(error), retryAt=retry)
             writes = []
-            if s['phase'] in ('units','deferred') and attempts >= 2 and 'HTTP 429' not in str(error) and not error.retry_at:
+            if s['phase']=='deferred' and deferred and deferred.get('kind')=='discovery' and 'HTTP 429' not in str(error) and not error.retry_at:
+                writes.append(snapshot(DEFERRED+'discovery:'+deferred['pncp'],dict(deferred,error=str(error),
+                    retryAt=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=5)).isoformat()),stamp))
+                next_s.update(retryAt=None,attempts=0)
+            elif s['phase'] in ('units','deferred') and attempts >= 2 and 'HTTP 429' not in str(error) and not error.retry_at:
                 item = deferred['item'] if deferred else s['items'][s['item']]
                 writes.append(snapshot(DEFERRED + identity(item), dict(item=item, error=str(error),
                     retryAt=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=5)).isoformat()), stamp))
@@ -294,6 +333,7 @@ def run(client, fetch=official, max_steps=30000, seconds=18000, plan='free'):
         if any(r.get('meta',{}).get('size_after',0) > 450000000 for r in result):
             return dict(status='paused',reason='storage')
         s = next_s
+        completed_steps+=1
         print(canonical(dict(status=s['status'],phase=s['phase'],manager=s['manager'],
             checked=s['checked'],found=count,pending=pending,error=s.get('error'))),flush=True)
     return dict(status=s['status'],reason='max_steps',checked=s['checked'])
