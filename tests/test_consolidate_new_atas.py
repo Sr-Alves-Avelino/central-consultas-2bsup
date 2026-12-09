@@ -148,4 +148,37 @@ class ConsolidateNewAtasTests(unittest.TestCase):
         self.assertEqual(load(self.client,NEW_STATE)['completedDays'],61)
 
 
+    def test_due_inclusion_failure_is_repaired_without_advancing_scan_cursor(self):
+        self.collect(max_steps=1)
+        before=load(self.client,NEW_STATE)
+        self.client.batch([query('INSERT INTO snapshots(id,payload,checked_at) VALUES(?,?,?)',
+            NEW_PENDING+ID,json.dumps(dict(pncp=ID,error='Esfera não confirmada',retryAt='2020-01-01T00:00:00+00:00')),'2020-01-01')])
+        original=self.fetch
+        def source(path,params=None):
+            data=original(path,params)
+            if '/compras/2026/1/atas/' in path:data['orgaoEntidade']={'esferaId':'N'}
+            return data
+        run_new_atas(self.client,fetch=source,compras=self.compras,max_steps=1)
+        after=load(self.client,NEW_STATE)
+        for field in ('phase','day','page','index','queue','completedDays'):
+            self.assertEqual(after[field],before[field])
+        self.assertIsNone(load(self.client,NEW_PENDING+ID))
+        self.assertEqual(after['pending'],0)
+
+    def test_failed_repair_reschedules_itself_without_skipping_next_discovery(self):
+        self.collect(max_steps=1)
+        before=load(self.client,NEW_STATE)
+        self.client.batch([query('INSERT INTO snapshots(id,payload,checked_at) VALUES(?,?,?)',
+            NEW_PENDING+ID,json.dumps(dict(pncp=ID,error='Metadados incompletos',retryAt='2020-01-01T00:00:00+00:00')),'2020-01-01')])
+        def unavailable(*_):raise SourceError('Ata não encontrada',code='compras_ata_not_found',stage='compras_ata')
+        run_new_atas(self.client,fetch=self.fetch,compras=unavailable,max_steps=1)
+        after=load(self.client,NEW_STATE)
+        self.assertEqual(after['index'],before['index'])
+        entry=load(self.client,NEW_PENDING+ID)
+        self.assertEqual(entry['errorCode'],'compras_ata_not_found')
+        self.assertGreater(entry['retryAt'],'2020-01-01')
+        self.collect(max_steps=1)
+        self.assertEqual(load(self.client,NEW_STATE)['includedAtas'],1)
+
+
 if __name__=='__main__':unittest.main()

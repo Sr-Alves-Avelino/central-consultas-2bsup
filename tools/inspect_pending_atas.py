@@ -81,6 +81,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--limit',type=int,default=6)
     parser.add_argument('--output',default='pending-atas-diagnosis.json')
+    parser.add_argument('--queue',choices=('new_atas','all'),default='new_atas')
     args=parser.parse_args()
     if not 1<=args.limit<=1000:raise ValueError('Invalid case limit')
     config=json.loads((ROOT/'wrangler.json').read_text())
@@ -90,6 +91,7 @@ def main():
       WHERE (id>='new-ata-retry:' AND id<'new-ata-retry;')
       OR (id>='federal-retry:' AND id<'federal-retry;')
       OR (id>='federal-recent-retry:' AND id<'federal-recent-retry;') ORDER BY id""")
+    if args.queue=='new_atas':rows=[r for r in rows if r['id'].startswith('new-ata-retry:')]
     groups={}
     for row in rows:
         e=json.loads(row['payload']);e['queue']='new_atas' if row['id'].startswith('new-ata-retry:') else 'federal'

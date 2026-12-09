@@ -401,9 +401,16 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                 if delay>300 or time.monotonic()+delay+150>=deadline:return dict(status='paused',reason='source_retry',retryAt=s['retryAt'])
                 time.sleep(min(delay,30));continue
         next_s=copy.deepcopy(s)
-        writes=[];ident=None;pending_id=None
+        writes=[];ident=None;pending_id=None;repairing=False
+        # Revisit due inclusion failures before more discovery, preserving the scan
+        # cursor. This lets corrected classifications leave the queue immediately.
+        due=(client.rows("SELECT id,payload FROM snapshots WHERE id>=? AND id<? AND json_extract(payload,'$.retryAt')<=? ORDER BY json_extract(payload,'$.retryAt'),id LIMIT 1",pending_prefix,pending_prefix+'\uffff',now())
+             if missing_only and s['phase']!='pending' else [])
         try:
-            if s['phase']=='scan':
+            if due:
+                entry=json.loads(due[0]['payload'])
+                ident=entry['pncp'];pending_id=due[0]['id'];repairing=True
+            elif s['phase']=='scan':
                 next_s=scan_page(s,fetch)
                 if missing_only:
                     filter_new_candidates(client,next_s)
@@ -442,7 +449,7 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                 next_s.update(count=s['count']+delta,checked=s['checked']+1,changed=s['changed']+int(changed))
                 if changed:next_s['catalogRevision']=f"federal:{s['cycle']}:{s['step']+1}"
                 writes.append(query('DELETE FROM snapshots WHERE id=?',pending_prefix+ident))
-                if s['phase']=='atas':next_s['index']+=1
+                if s['phase']=='atas' and not repairing:next_s['index']+=1
             next_s.update(retryAt=None,error=None,errorCode=None,errorStage=None,errorDetails={},attempts=0)
         except SourceError as error:
             next_s=copy.deepcopy(s)
@@ -457,8 +464,8 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                     origin=s.get('queueMeta',{}).get(ident) or (load(client,'new-ata-candidate:'+ident) or {})
                     writes.append(snapshot('new-ata-candidate:'+ident,dict(origin,status='pending',checkedAt=now()),now()))
                 writes.append(snapshot(pending_prefix+ident,dict(pncp=ident,error=str(error),**details),now()))
-                if s['phase']=='atas':next_s['index']+=1
-                elif s['phase']=='verify':next_s['verifyCursor']=row[0]['id']
+                if s['phase']=='atas' and not repairing:next_s['index']+=1
+                elif s['phase']=='verify' and not repairing:next_s['verifyCursor']=row[0]['id']
                 next_s.update(retryAt=None,attempts=0)
             elif s['phase']=='scan' and attempts>=2 and 'Totais PNCP mudaram' in str(error):
                 # Re-read this day's pages. Per-ata writes are idempotent.
