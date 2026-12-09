@@ -8,10 +8,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Piloto federal, continuação federal ou rotina dos três módulos'
+        description: 'Teste dos três módulos, piloto federal, continuação ou rotina diária'
         type: choice
         default: pilot
-        options: [pilot, full, daily]
+        options: [test, pilot, full, daily]
       plan:
         description: 'Orçamento operacional (não altera assinatura)'
         type: choice
@@ -38,23 +38,42 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -q
-      - name: Atualizar atas próprias
-        if: env.REFRESH_MODE == 'daily' || github.event_name == 'workflow_run'
+      - name: Conferir medições e pontos de retomada
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: python tools/refresh_own.py --apply --plan "$REFRESH_PLAN" --seconds 1200
+        run: python tools/check_updates.py
+      - name: Atualizar atas próprias
+        if: env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test' || github.event_name == 'workflow_run'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ "$REFRESH_MODE" = test ]; then
+            python tools/refresh_own.py --apply --plan "$REFRESH_PLAN" --seconds 600 --restart-completed
+          else
+            python tools/refresh_own.py --apply --plan "$REFRESH_PLAN" --seconds 1200
+          fi
       - name: Recuperar alterações e reconciliar catálogo federal
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           case "$REFRESH_MODE" in
-            pilot) python tools/refresh_federal.py --apply --plan "$REFRESH_PLAN" --max-steps 5 --seconds 600 ;;
+            test|pilot) python tools/refresh_federal.py --apply --plan "$REFRESH_PLAN" --max-steps 5 --seconds 600 ;;
             full) python tools/refresh_federal.py --apply --plan "$REFRESH_PLAN" --seconds 18000 ;;
             daily) python tools/refresh_federal.py --apply --plan "$REFRESH_PLAN" --seconds 7200 ;;
             *) exit 1 ;;
           esac
       - name: Continuar conferência GCALC
-        if: env.REFRESH_MODE == 'daily'
+        if: env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: python tools/refresh_participants.py --apply --plan "$REFRESH_PLAN" --seconds 7200
+        run: |
+          if [ "$REFRESH_MODE" = test ]; then
+            python tools/refresh_participants.py --apply --plan "$REFRESH_PLAN" --max-steps 5 --seconds 600
+          else
+            python tools/refresh_participants.py --apply --plan "$REFRESH_PLAN" --seconds 7200
+          fi
+      - name: Conferir resultado do teste dos três módulos
+        if: env.REFRESH_MODE == 'test'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python tools/check_updates.py --require-clear

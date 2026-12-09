@@ -116,6 +116,21 @@ class OwnRefreshTests(unittest.TestCase):
             run(self.client, self.source, budget=5000000)
         self.assertEqual(run(self.client, self.source, budget=5000000, plan='paid')['status'], 'complete')
 
+    def test_force_recheck_only_restarts_completed_cycle(self):
+        run(self.client,self.source,max_steps=1)
+        cycle=load(self.client,STATE)['cycle']
+        run(self.client,self.source,max_steps=1,restart_completed=True)
+        self.assertEqual(load(self.client,STATE)['cycle'],cycle)
+        run(self.client,self.source)
+        run(self.client,self.source,max_steps=1,restart_completed=True)
+        self.assertNotEqual(load(self.client,STATE)['cycle'],cycle)
+        self.assertEqual(load(self.client,'own')['count'],1)
+
+    def test_preflight_blocks_unmeasured_batch_from_another_day(self):
+        from check_updates import check
+        self.client.batch([query("INSERT INTO import_batches VALUES('old','records',0,'2000-01-01',NULL)")])
+        with self.assertRaisesRegex(RuntimeError,'Retomada bloqueada'):check(self.client)
+
 
 if __name__ == '__main__':
     unittest.main()

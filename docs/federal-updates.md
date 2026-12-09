@@ -92,6 +92,16 @@ Inspeção sem gravação: `python tools/refresh_federal.py`.
 Execução autenticada: `python tools/refresh_federal.py --apply`.
 Credencial somente no segredo GitHub existente.
 
+## Antecipar um teste dos três módulos
+
+Execução manual, modo `test`: reconfere o ciclo já concluído das atas próprias,
+executa cinco etapas federais e cinco GCALC, preservando os checkpoints ainda
+em andamento. O cron das 3h não é alterado. O teste é curto e não equivale à
+conclusão das cargas. `check_updates.py` verifica medições pendentes antes das
+coletas; a conferência final exige estado dos três módulos sem erro da fonte.
+Se interromper uma carga para testar, aguardar seu encerramento e aprovar essa
+verificação de retomada antes de prosseguir. Nunca repetir um lote não medido.
+
 Referências: [API de consultas PNCP](https://pncp.gov.br/api/consulta/swagger-ui/index.html),
 [manual de integração PNCP](https://pncp.gov.br/manual/pt-br/latest/ata_de_registro_de_preco/consultar_ata_de_registro_de_preco.html)
 e [Swagger Compras.gov.br](https://dadosabertos.compras.gov.br/swagger-ui/index.html).

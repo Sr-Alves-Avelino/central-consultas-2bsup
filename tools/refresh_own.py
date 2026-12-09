@@ -184,13 +184,13 @@ def advance(state, fetch, timestamp):
     return s, statements
 
 
-def run(client, fetch=official, max_steps=500, seconds=7200, budget=20000, plan='free'):
+def run(client, fetch=official, max_steps=500, seconds=7200, budget=20000, plan='free', restart_completed=False):
     if (plan not in ('free', 'paid') or not 1 <= max_steps <= 2000
             or not 1 <= seconds <= 18000 or not 5000 <= budget <= (5000000 if plan == 'paid' else 60000)):
         raise ValueError('Limites inválidos')
     client.batch([query(JOURNAL), query('CREATE INDEX IF NOT EXISTS own_refresh_day ON own_refresh_batches(day)')])
     state = load(client, STATE)
-    if not state or (state['status'] == 'complete' and state['day'] != today()):
+    if not state or (state['status'] == 'complete' and (state['day'] != today() or restart_completed)):
         state = new_state(today())
     deadline = time.monotonic() + seconds
     for _ in range(max_steps):
@@ -251,6 +251,7 @@ def main():
     p.add_argument('--max-steps', type=int, default=500)
     p.add_argument('--seconds', type=int, default=7200)
     p.add_argument('--plan', choices=('free', 'paid'), default='free')
+    p.add_argument('--restart-completed', action='store_true',help='Reconferir ciclo concluído, preservando qualquer ciclo ainda em andamento')
     args = p.parse_args()
     if not args.apply:
         print(canonical(dict(mode='inspection-only', uasg=TARGET, remoteWrites=0)))
@@ -259,7 +260,7 @@ def main():
     binding = next(d for d in config['d1_databases'] if d['binding'] == 'DB')
     client = D1(config['account_id'], binding['database_id'], os.environ.get('CLOUDFLARE_API_TOKEN', ''))
     print(canonical(run(client, max_steps=args.max_steps, seconds=args.seconds, plan=args.plan,
-                        budget=5000000 if args.plan == 'paid' else 20000)))
+                        budget=5000000 if args.plan == 'paid' else 20000,restart_completed=args.restart_completed)))
 
 
 if __name__ == '__main__':
