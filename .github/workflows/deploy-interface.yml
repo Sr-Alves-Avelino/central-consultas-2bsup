@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci --ignore-scripts
+      - run: npm install --ignore-scripts
       - run: npm run check
       - run: npm run build
       # Existing database only; no migration, import or collector restart.
