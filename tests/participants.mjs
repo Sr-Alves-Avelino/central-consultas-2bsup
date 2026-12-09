@@ -1,3 +1,4 @@
+import {itemKind} from '../lib/purchase-display.ts';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
@@ -17,3 +18,7 @@ put('participation-retry:pending',row);
 assert.deepEqual(await participationRows(db,'2026-12-08'),[row]);
 sqlite.close();
 console.log('Participações: vigência, exclusão, UASG, fornecedor e pendências aprovados.');
+
+assert.equal(itemKind({tipoItem:'Serviço'}),'Servico');
+assert.equal(itemKind({tipoItem:'Servico'}),'Servico');
+assert.equal(itemKind({tipoItem:'Material'}),'Material');
