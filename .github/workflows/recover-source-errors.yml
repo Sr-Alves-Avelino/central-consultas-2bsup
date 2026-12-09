@@ -1,3 +1,4 @@
+# Retomada autorizada em 09/12 com a correção do PR #2 e checkpoints preservados.
 name: Consolidar atas novas de outubro a dezembro
 on:
   push:
