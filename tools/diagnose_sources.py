@@ -34,6 +34,8 @@ def diagnose(client):
        OR (id>='participation-retry:' AND id<'participation-retry;')
       GROUP BY module,category ORDER BY module,category''')
     print(json.dumps(dict(failureCounts=rows)),flush=True)
+    counts=client.rows("SELECT count(*) confirmedRecords,sum(CASE WHEN json_extract(payload,'$.identityRecovery.source')='Compras.gov/1_consultarARP' THEN 1 ELSE 0 END) recoveredIdentities,sum(CASE WHEN json_extract(payload,'$.supplierRecovery.source')='Compras.gov/3_consultarUnidadesItem' THEN 1 ELSE 0 END) recoveredSuppliers FROM snapshots WHERE id>='participation:' AND id<'participation;'")[0]
+    print(json.dumps(dict(gcalcCounts=counts)),flush=True)
 
 
 if __name__=='__main__':

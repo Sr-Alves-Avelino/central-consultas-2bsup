@@ -1,0 +1,42 @@
+name: Recuperar pendências com cruzamentos oficiais
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/recover-source-errors.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+# Replace the old, pinned initial-load run. All catalogue writers stay serialized.
+# Checkpoints and data are atomic; preflight below blocks uncertain accounting.
+concurrency:
+  group: cloudflare-publication
+  cancel-in-progress: true
+jobs:
+  recover:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 140
+    strategy:
+      fail-fast: true
+      max-parallel: 1
+      matrix:
+        round: [1, 2, 3, 4]
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -q
+      - name: Conferir janela de aceleração já autorizada
+        id: window
+        run: python tools/initial_load.py --github-output
+      - name: Conferir medições e pontos salvos antes de gravar
+        if: steps.window.outputs.active == 'true'
+        run: python tools/check_updates.py
+      - name: Recuperar GCALC, pendências federais e continuar a carga
+        if: steps.window.outputs.active == 'true'
+        run: python -u tools/initial_load.py --apply

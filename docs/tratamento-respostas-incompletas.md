@@ -40,7 +40,7 @@ Essas verificações foram consultas e simulações locais: não devem ser confu
 
 ## Execução automática
 
-Durante a janela paga já autorizada, cada nova rodada da carga inicial começa com até cinco minutos de GCALC e até dez minutos de reparos federais, antes da varredura geral. As rodadas em andamento usam o código que já carregaram; as próximas obtêm a versão nova pelo checkout de `main`.
+Durante a janela paga já autorizada, cada nova rodada da carga inicial começa com até cinco minutos de GCALC e até dez minutos de reparos federais, antes da varredura geral. O fluxo antigo fixa o commit do disparo e não incorpora correções publicadas posteriormente. O novo fluxo `Recuperar pendências com cruzamentos oficiais` o substitui na mesma fila exclusiva de gravação, confere medições antes de retomar e usa checkout explícito de `main` em cada rodada. Se houver medição incerta, ele para antes de novas gravações.
 
 A rotina diária também passa a executar um reparo limitado antes da reconciliação federal. Ela conserva o perfil gratuito como padrão e os orçamentos existentes. Não foram alteradas assinatura, cobrança ou identidade dos itens.
 
