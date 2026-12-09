@@ -58,3 +58,22 @@ atualização automática das fontes.
 
 Referência: [Swagger oficial Compras.gov.br](https://dadosabertos.compras.gov.br/swagger-ui/index.html),
 `2_consultarARPItem` e `3_consultarUnidadesItem`, módulo ARP.
+
+## Validação e primeira execução
+
+Os 53 testes Python, os testes Node de busca/participações, TypeScript e build
+passaram localmente e no GitHub. A revisão do proprietário autorizou explicitamente
+publicar a nova versão do site. A publicação [48210341343](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48210341343)
+concluiu com sucesso.
+
+O piloto [48210060231](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48210060231)
+confirmou 19 registros, sem pendências, e pausou no limite de 20 etapas. O site
+mostrou 19 itens da ata 00058/2025, pregão 90008/2025, UASG 160488, com participação
+da UASG 160494, fornecedor, preço, quantidade e saldo. O item 1 exibiu preço
+R$ 3,47 e quantidade/saldo informado de 500. Isto é uma conferência pontual,
+não conclusão do levantamento das 15 gerenciadoras.
+
+A continuação [48210674776](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48210674776)
+foi iniciada em modo full/paid, retomando o checkpoint do piloto. O estado vigente
+deve ser consultado no site e nos logs; não tratar o início da execução como
+carga concluída. A reconciliação federal continua pendente.
