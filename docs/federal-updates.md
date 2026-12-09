@@ -26,7 +26,7 @@ registra apenas o último dia cujas páginas foram percorridas, e não uma
 garantia de reconferência de todos os itens nessa data.
 
 Para continuar a carga já autorizada, há um encadeamento único: quando a
-execução GCALC **48210674776** terminar com sucesso, o workflow atualiza as
+execução GCALC **48215678043** terminar com sucesso, o workflow atualiza as
 atas próprias e inicia a recuperação federal em modo `full/paid`. Essa condição
 é restrita ao identificador exato da execução atual e não aplica o perfil pago
 a execuções futuras. O cron diário sempre usa `free`. Nenhuma assinatura é
@@ -105,3 +105,19 @@ verificação de retomada antes de prosseguir. Nunca repetir um lote não medido
 Referências: [API de consultas PNCP](https://pncp.gov.br/api/consulta/swagger-ui/index.html),
 [manual de integração PNCP](https://pncp.gov.br/manual/pt-br/latest/ata_de_registro_de_preco/consultar_ata_de_registro_de_preco.html)
 e [Swagger Compras.gov.br](https://dadosabertos.compras.gov.br/swagger-ui/index.html).
+
+## Teste antecipado de 08/12/2026
+
+A execução 48214586891 reconferiu as 50 atas próprias e iniciou a recuperação
+federal, mas reprovou a conferência final por uma linha GCALC sem número de item.
+A correção isolou a linha como pendência, preservando os candidatos válidos.
+
+A execução [48215228095](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48215228095)
+passou em todos os passos, incluindo a conferência final de medições e estados:
+50 atas próprias, 255.870 itens no catálogo federal, 170 itens GCALC conferidos,
+97 confirmações salvas e uma pendência de identificação na fonte. A execução
+foi curta e não comprova conclusão das cargas históricas. Os 69 testes Python
+e a validação de TypeScript/build passaram.
+
+Após o teste, o GCALC foi retomado na execução 48215678043. O encadeamento
+pago único foi atualizado para esse identificador. O cron das 3h permanece.

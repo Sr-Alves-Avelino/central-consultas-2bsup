@@ -26,7 +26,7 @@ jobs:
   refresh:
     # A one-time continuation of the already authorized initial load.
     # Never automatically enable the paid profile for later GCALC runs.
-    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.id == 48210674776 && github.event.workflow_run.conclusion == 'success'))
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.id == 48215678043 && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 330
     env:
