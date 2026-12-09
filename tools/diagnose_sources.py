@@ -58,6 +58,14 @@ def diagnose(client):
     print(json.dumps(dict(ownCoverage=own,gcalcScan=state,federalDates=dates)),flush=True)
 
 
+    newer=client.rows("""SELECT count(DISTINCT a.pncp) currentFederalAtas,
+      count(DISTINCT CASE WHEN a.start>'2026-10-10' THEN a.pncp END) startsAfterOctober10,
+      COALESCE(sum(CASE WHEN a.start>'2026-10-10' THEN 1 ELSE 0 END),0) itemsStartingAfterOctober10,
+      max(a.start) latestStartDate
+      FROM items i JOIN atas a ON a.id=i.ata_id
+      WHERE a.uasg<>'160494' AND a.start<=date('now','-3 hours') AND a.end>=date('now','-3 hours')""")[0]
+    print(json.dumps(dict(federalNewerDates=newer)),flush=True)
+
 
 if __name__=='__main__':
     config=json.loads((ROOT/'wrangler.json').read_text())
