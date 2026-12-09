@@ -1,0 +1,33 @@
+name: Atualizar atas do batalhão
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      plan:
+        description: 'Orçamento operacional (não altera a assinatura Cloudflare)'
+        type: choice
+        default: free
+        options: [free, paid]
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-publication
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar coleta e preservação dos dados
+        run: python -m unittest discover -s tests -q
+      - name: Coletar atas e itens da UASG 160494
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          REFRESH_PLAN: ${{ inputs.plan || 'free' }}
+        run: python tools/refresh_own.py --apply --plan "$REFRESH_PLAN"
