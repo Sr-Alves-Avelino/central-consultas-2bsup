@@ -1,0 +1,307 @@
+{
+  "remoteWrites": 0,
+  "source": "Live PNCP and Compras; candidate sample, not saved production queue",
+  "examined": 4,
+  "cases": [
+    {
+      "pncp": "03277610000125-1-000387/2026-000012",
+      "previousError": null,
+      "attempts": null,
+      "trace": [
+        {
+          "source": "PNCP",
+          "endpoint": "pncp/v1/orgaos/03277610000125/compras/2026/387/atas/12",
+          "response": {
+            "keys": [
+              "anoAta",
+              "cancelado",
+              "dataAssinatura",
+              "dataAtualizacao",
+              "dataAtualizacaoGlobal",
+              "dataCancelamento",
+              "dataInclusao",
+              "dataPublicacaoPncp",
+              "dataVigenciaFim",
+              "dataVigenciaInicio",
+              "informacaoComplementarCompra",
+              "modalidadeNome",
+              "numeroAtaRegistroPreco",
+              "numeroControlePNCP",
+              "numeroControlePncpCompra",
+              "objetoCompra",
+              "orgaoEntidade",
+              "orgaoSubRogado",
+              "possibilidadeAdesao",
+              "sequencialAta",
+              "unidadeOrgao",
+              "unidadeSubRogada",
+              "usuarioNome"
+            ],
+            "orgaoEntidadeKeys": [
+              "cnpj",
+              "esferaId",
+              "poderId",
+              "razaoSocial"
+            ],
+            "orgaoEntidadeSphere": "F",
+            "unidadeOrgaoKeys": [
+              "codigoIbge",
+              "codigoUnidade",
+              "municipioNome",
+              "nomeUnidade",
+              "ufNome",
+              "ufSigla"
+            ],
+            "possibilidadeAdesao": true,
+            "cancelado": false,
+            "dataVigenciaInicio": "2026-10-10",
+            "dataVigenciaFim": "2027-10-10"
+          },
+          "seconds": 6.0
+        },
+        {
+          "source": "Compras",
+          "endpoint": "1.1_consultarARP_Id",
+          "errorCode": "source_request_failed",
+          "message": "Compras.gov.br respondeu HTTP 503."
+        }
+      ],
+      "status": "pending",
+      "errorCode": "source_request_failed",
+      "stage": "compras_request",
+      "message": "Compras.gov.br respondeu HTTP 503.",
+      "details": {
+        "endpoint": "1.1_consultarARP_Id"
+      }
+    },
+    {
+      "pncp": "10764307000112-1-000361/2025-000004",
+      "previousError": null,
+      "attempts": null,
+      "trace": [
+        {
+          "source": "PNCP",
+          "endpoint": "pncp/v1/orgaos/10764307000112/compras/2025/361/atas/4",
+          "response": {
+            "keys": [
+              "anoAta",
+              "cancelado",
+              "dataAssinatura",
+              "dataAtualizacao",
+              "dataAtualizacaoGlobal",
+              "dataCancelamento",
+              "dataInclusao",
+              "dataPublicacaoPncp",
+              "dataVigenciaFim",
+              "dataVigenciaInicio",
+              "informacaoComplementarCompra",
+              "modalidadeNome",
+              "numeroAtaRegistroPreco",
+              "numeroControlePNCP",
+              "numeroControlePncpCompra",
+              "objetoCompra",
+              "orgaoEntidade",
+              "orgaoSubRogado",
+              "possibilidadeAdesao",
+              "sequencialAta",
+              "unidadeOrgao",
+              "unidadeSubRogada",
+              "usuarioNome"
+            ],
+            "orgaoEntidadeKeys": [
+              "cnpj",
+              "esferaId",
+              "poderId",
+              "razaoSocial"
+            ],
+            "orgaoEntidadeSphere": "F",
+            "unidadeOrgaoKeys": [
+              "codigoIbge",
+              "codigoUnidade",
+              "municipioNome",
+              "nomeUnidade",
+              "ufNome",
+              "ufSigla"
+            ],
+            "possibilidadeAdesao": true,
+            "cancelado": false,
+            "dataVigenciaInicio": "2026-10-30",
+            "dataVigenciaFim": "2027-10-30"
+          },
+          "seconds": 5.99
+        },
+        {
+          "source": "Compras",
+          "endpoint": "1.1_consultarARP_Id",
+          "response": {
+            "keys": [
+              "paginasRestantes",
+              "resultado",
+              "totalPaginas",
+              "totalRegistros"
+            ],
+            "totalRegistros": 0,
+            "totalPaginas": 0,
+            "returnedRows": 0,
+            "firstRowKeys": [],
+            "matchingIdentity": 0
+          },
+          "seconds": 4.94
+        },
+        {
+          "source": "Compras",
+          "endpoint": "1_consultarARP",
+          "response": {
+            "keys": [
+              "paginasRestantes",
+              "resultado",
+              "totalPaginas",
+              "totalRegistros"
+            ],
+            "totalRegistros": 0,
+            "totalPaginas": 0,
+            "returnedRows": 0,
+            "firstRowKeys": [],
+            "matchingIdentity": 0
+          },
+          "seconds": 3.05
+        }
+      ],
+      "status": "pending",
+      "errorCode": "compras_ata_not_found",
+      "stage": "compras_ata",
+      "message": "Nenhuma ata correspondente encontrada no Compras após consulta por identificador e busca alternativa.",
+      "details": {
+        "endpoint": "1.1_consultarARP_Id + 1_consultarARP",
+        "matchingAtas": 0,
+        "directReturned": 0,
+        "directTotal": 0
+      }
+    },
+    {
+      "pncp": "02715882000105-1-000057/2026-000006",
+      "previousError": null,
+      "attempts": null,
+      "trace": [
+        {
+          "source": "PNCP",
+          "endpoint": "pncp/v1/orgaos/02715882000105/compras/2026/57/atas/6",
+          "response": {
+            "keys": [
+              "anoAta",
+              "cancelado",
+              "dataAssinatura",
+              "dataAtualizacao",
+              "dataAtualizacaoGlobal",
+              "dataCancelamento",
+              "dataInclusao",
+              "dataPublicacaoPncp",
+              "dataVigenciaFim",
+              "dataVigenciaInicio",
+              "informacaoComplementarCompra",
+              "modalidadeNome",
+              "numeroAtaRegistroPreco",
+              "numeroControlePNCP",
+              "numeroControlePncpCompra",
+              "objetoCompra",
+              "orgaoEntidade",
+              "orgaoSubRogado",
+              "possibilidadeAdesao",
+              "sequencialAta",
+              "unidadeOrgao",
+              "unidadeSubRogada",
+              "usuarioNome"
+            ],
+            "orgaoEntidadeKeys": [
+              "cnpj",
+              "esferaId",
+              "poderId",
+              "razaoSocial"
+            ],
+            "orgaoEntidadeSphere": "N",
+            "unidadeOrgaoKeys": [
+              "codigoIbge",
+              "codigoUnidade",
+              "municipioNome",
+              "nomeUnidade",
+              "ufNome",
+              "ufSigla"
+            ],
+            "possibilidadeAdesao": false,
+            "cancelado": false,
+            "dataVigenciaInicio": "2026-10-20",
+            "dataVigenciaFim": "2027-10-19"
+          },
+          "seconds": 5.52
+        }
+      ],
+      "status": "excluded_from_federal_scope",
+      "itemDelta": 0,
+      "plannedStatements": 2,
+      "reasonCode": "sphere_N"
+    },
+    {
+      "pncp": "12075748000132-1-000076/2026-000022",
+      "previousError": null,
+      "attempts": null,
+      "trace": [
+        {
+          "source": "PNCP",
+          "endpoint": "pncp/v1/orgaos/12075748000132/compras/2026/76/atas/22",
+          "response": {
+            "keys": [
+              "anoAta",
+              "cancelado",
+              "dataAssinatura",
+              "dataAtualizacao",
+              "dataAtualizacaoGlobal",
+              "dataCancelamento",
+              "dataInclusao",
+              "dataPublicacaoPncp",
+              "dataVigenciaFim",
+              "dataVigenciaInicio",
+              "informacaoComplementarCompra",
+              "modalidadeNome",
+              "numeroAtaRegistroPreco",
+              "numeroControlePNCP",
+              "numeroControlePncpCompra",
+              "objetoCompra",
+              "orgaoEntidade",
+              "orgaoSubRogado",
+              "possibilidadeAdesao",
+              "sequencialAta",
+              "unidadeOrgao",
+              "unidadeSubRogada",
+              "usuarioNome"
+            ],
+            "orgaoEntidadeKeys": [
+              "cnpj",
+              "esferaId",
+              "poderId",
+              "razaoSocial"
+            ],
+            "orgaoEntidadeSphere": "N",
+            "unidadeOrgaoKeys": [
+              "codigoIbge",
+              "codigoUnidade",
+              "municipioNome",
+              "nomeUnidade",
+              "ufNome",
+              "ufSigla"
+            ],
+            "possibilidadeAdesao": true,
+            "cancelado": false,
+            "dataVigenciaInicio": "2026-10-19",
+            "dataVigenciaFim": "2027-08-19"
+          },
+          "seconds": 1.88
+        }
+      ],
+      "status": "excluded_from_federal_scope",
+      "itemDelta": 0,
+      "plannedStatements": 2,
+      "reasonCode": "sphere_N"
+    }
+  ],
+  "recordedAt": "2026-12-09T22:21:37.235781+00:00"
+}

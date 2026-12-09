@@ -59,9 +59,11 @@ def pncp(path, params=None):
                 from email.utils import parsedate_to_datetime
                 try:retry_at=parsedate_to_datetime(retry).isoformat()
                 except (TypeError,ValueError):pass
-            raise SourceError(f'PNCP respondeu HTTP {error.code}.',retry_at) from None
-        except (OSError,ValueError):
-            raise SourceError('PNCP indisponível ou resposta inválida; dados preservados.') from None
+            raise SourceError(f'PNCP respondeu HTTP {error.code}.',retry_at,code=f'http_{error.code}',stage='pncp_request',details={'httpStatus':error.code}) from None
+        except ValueError:
+            raise SourceError('PNCP retornou conteúdo que não é JSON válido; dados preservados.',code='invalid_json',stage='pncp_request') from None
+        except OSError:
+            raise SourceError('PNCP indisponível por falha de transporte; dados preservados.',code='transport_unavailable',stage='pncp_request') from None
     raise SourceError('Limite de redirecionamentos do PNCP; dados preservados.')
 
 
@@ -135,15 +137,15 @@ def next_page(s):
 def normalized_ata(ident, raw, items, permission, day):
     """The whole response is validated before generating any catalogue mutations."""
     if raw.get('numeroControlePncpAta')!=ident or not re.fullmatch(r'\d{6}',str(raw.get('codigoUnidadeGerenciadora',''))):
-        raise SourceError('Metadados Compras.gov.br não correspondem à ata.')
+        raise SourceError('Metadados Compras.gov.br não correspondem à ata ou UASG inválida.',code='compras_identity_or_uasg_invalid',stage='normalize_ata',details={'fields':['numeroControlePncpAta','codigoUnidadeGerenciadora']})
     result={}
     for item in items:
         if item.get('numeroControlePncpAta')!=ident:
-            raise SourceError('Compras.gov.br retornou item de outra ata.')
+            raise SourceError('Compras.gov.br retornou item de outra ata.',code='item_ata_mismatch',stage='normalize_item',details={'field':'numeroControlePncpAta'})
         if str(item.get('codigoUnidadeGerenciadora'))!=str(raw['codigoUnidadeGerenciadora']):
-            raise SourceError('UASG do item divergente da ata.')
+            raise SourceError('UASG do item divergente da ata.',code='item_uasg_mismatch',stage='normalize_item',details={'field':'codigoUnidadeGerenciadora'})
         if item.get('aceitaAdesao') is not None and type(item['aceitaAdesao']) is not bool:
-            raise SourceError('Permissão do item em formato inválido; ata preservada.')
+            raise SourceError('Permissão do item em formato inválido; ata preservada.',code='item_adhesion_invalid_type',stage='normalize_item',details={'field':'aceitaAdesao','responseType':type(item.get('aceitaAdesao')).__name__})
         if flag(item.get('itemExcluido')) or item.get('dataHoraExclusao') or item.get('aceitaAdesao') is False:
             continue
         merged=dict(raw,**item)
@@ -152,11 +154,11 @@ def normalized_ata(ident, raw, items, permission, day):
             esferaId='F',aceitaAdesao=True)
         try:row=normalize(merged,day)
         except (ValueError,KeyError,TypeError) as error:
-            raise SourceError('Item incompleto ou inválido; ata anterior preservada.') from error
+            raise SourceError('Item incompleto ou inválido; ata anterior preservada.',code='item_field_invalid',stage='normalize_item',details={'missingFields':[f for f in ('numeroItem','niFornecedor','descricaoItem','valorUnitario') if item.get(f) is None or item.get(f)==''],'validation':str(error) if str(error) in ('Preço inválido','Fornecedor ou descrição ausente','Número de item ou código inválido','UASG inválida','Identificador PNCP inválido','Registro fora da vigência na data da extração') else type(error).__name__}) from error
         row['document']=row.pop('supplier')
         key=(row['item'],row['document'])
         if key in result and result[key]!=row:
-            raise SourceError('Item/fornecedor duplicado com dados conflitantes.')
+            raise SourceError('Item/fornecedor duplicado com dados conflitantes.',code='item_supplier_conflict',stage='normalize_item')
         result[key]=row
     return [result[k] for k in sorted(result)]
 
@@ -179,45 +181,68 @@ def bulk_item_writes(ident, rows):
 
 
 def prepare_ata(client, ident, fetch=pncp, compras=official, publication_window=None):
+    def fail(code, stage, message, **details):
+        raise SourceError(message, code=code, stage=stage, details=details)
+    def traced(source, label):
+        def request(path, params=None):
+            try:
+                return source(path, params)
+            except SourceError as error:
+                if not error.code:error.code='source_request_failed'
+                if not error.stage:error.stage=label
+                error.details={'endpoint':path,**error.details}
+                raise
+        return request
+    fetch=traced(fetch,'pncp_request')
+    compras=traced(compras,'compras_request')
     match=ID.fullmatch(ident)
-    if not match:raise SourceError('Identificador de ata inválido.')
+    if not match:fail('invalid_ata_identifier','identity','Identificador de ata inválido.',field='numeroControlePNCP')
     cnpj,seq,year,ata_seq=re.fullmatch(r'(\d{14})-1-(\d+)/(\d{4})-(\d+)',ident).groups()
     org=load(client,'federal-org:'+cnpj)
-    nonfederal_cache=(org and org.get('sphere') in ('E','M','D')
+    nonfederal_cache=(org and org.get('sphere') in ('E','M','D','N')
         and (dt.datetime.now(dt.timezone.utc)-dt.datetime.fromisoformat(org['checkedAt'])).total_seconds()<7*86400)
     # Only a recent official non-federal classification can skip detail calls.
     # Federal permission and vigência are always read afresh for each ata.
     permission=(dict(numeroControlePNCP=ident,orgaoEntidade={'esferaId':org['sphere']})
         if nonfederal_cache else fetch(f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}/atas/{int(ata_seq)}'))
-    if not isinstance(permission,dict):raise SourceError('Ata sem resposta PNCP completa.')
+    if not isinstance(permission,dict):fail('pncp_ata_empty','pncp_ata','PNCP não retornou objeto de detalhe da ata.',responseType=type(permission).__name__)
     if permission.get('numeroControlePNCP')!=ident:
-        raise SourceError('Identificador PNCP divergente; ata preservada.')
+        fail('pncp_ata_identity_mismatch','pncp_ata','Identificador do detalhe PNCP não corresponde à ata consultada.',field='numeroControlePNCP',present=permission.get('numeroControlePNCP') is not None)
+    explicitly_ineligible=(flag(permission.get('cancelado')) or bool(permission.get('dataCancelamento')) or permission.get('possibilidadeAdesao') is False)
+    try:
+        early_start=dt.date.fromisoformat(str(permission['dataVigenciaInicio'])[:10]).isoformat()
+        early_end=dt.date.fromisoformat(str(permission['dataVigenciaFim'])[:10]).isoformat()
+        explicitly_ineligible=explicitly_ineligible or (early_start<=early_end and not early_start<=today()<=early_end)
+    except (KeyError,ValueError):
+        pass  # Malformed dates must still fail explicitly for otherwise eligible atas.
     org_data=permission.get('orgaoEntidade')
     sphere=org_data.get('esferaId') if isinstance(org_data,dict) else None
-    if sphere not in ('F','E','M','D'):
+    sphere_details=dict(ataHasOrg=isinstance(org_data,dict),ataHasSphere=isinstance(org_data,dict) and 'esferaId' in org_data)
+    if not explicitly_ineligible and sphere not in ('F','E','M','D','N'):
         purchase=fetch(f'consulta/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}')
         org_data=purchase.get('orgaoEntidade') if isinstance(purchase,dict) else None
         sphere=org_data.get('esferaId') if isinstance(org_data,dict) else None
+        sphere_details.update(purchaseHasOrg=isinstance(org_data,dict),purchaseHasSphere=isinstance(org_data,dict) and 'esferaId' in org_data)
     sphere_source='PNCP/orgaoEntidade.esferaId'
-    if sphere not in ('F','E','M','D'):
+    if not explicitly_ineligible and sphere not in ('F','E','M','D','N'):
         sphere=registry_sphere(cnpj)
         sphere_source='Compras.gov/2_consultarOrgao.esfera'
-    if sphere not in ('F','E','M','D'):raise SourceError('Esfera do órgão não confirmada; ata preservada.')
+    if not explicitly_ineligible and sphere not in ('F','E','M','D','N'):fail('sphere_unresolved','organization','Esfera não confirmada no detalhe da ata, na compra PNCP nem no cadastro Compras.',field='orgaoEntidade.esferaId',registryResult='no_recognized_sphere',**sphere_details)
     day=today()
     cancelled=flag(permission.get('cancelado')) or bool(permission.get('dataCancelamento'))
-    eligible=sphere=='F' and not cancelled
+    eligible=sphere=='F' and not cancelled and not explicitly_ineligible
     if eligible:
         if type(permission.get('possibilidadeAdesao')) is not bool:
-            raise SourceError('Permissão de adesão ausente; ata preservada.')
+            fail('adhesion_permission_missing','eligibility','Permissão de adesão ausente ou não booleana no detalhe PNCP.',field='possibilidadeAdesao',responseType=type(permission.get('possibilidadeAdesao')).__name__)
         try:
             start=dt.date.fromisoformat(str(permission['dataVigenciaInicio'])[:10]).isoformat()
             end=dt.date.fromisoformat(str(permission['dataVigenciaFim'])[:10]).isoformat()
-        except (KeyError,ValueError):raise SourceError('Vigência PNCP incompleta; ata preservada.') from None
-        if start>end:raise SourceError('Vigência PNCP contraditória; ata preservada.')
+        except (KeyError,ValueError):fail('validity_missing_or_invalid','eligibility','Datas de vigência ausentes ou inválidas no detalhe PNCP.',fields=['dataVigenciaInicio','dataVigenciaFim'])
+        if start>end:fail('validity_inverted','eligibility','Vigência contraditória: início posterior ao fim no detalhe PNCP.')
         eligible=permission['possibilidadeAdesao'] and start<=day<=end
     if eligible and publication_window:
         try:published=dt.date.fromisoformat(str(permission['dataPublicacaoPncp'])[:10]).isoformat()
-        except (KeyError,ValueError):raise SourceError('Publicação PNCP ausente; inclusão no bloco não comprovada.') from None
+        except (KeyError,ValueError):fail('publication_missing_or_invalid','publication','Data de publicação ausente ou inválida no detalhe PNCP; inclusão no bloco não comprovada.',field='dataPublicacaoPncp')
         eligible=publication_window[0]<=published<=publication_window[1]
     rows=[]
     if eligible:
@@ -227,21 +252,25 @@ def prepare_ata(client, ident, fetch=pncp, compras=official, publication_window=
             unit=permission.get('unidadeOrgao')
             manager=str(unit.get('codigoUnidade','')) if isinstance(unit,dict) else ''
             if not re.fullmatch(r'\d{6}',manager):
-                raise SourceError('Metadados de ata incompletos no Compras.gov.br.')
+                fail('compras_ata_empty_invalid_uasg','compras_ata','Consulta por identificador retornou zero atas; busca alternativa bloqueada por UASG ausente ou fora do formato de seis dígitos.',endpoint='1.1_consultarARP_Id',field='unidadeOrgao.codigoUnidade',fieldPresent=bool(manager),fieldLength=len(manager))
             listing=complete_rows(compras,'1_consultarARP',dict(codigoUnidadeGerenciadora=manager,
                 dataVigenciaInicialMin=start,dataVigenciaInicialMax=start))
             atas=[a for a in listing if a.get('numeroControlePncpAta')==ident]
-        if len(atas)!=1 or (data['resultado'] and (data['totalPaginas']>1 or len(data['resultado'])!=data['totalRegistros'])):
-            raise SourceError('Metadados de ata incompletos no Compras.gov.br.')
+        if len(atas)!=1:
+            fail('compras_ata_not_found' if not atas else 'compras_ata_ambiguous','compras_ata',
+                'Nenhuma ata correspondente encontrada no Compras após consulta por identificador e busca alternativa.' if not atas else 'Compras retornou múltiplas atas para o mesmo identificador; associação bloqueada.',
+                endpoint='1.1_consultarARP_Id + 1_consultarARP',matchingAtas=len(atas),directReturned=len(data['resultado']),directTotal=data['totalRegistros'])
+        if data['resultado'] and (data['totalPaginas']>1 or len(data['resultado'])!=data['totalRegistros']):
+            fail('compras_ata_partial_page','compras_ata','Consulta por identificador retornou página parcial de metadados.',endpoint='1.1_consultarARP_Id',returned=len(data['resultado']),total=data['totalRegistros'],pages=data['totalPaginas'])
         raw=atas[0]
         if flag(raw.get('ataExcluido')) or raw.get('dataHoraExclusao'):
-            raise SourceError('Fontes divergem sobre exclusão da ata; dados preservados.')
+            fail('ata_exclusion_conflict','compras_ata','PNCP indica ata elegível, mas Compras indica exclusão da ata.',fields=['ataExcluido','dataHoraExclusao'])
         data=compras('2.1_consultarARPItem_Id',dict(numeroControlePncpAta=ident))
         items=validate_page(data)
         if data['totalPaginas']>1 or len(items)!=data['totalRegistros'] or (not items and raw.get('quantidadeItens')!=0):
             items=recover_items(raw,compras)
         if not items and raw.get('quantidadeItens')!=0:
-            raise SourceError('Lista vazia sem comprovação de ata sem itens; dados preservados.')
+            fail('items_empty_without_zero_confirmation','compras_items','Consulta de itens vazia sem quantidade de itens igual a zero nos metadados.',field='quantidadeItens',endpoint='2.1_consultarARPItem_Id')
         rows=normalized_ata(ident,raw,items,permission,day)
     digest=hashlib.sha256(canonical([sphere,eligible,rows]).encode()).hexdigest()
     previous=client.rows('SELECT fingerprint FROM federal_ata_checks WHERE pncp=?',ident)
@@ -265,7 +294,7 @@ def prepare_ata(client, ident, fetch=pncp, compras=official, publication_window=
     writes.append(query('''INSERT INTO federal_ata_checks(pncp,fingerprint,checked_at,eligible)
       VALUES(?,?,?,?) ON CONFLICT(pncp) DO UPDATE SET fingerprint=excluded.fingerprint,
       checked_at=excluded.checked_at,eligible=excluded.eligible''',ident,digest,now(),int(eligible)))
-    if sphere!='F' and not nonfederal_cache:
+    if sphere in ('E','M','D','N') and not nonfederal_cache:
         writes.append(snapshot('federal-org:'+cnpj,dict(sphere=sphere,checkedAt=now(),source=sphere_source),now()))
     if len(writes)>850 or len(canonical(writes).encode())>480000:
         raise SourceError('Ata excede o lote atômico; fracionamento exige conferência. Dados preservados.')
@@ -414,12 +443,12 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                 if changed:next_s['catalogRevision']=f"federal:{s['cycle']}:{s['step']+1}"
                 writes.append(query('DELETE FROM snapshots WHERE id=?',pending_prefix+ident))
                 if s['phase']=='atas':next_s['index']+=1
-            next_s.update(retryAt=None,error=None,attempts=0)
+            next_s.update(retryAt=None,error=None,errorCode=None,errorStage=None,errorDetails={},attempts=0)
         except SourceError as error:
             next_s=copy.deepcopy(s)
             attempts=s.get('attempts',0)+1
             retry=error.retry_at or (dt.datetime.now(dt.timezone.utc)+dt.timedelta(seconds=60)).isoformat()
-            next_s.update(attempts=attempts,retryAt=retry,error=str(error))
+            next_s.update(attempts=attempts,retryAt=retry,error=str(error),errorCode=error.code or 'legacy_source_error',errorStage=error.stage,errorDetails=error.details)
             writes=[]
             if ident and (attempts>=2 or retry_details(error)['category']=='incomplete_source') and 'HTTP 429' not in str(error) and not error.retry_at:
                 previous_pending=load(client,pending_prefix+ident) or {}
@@ -455,7 +484,7 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
         client.reads=0;s=next_s
         completed_steps+=1
         print(canonical(dict(status=s['status'],phase=s['phase'],day=s['day'],page=s['page'],
-            checked=s['checked'],changed=s['changed'],items=s['count'],pending=pending,error=s.get('error'))),flush=True)
+            checked=s['checked'],changed=s['changed'],items=s['count'],pending=pending,error=s.get('error'),errorCode=s.get('errorCode'),stage=s.get('errorStage'))),flush=True)
     return dict(status=s['status'],reason='max_steps',checked=s['checked'],coverageCurrent=False)
 
 

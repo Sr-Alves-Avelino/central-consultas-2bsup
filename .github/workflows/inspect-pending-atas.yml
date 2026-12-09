@@ -1,0 +1,29 @@
+name: Analisar erros individuais de atas
+on:
+  push:
+    branches: [main]
+    paths: ['tools/inspect_pending_atas.py', '.github/workflows/inspect-pending-atas.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: individual-source-diagnostics
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reconsultar casos sem gravar no catálogo
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python -u tools/inspect_pending_atas.py --limit 12
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pending-atas-diagnosis
+          path: pending-atas-diagnosis.json

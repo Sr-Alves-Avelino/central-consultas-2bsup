@@ -233,7 +233,7 @@ class FederalRefreshTests(unittest.TestCase):
         self.assertIsNone(load(self.client,'federal-retry:'+ID))
 
     def test_unknown_sphere_can_be_confirmed_by_exact_official_registry(self):
-        self.initialize();self.permission['orgaoEntidade']={'esferaId':'N'}
+        self.initialize();self.permission['orgaoEntidade']={}
         with patch('refresh_federal.registry_sphere',return_value='F') as registry:
             writes,delta,_=prepare_ata(self.client,ID,self.fetch,self.compras)
             self.assertEqual(delta,2)
