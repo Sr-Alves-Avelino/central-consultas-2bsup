@@ -2,7 +2,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {Search,ExternalLink} from 'lucide-react';
 import VerifyAta from './verify-ata';
-import UpdateStatusPanel from './update-status-panel';
 const date=(v:string)=>v?new Date(v.length===10?v+'T12:00:00':v).toLocaleString('pt-BR',v.length===10?{dateStyle:'short'}:{dateStyle:'short',timeStyle:'short'}):'Não informada';
 const money=(v:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:4}).format(v||0);
 const official=(r:any)=>{const m=String(r.numeroControlePncpAta||'').match(/^(\d{14})-1-(\d+)\/(\d{4})-(\d+)$/);return m?'https://pncp.gov.br/app/atas/'+m[1]+'/'+m[3]+'/'+Number(m[2])+'/'+Number(m[4]):null;};
@@ -31,7 +30,7 @@ export default function AdhesionPanel(){
   finally{busy.current=false;if(current===generation.current)setRunning(false);}
  }
  return <section className="adhesion-panel" aria-label="Buscar itens para adesão">
-  <UpdateStatusPanel/><div className="notice"><Search size={22}/><div><strong>Buscar itens para adesão</strong><p>Itens de órgãos federais em atas vigentes com adesão permitida. Preencha um ou mais filtros.</p></div></div>
+  <div className="notice"><Search size={22}/><div><strong>Buscar itens para adesão</strong><p>Itens de órgãos federais em atas vigentes com adesão permitida. Preencha um ou mais filtros.</p></div></div>
   <form className="adhesion-form" onSubmit={e=>{e.preventDefault();search();}}>
    <label>UASG gerenciadora<input aria-label="UASG gerenciadora" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="Ex.: 160488" value={uasg} onChange={e=>setUasg(e.target.value)} disabled={running}/></label>
    <label>CATMAT / CATSER<input aria-label="CATMAT ou CATSER" inputMode="numeric" pattern="[0-9]{1,10}" maxLength={10} placeholder="Ex.: 463536" value={code} onChange={e=>setCode(e.target.value)} disabled={running}/></label>

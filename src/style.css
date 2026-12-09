@@ -31,3 +31,11 @@
 .scene-portal .ceremony-background{opacity:0;filter:saturate(0);transition:opacity .6s ease-in-out,filter .6s ease-in-out}
 .scene-portal.photo-portal .ceremony-background{opacity:1;filter:saturate(1)}
 @media(prefers-reduced-motion:reduce){.scene-portal .ceremony-background{transition:none}}
+
+/* Esmaecimento por uma camada clara estável, acima da fotografia. */
+.scene-portal .ceremony-background{z-index:0;opacity:1;filter:none;transition:none;pointer-events:none}
+.scene-portal.photo-portal .ceremony-background{opacity:1;filter:none}
+.scene-portal .ceremony-background::after{content:'';position:absolute;inset:0;background:#eeeee7;opacity:1;transition:opacity .6s ease-in-out}
+.scene-portal.photo-portal .ceremony-background::after{opacity:0}
+.scene-portal>.masthead,.scene-portal>.photo-main,.scene-portal>.search-main{position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){.scene-portal .ceremony-background::after{transition:none}}
