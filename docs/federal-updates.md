@@ -27,7 +27,15 @@ garantia de reconferência de todos os itens nessa data.
 
 Para continuar a carga já autorizada, há um encadeamento único: quando a
 execução GCALC **48215678043** terminar com sucesso, o workflow atualiza as
-atas próprias e inicia a recuperação federal em modo `full/paid`. Essa condição
+atas próprias e inicia a recuperação federal em modo `full/paid`. A primeira rodada e até onze continuações sequenciais usam até 90 minutos
+federais e até 15 minutos GCALC por rodada, com reconferência das atas próprias
+entre rodadas. A janela temporária termina até 09/12/2026 às 23h59 de Brasília.
+O recorte federal de ontem/hoje é priorizado em checkpoint separado antes do
+histórico; `recentThrough` não substitui o avanço contínuo `syncThrough`.
+A conclusão do job GCALC pode deixar cursor ou pendências: as rodadas também
+retomam esse trabalho. A fila inicial pode manter o cron regular aguardando.
+Veja [a previsão para 07h30 e os atrasos possíveis](apresentacao-2026-12-09.md).
+Essa condição
 é restrita ao identificador exato da execução atual e não aplica o perfil pago
 a execuções futuras. O cron diário sempre usa `free`. Nenhuma assinatura é
 contratada, renovada ou cancelada pelo código. Não há publicação da interface

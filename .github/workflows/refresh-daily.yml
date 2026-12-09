@@ -42,23 +42,35 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python tools/check_updates.py
+      - name: Conferir janela paga inicial
+        if: github.event_name == 'workflow_run'
+        id: initial_window
+        run: python tools/initial_load.py --github-output
       - name: Atualizar atas próprias
-        if: env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test' || github.event_name == 'workflow_run'
+        if: env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test' || (github.event_name == 'workflow_run' && steps.initial_window.outputs.active == 'true')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ "$REFRESH_MODE" = test ]; then
             python tools/refresh_own.py --apply --plan "$REFRESH_PLAN" --seconds 600 --restart-completed
+          elif [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            python tools/refresh_own.py --apply --plan paid --seconds 240
           else
             python tools/refresh_own.py --apply --plan "$REFRESH_PLAN" --seconds 1200
           fi
       - name: Recuperar alterações e reconciliar catálogo federal
+        if: github.event_name != 'workflow_run' || steps.initial_window.outputs.active == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           case "$REFRESH_MODE" in
             test|pilot) python tools/refresh_federal.py --apply --plan "$REFRESH_PLAN" --max-steps 5 --seconds 600 ;;
-            full) python tools/refresh_federal.py --apply --plan "$REFRESH_PLAN" --seconds 18000 ;;
+            full)
+              if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+                python tools/initial_load.py --apply
+              else
+                python tools/refresh_federal.py --apply --plan "$REFRESH_PLAN" --seconds 18000 --recent-first
+              fi ;;
             daily) python tools/refresh_federal.py --apply --plan "$REFRESH_PLAN" --seconds 7200 ;;
             *) exit 1 ;;
           esac
@@ -77,3 +89,37 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python tools/check_updates.py --require-clear
+  continue_initial:
+    name: Recuperação inicial paga (${{ matrix.round }})
+    needs: refresh
+    if: github.event_name == 'workflow_run' && needs.refresh.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: true
+      max-parallel: 1
+      matrix:
+        round: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Conferir janela temporária de aceleração
+        id: window
+        run: python tools/initial_load.py --github-output
+      - name: Conferir medições e pontos de retomada
+        if: steps.window.outputs.active == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python tools/check_updates.py
+      - name: Atualizar atas próprias durante a carga inicial
+        if: steps.window.outputs.active == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python tools/refresh_own.py --apply --plan paid --seconds 240 --restart-completed
+      - name: Continuar alterações recentes e recuperação histórica
+        if: steps.window.outputs.active == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python tools/initial_load.py --apply

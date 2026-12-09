@@ -16,7 +16,9 @@ A versão que exibe confirmações individualizadas foi publicada com autorizaç
 
 ## Atualização automática unificada
 
-**Atualizar dados diariamente** substitui os agendamentos separados: às 3h de Brasília, processa atas próprias, catálogo federal e GCALC, com progresso salvo e orçamento compartilhado. A primeira recuperação federal está encadeada exclusivamente à conclusão bem-sucedida da execução GCALC 48215678043, usando o perfil pago já autorizado. Esse encadeamento é único; o cron posterior usa o perfil gratuito. O federal recupera alterações PNCP desde a data real da fonte e reconfere as atas salvas. Testes com fontes reais preservaram os 13 itens da ata usada na demonstração em uma base local; 69 testes Python passaram. **Isso não significa que o histórico federal já foi recuperado ou que a cobertura esteja integralmente atualizada.** Veja [escopo, fila e limites](docs/federal-updates.md).
+**Atualizar dados diariamente** substitui os agendamentos separados: às 3h de Brasília, processa atas próprias, catálogo federal e GCALC, com progresso salvo e orçamento compartilhado. A primeira recuperação federal está encadeada exclusivamente à conclusão bem-sucedida da execução GCALC 48215678043, usando o perfil pago já autorizado. Esse encadeamento é único; a aceleração inicial inclui até doze rodadas sequenciais e termina até 09/12 às 23h59 de Brasília. Cada rodada prioriza alterações de ontem/hoje, retoma o histórico e dá até 15 minutos adicionais às pendências GCALC. O cron posterior usa o perfil gratuito. O federal recupera alterações PNCP desde a data real da fonte e reconfere as atas salvas. Testes com fontes reais preservaram os 13 itens da ata usada na demonstração em uma base local; 73 testes Python passaram. **Isso não significa que o histórico federal já foi recuperado ou que a cobertura esteja integralmente atualizada.** Veja [escopo, fila e limites](docs/federal-updates.md).
+
+Veja [a situação, previsão e limites para a apresentação de 09/12 às 07h30](docs/apresentacao-2026-12-09.md).
 
 ## Teste antecipado dos três módulos
 

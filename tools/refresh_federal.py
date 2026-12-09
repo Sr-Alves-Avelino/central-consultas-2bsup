@@ -69,9 +69,9 @@ def meta_writes(payload):
       DO UPDATE SET value=excluded.value WHERE metadata.value IS NOT excluded.value''',k,canonical(v)) for k,v in payload.items()]
 
 
-def new_state(meta, highest):
+def new_state(meta, highest, since=None,verify_saved=True):
     baseline=dt.date.fromisoformat(str(meta.get('sourceAt') or meta['manifest']['sourceAt'])[:10]).isoformat()
-    return dict(version=1,cycle=now(),startedAt=now(),baseline=baseline,day=baseline,until=today(),
+    return dict(version=1,cycle=now(),startedAt=now(),baseline=baseline,day=max(baseline,since or baseline),until=today(),recentOnly=since is not None,verifySaved=verify_saved,
         phase='scan',page=1,pages=None,expected=None,seen=0,pageHashes=[],queue=[],index=0,
         verifyCursor=0,verifyUntil=highest,step=0,checked=0,changed=0,scannedThrough=None,
         retryAt=None,attempts=0,count=int(meta['count']),pending=0,status='running',catalogRevision=meta.get('revision','initial'))
@@ -223,13 +223,20 @@ def prepare_ata(client, ident, fetch=pncp, compras=official):
 def coverage(s, pending):
     # Sources do not promise that item-only changes enter PNCP's ata update feed.
     # Keep global coverage explicitly partial; the rolling verification is separate.
-    return dict(complete=False,initialLoadComplete=True,count=s['count'],pending=pending,
-        checkedAt=now(),lastAttemptAt=now(),syncThrough=s.get('scannedThrough'),
+    result=dict(complete=False,initialLoadComplete=True,count=s['count'],pending=pending,
+        checkedAt=now(),lastAttemptAt=now(),
         revision=s['catalogRevision'],
         message=f"Rotina automática federal {'concluída no recorte' if s['status']=='complete' else 'em andamento'}. Alterações PNCP percorridas até {s.get('scannedThrough') or 'ainda não concluídas'}; cobertura integral das fontes não garantida. {pending} atas pendentes de nova tentativa.")
+    if s.get('recentOnly'):
+        result['recentThrough']=s.get('scannedThrough')
+        result['message']=f"Prioridade às alterações recentes do PNCP: percorridas até {s.get('scannedThrough') or 'ainda não concluídas'}. Histórico anterior ainda em recuperação. {pending} atas pendentes."
+    else:
+        result['syncThrough']=s.get('scannedThrough')
+        if s.get('recentThrough'):result['message']+=f" Alterações recentes priorizadas até {s['recentThrough']}."
+    return result
 
 
-def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan='free'):
+def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan='free',state_key=STATE,since=None,verify_saved=True):
     if plan not in ('free','paid') or not 1<=max_steps<=50000 or not 1<=seconds<=18000:
         raise ValueError('Limites inválidos')
     client=Meter(client)
@@ -238,14 +245,20 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
           fingerprint TEXT NOT NULL,checked_at TEXT NOT NULL,eligible INTEGER NOT NULL CHECK(eligible IN(0,1)))''')])
     meta=metadata(client)
     if meta.get('initialLoadComplete') is not True:raise ValueError('Carga inicial não concluída.')
-    s=load(client,STATE)
-    if not s:s=new_state(meta,client.rows('SELECT COALESCE(MAX(id),0) n FROM atas')[0]['n'])
+    s=load(client,state_key)
+    if not s:s=new_state(meta,client.rows('SELECT COALESCE(MAX(id),0) n FROM atas')[0]['n'],since,verify_saved)
     elif s['status']=='complete':
-        if s['until']==today():return dict(status='complete',checked=s['checked'],coverageCurrent=False)
+        recent_due=(s.get('recentOnly') and s.get('completedAt')
+            and (dt.datetime.now(dt.timezone.utc)-dt.datetime.fromisoformat(s['completedAt'])).total_seconds()>=3600)
+        if s['until']==today() and not recent_due:return dict(status='complete',checked=s['checked'],coverageCurrent=False)
         s=copy.deepcopy(s)
-        s.update(cycle=now(),startedAt=now(),step=0,day=max(s['baseline'],(dt.date.fromisoformat(s['until'])-dt.timedelta(days=2)).isoformat()),
+        s.update(cycle=now(),startedAt=now(),step=0,day=max(s['baseline'],since or (dt.date.fromisoformat(s['until'])-dt.timedelta(days=2)).isoformat()),
             until=today(),phase='scan',page=1,pages=None,expected=None,seen=0,pageHashes=[],queue=[],index=0,
             verifyCursor=0,verifyUntil=client.rows('SELECT COALESCE(MAX(id),0) n FROM atas')[0]['n'],status='running',retryAt=None)
+    # Both lanes share the global catalogue; refresh counters on every resume.
+    s['count']=int(meta['count']);s['catalogRevision']=meta.get('revision',s['catalogRevision'])
+    s['recentThrough']=meta.get('recentThrough')
+    pending_prefix=PENDING if state_key==STATE else 'federal-recent-retry:'
     deadline=time.monotonic()+seconds
     # Reserve daily capacity for own atas and GCALC instead of starving them.
     budget=12000 if plan=='free' else 5000000
@@ -275,11 +288,11 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                 if s['index']<len(s['queue']):ident=s['queue'][s['index']]
                 else:next_page(next_s)
             elif s['phase']=='verify':
-                row=client.rows('SELECT id,pncp FROM atas WHERE id>? AND id<=? AND end>=? ORDER BY id LIMIT 1',s['verifyCursor'],s['verifyUntil'],today())
+                row=(client.rows('SELECT id,pncp FROM atas WHERE id>? AND id<=? AND end>=? ORDER BY id LIMIT 1',s['verifyCursor'],s['verifyUntil'],today()) if s.get('verifySaved',True) else [])
                 if row:ident=row[0]['pncp'];next_s['verifyCursor']=row[0]['id']
                 else:next_s['phase']='pending'
             elif s['phase']=='pending':
-                row=client.rows("SELECT id,payload FROM snapshots WHERE id>=? AND id<? ORDER BY json_extract(payload,'$.retryAt'),id LIMIT 1",PENDING,PENDING+'\uffff')
+                row=client.rows("SELECT id,payload FROM snapshots WHERE id>=? AND id<? ORDER BY json_extract(payload,'$.retryAt'),id LIMIT 1",pending_prefix,pending_prefix+'\uffff')
                 if row:
                     entry=json.loads(row[0]['payload'])
                     if dt.datetime.fromisoformat(entry['retryAt'])>dt.datetime.now(dt.timezone.utc):
@@ -292,7 +305,7 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                 writes+=data
                 next_s.update(count=s['count']+delta,checked=s['checked']+1,changed=s['changed']+int(changed))
                 if changed:next_s['catalogRevision']=f"federal:{s['cycle']}:{s['step']+1}"
-                writes.append(query('DELETE FROM snapshots WHERE id=?',PENDING+ident))
+                writes.append(query('DELETE FROM snapshots WHERE id=?',pending_prefix+ident))
                 if s['phase']=='atas':next_s['index']+=1
             next_s.update(retryAt=None,error=None,attempts=0)
         except SourceError as error:
@@ -302,7 +315,7 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
             next_s.update(attempts=attempts,retryAt=retry,error=str(error))
             writes=[]
             if ident and attempts>=2 and 'HTTP 429' not in str(error) and not error.retry_at:
-                writes.append(snapshot(PENDING+ident,dict(pncp=ident,error=str(error),
+                writes.append(snapshot(pending_prefix+ident,dict(pncp=ident,error=str(error),
                     retryAt=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=5)).isoformat()),now()))
                 if s['phase']=='atas':next_s['index']+=1
                 elif s['phase']=='verify':next_s['verifyCursor']=row[0]['id']
@@ -310,13 +323,13 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
             elif s['phase']=='scan' and attempts>=2 and 'Totais PNCP mudaram' in str(error):
                 # Re-read this day's pages. Per-ata writes are idempotent.
                 next_s.update(page=1,pages=None,expected=None,seen=0,pageHashes=[],queue=[],index=0)
-        pending=client.rows('SELECT count(*) n FROM snapshots WHERE id>=? AND id<?',PENDING,PENDING+'\uffff')[0]['n']
+        pending=client.rows('SELECT count(*) n FROM snapshots WHERE id>=? AND id<?',pending_prefix,pending_prefix+'\uffff')[0]['n']
         for w in writes:
-            if w['params'] and isinstance(w['params'][0],str) and w['params'][0].startswith(PENDING):
+            if w['params'] and isinstance(w['params'][0],str) and w['params'][0].startswith(pending_prefix):
                 exists=bool(client.rows('SELECT id FROM snapshots WHERE id=?',w['params'][0]))
                 pending+=(0 if exists else 1) if w['sql'].startswith('INSERT') else (-1 if exists else 0)
         next_s.update(step=s['step']+1,pending=pending,lastAttemptAt=now())
-        writes+=meta_writes(coverage(next_s,pending))+[snapshot(STATE,next_s,now()),
+        writes+=meta_writes(coverage(next_s,pending))+[snapshot(state_key,next_s,now()),
             query('INSERT INTO federal_refresh_batches(cycle,step,day) VALUES(?,?,?)',s['cycle'],s['step'],day)]
         if len(canonical(writes).encode())>500000:raise ValueError('Ata excede 500 KB; preservada sem truncamento.')
         result=client.batch(writes)
@@ -329,19 +342,37 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
     return dict(status=s['status'],reason='max_steps',checked=s['checked'],coverageCurrent=False)
 
 
+def run_recent_first(client,fetch=pncp,compras=official,**kwargs):
+    started=time.monotonic()
+    # Source backoff applies to both lanes; switching priorities must not bypass it.
+    for key in (STATE,'refresh-federal-recent-v1'):
+        state=load(client,key)
+        if state and state.get('retryAt') and dt.datetime.fromisoformat(state['retryAt'])>dt.datetime.now(dt.timezone.utc):
+            return dict(status='paused',reason='source_retry',retryAt=state['retryAt'],lane='recent')
+    since=(dt.date.fromisoformat(today())-dt.timedelta(days=1)).isoformat()
+    recent=run(client,fetch,compras,state_key='refresh-federal-recent-v1',since=since,verify_saved=False,**kwargs)
+    if recent['status']!='complete' and recent.get('reason')!='pending_atas':
+        return dict(recent,lane='recent')
+    remaining=int(kwargs.get('seconds',18000)-(time.monotonic()-started))
+    if remaining<180:return dict(recent,lane='recent',reason='time')
+    return dict(run(client,fetch,compras,**dict(kwargs,seconds=remaining)),lane='history')
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply',action='store_true')
     parser.add_argument('--plan',choices=('free','paid'),default='free')
     parser.add_argument('--max-steps',type=int,default=30000)
     parser.add_argument('--seconds',type=int,default=18000)
+    parser.add_argument('--recent-first',action='store_true')
     args=parser.parse_args()
     if not args.apply:
         print(canonical(dict(mode='inspection-only',remoteWrites=0)));return
     config=json.loads((ROOT/'wrangler.json').read_text())
     binding=next(d for d in config['d1_databases'] if d['binding']=='DB')
     client=D1(config['account_id'],binding['database_id'],os.environ.get('CLOUDFLARE_API_TOKEN',''))
-    print(canonical(run(client,plan=args.plan,max_steps=args.max_steps,seconds=args.seconds)))
+    runner=run_recent_first if args.recent_first else run
+    print(canonical(runner(client,plan=args.plan,max_steps=args.max_steps,seconds=args.seconds)))
 
 
 if __name__=='__main__':main()

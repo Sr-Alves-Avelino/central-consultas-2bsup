@@ -226,15 +226,14 @@ def summary(s, count, pending, stamp):
 
 
 def usage(client, day):
-    total = 0
-    for table in ('import_batches', 'own_refresh_batches', 'participant_refresh_batches','federal_refresh_batches'):
-        if not client.rows("SELECT name FROM sqlite_master WHERE type='table' AND name=?", table):
-            continue
-        row = client.rows(f'SELECT COALESCE(SUM(rows_written),0) spent,COUNT(*)-COUNT(rows_written) uncertain FROM {table} WHERE day=?', day)[0]
-        if row['uncertain']:
-            raise RuntimeError('Medição pendente de outro escritor; não repetir automaticamente.')
-        total += row['spent']
-    return total
+    allowed=('import_batches','own_refresh_batches','participant_refresh_batches','federal_refresh_batches')
+    found=client.rows("SELECT name FROM sqlite_master WHERE type='table' AND name IN(?,?,?,?)",*allowed)
+    tables=[r['name'] for r in found if r['name'] in allowed]
+    if not tables:return 0
+    sql=' UNION ALL '.join(f'SELECT COALESCE(SUM(rows_written),0) spent,COUNT(*)-COUNT(rows_written) uncertain FROM {t} WHERE day=?' for t in tables)
+    row=client.rows('SELECT SUM(spent) spent,SUM(uncertain) uncertain FROM ('+sql+')',*([day]*len(tables)))[0]
+    if row['uncertain']:raise RuntimeError('Medição pendente de outro escritor; não repetir automaticamente.')
+    return row['spent']
 
 
 def run(client, fetch=official, max_steps=30000, seconds=18000, plan='free'):

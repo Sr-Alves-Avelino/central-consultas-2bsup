@@ -8,7 +8,7 @@ from d1_import import JOURNAL as IMPORT_JOURNAL,query
 from test_d1_progressive import MeteredLocal
 from refresh_own import SourceError,load
 from refresh_federal import (JOURNAL,STATE,coverage,metadata,new_state,next_page,
-                             normalized_ata,prepare_ata,run,scan_page)
+                             normalized_ata,prepare_ata,run,run_recent_first,scan_page)
 
 DAY='2026-12-08'
 ID='12345678000199-1-000001/2026-000001'
@@ -152,6 +152,44 @@ class FederalRefreshTests(unittest.TestCase):
         self.assertEqual(load(self.client,STATE)['phase'],'atas')
         self.client.batch([query("UPDATE federal_refresh_batches SET day='2000-01-01'")])
         with self.assertRaisesRegex(RuntimeError,'Medição'):run(self.client,self.fetch,self.compras)
+
+    def test_recent_lane_keeps_historical_checkpoint_and_global_count_consistent(self):
+        self.initialize()
+        old=load(self.client,STATE)
+        run(self.client,self.fetch,self.compras,state_key='refresh-federal-recent-v1',since=DAY,verify_saved=False)
+        self.assertEqual(load(self.client,STATE),old)
+        meta=metadata(self.client)
+        self.assertEqual(meta['recentThrough'],DAY)
+        self.assertIsNone(meta.get('syncThrough'))
+        result=run(self.client,self.fetch,self.compras)
+        self.assertEqual(result['status'],'complete')
+        self.assertEqual(metadata(self.client)['count'],2)
+
+    def test_recent_first_selects_recent_days_before_existing_history(self):
+        self.client.batch([query("UPDATE metadata SET value=? WHERE key='sourceAt'",json.dumps('2026-10-10'))])
+        self.initialize()
+        days=[]
+        def source(path,params=None):
+            if path.startswith('consulta/'):days.append(params['dataInicial'])
+            return self.fetch(path,params)
+        result=run_recent_first(self.client,source,self.compras,max_steps=1)
+        self.assertEqual(result['lane'],'recent')
+        self.assertEqual(days,['20261207'])
+        self.assertEqual(load(self.client,STATE)['day'],'2026-10-10')
+
+    def test_initial_paid_window_expires_and_bounds_execution(self):
+        from initial_load import window,UNTIL
+        self.assertTrue(window(UNTIL-dt.timedelta(hours=8))['active'])
+        self.assertEqual(window(UNTIL-dt.timedelta(hours=8))['seconds'],5400)
+        self.assertFalse(window(UNTIL)['active'])
+        self.assertFalse(window(UNTIL+dt.timedelta(days=365))['active'])
+
+    def test_recent_priority_does_not_bypass_historical_source_backoff(self):
+        self.initialize();state=load(self.client,STATE)
+        state['retryAt']='2099-01-01T00:00:00+00:00'
+        self.client.batch([query('UPDATE snapshots SET payload=? WHERE id=?',json.dumps(state),STATE)])
+        result=run_recent_first(self.client,lambda *_:self.fail('must respect source backoff'),self.compras)
+        self.assertEqual(result['reason'],'source_retry')
 
 
 if __name__=='__main__':unittest.main()
