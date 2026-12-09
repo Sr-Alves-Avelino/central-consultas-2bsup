@@ -18,7 +18,7 @@ def diagnose(client):
        WHEN json_extract(payload,'$.error') LIKE '%HTTP 5%' THEN 'source_server_error'
        WHEN json_extract(payload,'$.error') LIKE '%HTTP 404%' THEN 'http_not_found'
        WHEN json_extract(payload,'$.error') LIKE '%HTTP 4%' THEN 'http_client_error'
-       WHEN json_extract(payload,'$.error') LIKE '%HTTP 3%' THEN 'http_redirect'
+       WHEN json_extract(payload,'$.error') LIKE '%HTTP 3%' OR json_extract(payload,'$.error') LIKE '%Redirecionamento%' OR json_extract(payload,'$.error') LIKE '%redirecionamentos%' THEN 'http_redirect'
        WHEN json_extract(payload,'$.error') LIKE '%Item incompleto%' THEN 'item_validation'
        WHEN json_extract(payload,'$.error') LIKE '%Permissão%' THEN 'missing_permission'
        WHEN json_extract(payload,'$.error') LIKE '%Vigência%' THEN 'invalid_validity'
