@@ -63,6 +63,9 @@ def inspect_case(client, entry):
         writes,delta,changed=prepare_ata(client,ident,fetch=wrap(pncp,'PNCP'),compras=wrap(official,'Compras'),
             publication_window=(NEW_START,NEW_END) if entry['queue']=='new_atas' else None)
         result.update(status='ready_to_apply' if delta>0 else 'validated_no_new_items',itemDelta=delta,plannedStatements=len(writes))
+        if delta==0 and not trace:
+            result.update(status='excluded_from_federal_scope',reasonCode='cached_official_nonfederal',
+                details={'source':'federal-org cache','classificationCheckedBy':'prepare_ata','cacheMaxAgeDays':7})
         if delta==0 and trace:
             detail=trace[0].get('response',{})
             sphere=detail.get('orgaoEntidadeSphere')
