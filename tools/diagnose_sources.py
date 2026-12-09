@@ -1,6 +1,8 @@
 """Read-only aggregated failure counters. No record payloads or identifiers."""
 import json
 import os
+import datetime as dt
+from zoneinfo import ZoneInfo
 from d1_import import D1, ROOT
 
 
@@ -36,6 +38,25 @@ def diagnose(client):
     print(json.dumps(dict(failureCounts=rows)),flush=True)
     counts=client.rows("SELECT count(*) confirmedRecords,sum(CASE WHEN json_extract(payload,'$.identityRecovery.source')='Compras.gov/1_consultarARP' THEN 1 ELSE 0 END) recoveredIdentities,sum(CASE WHEN json_extract(payload,'$.supplierRecovery.source')='Compras.gov/3_consultarUnidadesItem' THEN 1 ELSE 0 END) recoveredSuppliers FROM snapshots WHERE id>='participation:' AND id<'participation;'")[0]
     print(json.dumps(dict(gcalcCounts=counts)),flush=True)
+    day=dt.datetime.now(ZoneInfo('America/Sao_Paulo')).date()
+    cutoff=dt.datetime.combine(day,dt.time(),ZoneInfo('America/Sao_Paulo')).astimezone(dt.timezone.utc).isoformat()
+    coverage=client.rows("""SELECT count(*) savedCurrentItems,
+      COALESCE(sum(CASE WHEN c.eligible=1 AND c.checked_at>=? THEN 1 ELSE 0 END),0) recheckedTodayItems,
+      count(DISTINCT a.pncp) savedCurrentAtas,
+      count(DISTINCT CASE WHEN c.eligible=1 AND c.checked_at>=? THEN a.pncp END) recheckedTodayAtas
+      FROM items i JOIN atas a ON a.id=i.ata_id LEFT JOIN federal_ata_checks c ON c.pncp=a.pncp
+      WHERE a.start<=? AND a.end>=? AND a.uasg<>'160494'""",cutoff,cutoff,day.isoformat(),day.isoformat())[0]
+    print(json.dumps(dict(savedFederalCoverage=coverage,day=day.isoformat())),flush=True)
+    own=client.rows("""SELECT json_extract(payload,'$.count') count,
+      json_extract(payload,'$.complete') complete,json_extract(payload,'$.lastCompletedAt') lastCompletedAt,
+      json_extract(payload,'$.lastAttemptAt') lastAttemptAt FROM snapshots WHERE id='own'""")
+    state=client.rows("""SELECT json_extract(payload,'$.phase') phase,
+      json_extract(payload,'$.checked') checked,json_extract(payload,'$.found') found,
+      json_extract(payload,'$.pendingItems') pending,json_extract(payload,'$.lastAdvancedAt') lastAdvancedAt
+      FROM snapshots WHERE id='refresh-participants-v1'""")
+    dates=client.rows("SELECT key,value FROM metadata WHERE key IN ('count','sourceAt','syncThrough','recentThrough')")
+    print(json.dumps(dict(ownCoverage=own,gcalcScan=state,federalDates=dates)),flush=True)
+
 
 
 if __name__=='__main__':
