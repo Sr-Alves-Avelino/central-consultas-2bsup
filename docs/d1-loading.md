@@ -2,7 +2,8 @@
 
 A consulta de possíveis adesões já está publicada em
 https://central-consultas-2bsup.consultas-2bsup.workers.dev/.
-Nossas atas e participações continuam dependendo de migração própria.
+As atas próprias e participações já têm coleta no novo ambiente. Este documento
+registra o importador inicial; para a manutenção atual, veja [a rotina diária](federal-updates.md).
 
 ## Demonstração conferida em 08/12/2026
 
@@ -14,8 +15,8 @@ catálogo de origem foram carregados. A fonte é de 10/10/2026, filtrada em
 
 ## Continuação
 
-Workflow `Continuar carga gratuita`, na main, diariamente às 00h20 UTC
-(21h20 de Brasília). O GitHub pode atrasar execuções programadas.
+Workflow `Continuar carga gratuita`, na main, mantido apenas para recuperação
+manual após a conclusão da carga. O antigo agendamento das 21h20 foi retirado.
 Sem intervenção do usuário a cada lote. Usa a release do catálogo, sem depender
 da expiração do artifact, e confere o mesmo SHA-256 usado no piloto.
 

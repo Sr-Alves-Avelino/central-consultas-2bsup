@@ -1,7 +1,6 @@
 name: Atualizar atas do batalhão
 on:
-  schedule:
-    - cron: '0 6 * * *'
+  # Scheduled by refresh-daily.yml to avoid competing pending workflow runs.
   workflow_dispatch:
     inputs:
       plan:

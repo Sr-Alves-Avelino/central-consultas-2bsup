@@ -1,0 +1,157 @@
+import copy
+import datetime as dt
+import json
+import unittest
+from unittest.mock import patch
+
+from d1_import import JOURNAL as IMPORT_JOURNAL,query
+from test_d1_progressive import MeteredLocal
+from refresh_own import SourceError,load
+from refresh_federal import (JOURNAL,STATE,coverage,metadata,new_state,next_page,
+                             normalized_ata,prepare_ata,run,scan_page)
+
+DAY='2026-12-08'
+ID='12345678000199-1-000001/2026-000001'
+PERMISSION=dict(numeroControlePNCP=ID,orgaoEntidade={'esferaId':'F'},possibilidadeAdesao=True,
+    dataVigenciaInicio='2026-01-01',dataVigenciaFim='2027-01-01')
+ATA=dict(numeroControlePncpAta=ID,codigoUnidadeGerenciadora='160488',nomeUnidadeGerenciadora='Teste',
+    numeroAtaRegistroPreco='1/2026',numeroCompra='90001',anoCompra='2026',objeto='Material',quantidadeItens=2)
+ITEM=dict(numeroControlePncpAta=ID,codigoUnidadeGerenciadora='160488',numeroItem='00001',
+    niFornecedor='12345678000199',nomeRazaoSocialFornecedor='Fornecedor',descricaoItem='Descrição integral',
+    codigoItem=123,tipoItem='Material',valorUnitario='1.1234567890123456')
+
+
+def page(rows):return dict(resultado=rows,totalRegistros=len(rows),totalPaginas=1 if rows else 0)
+
+
+class FederalRefreshTests(unittest.TestCase):
+    def setUp(self):
+        self.client=MeteredLocal()
+        self.client.batch([query(IMPORT_JOURNAL)])
+        for k,v in dict(initialLoadComplete=True,count=0,ready=True,sourceAt=DAY).items():
+            self.client.batch([query('INSERT INTO metadata VALUES(?,?)',k,json.dumps(v))])
+        self.clock=patch('refresh_federal.today',return_value=DAY);self.clock.start()
+        self.permission=copy.deepcopy(PERMISSION)
+        self.items=[ITEM,{**ITEM,'numeroItem':'00002'}]
+
+    def tearDown(self):self.clock.stop();self.client.db.close()
+
+    def fetch(self,path,params=None):
+        if path.startswith('consulta/'):
+            return dict(data=[{'numeroControlePNCPAta':ID}],numeroPagina=1,totalRegistros=1,totalPaginas=1)
+        return self.permission
+
+    def compras(self,path,params):return page([ATA] if path.startswith('1.1') else self.items)
+
+    def initialize(self):run(self.client,self.fetch,self.compras,max_steps=1)
+
+    def apply_ata(self):
+        writes,delta,changed=prepare_ata(self.client,ID,self.fetch,self.compras)
+        self.client.batch(writes)
+        return delta,changed
+
+    def test_resume_updates_items_atomically_and_keeps_truthful_coverage(self):
+        self.initialize()
+        self.assertEqual(load(self.client,STATE)['phase'],'atas')
+        result=run(self.client,self.fetch,self.compras)
+        self.assertEqual(result['status'],'complete')
+        self.assertEqual(self.client.rows('SELECT count(*) n FROM items')[0]['n'],2)
+        self.assertEqual(self.client.rows('SELECT price FROM items LIMIT 1')[0]['price'],ITEM['valorUnitario'])
+        meta=metadata(self.client)
+        self.assertEqual(meta['syncThrough'],DAY)
+        self.assertFalse(meta['complete'])
+        self.assertEqual(meta['count'],2)
+
+    def test_unchanged_ata_does_not_rewrite_items_or_fts(self):
+        self.initialize();self.apply_ata()
+        writes,delta,changed=prepare_ata(self.client,ID,self.fetch,self.compras)
+        self.assertFalse(changed);self.assertEqual(delta,0)
+        self.assertEqual(len(writes),1)
+        self.assertIn('federal_ata_checks',writes[0]['sql'])
+
+    def test_removed_item_only_after_complete_source_evidence(self):
+        self.initialize();self.apply_ata();self.items=self.items[:1]
+        delta,_=self.apply_ata()
+        self.assertEqual(delta,-1)
+        self.assertEqual(self.client.rows('SELECT item FROM items'),[{'item':1}])
+        self.assertEqual(self.client.rows("SELECT rowid FROM item_fts WHERE item_fts MATCH 'integral'"),[{'rowid':1}])
+
+    def test_expired_cancelled_nonfederal_and_denied_ata_removed_from_cache(self):
+        self.initialize()
+        for update in ({'possibilidadeAdesao':False},{'cancelado':True},
+                       {'dataVigenciaInicio':'2024-01-01','dataVigenciaFim':'2025-01-01'},
+                       {'orgaoEntidade':{'esferaId':'M'}}):
+            self.permission=copy.deepcopy(PERMISSION);self.apply_ata()
+            self.permission.update(update)
+            delta,_=self.apply_ata()
+            self.assertEqual(delta,-2)
+            self.assertEqual(self.client.rows('SELECT count(*) n FROM items')[0]['n'],0)
+
+    def test_incomplete_source_conflicts_or_missing_permission_preserve_data(self):
+        self.initialize();self.apply_ata()
+        cases=[lambda p,params:dict(page(self.items),totalRegistros=99),
+               lambda p,params:page([ATA] if p.startswith('1.1') else [{**ITEM,'numeroControlePncpAta':'wrong'}])]
+        for compras in cases:
+            with self.assertRaises(SourceError):prepare_ata(self.client,ID,self.fetch,compras)
+        self.permission.pop('possibilidadeAdesao')
+        with self.assertRaises(SourceError):prepare_ata(self.client,ID,self.fetch,self.compras)
+        self.assertEqual(self.client.rows('SELECT count(*) n FROM items')[0]['n'],2)
+
+    def test_duplicate_catalog_metadata_accepted_but_conflicting_price_rejected(self):
+        rows=normalized_ata(ID,ATA,[ITEM,{**ITEM,'codigoPdm':999}],PERMISSION,DAY)
+        self.assertEqual(len(rows),1)
+        with self.assertRaises(SourceError):normalized_ata(ID,ATA,[ITEM,{**ITEM,'valorUnitario':'99'}],PERMISSION,DAY)
+
+    def test_wrong_or_repeated_pages_never_advance_coverage(self):
+        s=new_state(dict(sourceAt=DAY,count=0),0)
+        with self.assertRaises(SourceError):scan_page(s,lambda *_:dict(data=[],numeroPagina=2,totalRegistros=0,totalPaginas=0))
+        data=dict(data=[{'numeroControlePNCPAta':ID}],numeroPagina=1,totalRegistros=2,totalPaginas=2)
+        s=scan_page(s,lambda *_:data);s['index']=1;next_page(s)
+        with self.assertRaises(SourceError):scan_page(s,lambda *_:{**data,'numeroPagina':2})
+        self.assertIsNone(s['scannedThrough'])
+
+    def test_budget_shared_with_participants_and_missing_measurement_blocks_replay(self):
+        day=dt.datetime.now(dt.timezone.utc).date().isoformat()
+        self.client.batch([query('CREATE TABLE participant_refresh_batches(day TEXT,rows_written INTEGER)'),
+            query('INSERT INTO participant_refresh_batches VALUES(?,19999)',day)])
+        self.assertEqual(run(self.client,self.fetch,self.compras)['reason'],'daily_write_budget')
+        self.client.batch([query("INSERT INTO federal_refresh_batches VALUES('old',0,'2000-01-01',NULL,NULL)")])
+        with self.assertRaisesRegex(RuntimeError,'Medição'):run(self.client,self.fetch,self.compras)
+
+    def test_source_retry_after_preserves_saved_checkpoint(self):
+        def fail(*_):raise SourceError('HTTP 429','2099-01-01T00:00:00+00:00')
+        self.assertEqual(run(self.client,fail,self.compras)['reason'],'source_retry')
+        self.assertEqual(load(self.client,STATE)['page'],1)
+        self.assertFalse(metadata(self.client)['complete'])
+
+    def test_nonfederal_cache_skips_repeat_calls_but_not_federal_permission(self):
+        self.initialize()
+        self.permission['orgaoEntidade']['esferaId']='M';self.apply_ata()
+        writes,delta,_=prepare_ata(self.client,ID,lambda *_:self.fail('recent official classification should avoid source call'),self.compras)
+        self.assertEqual(delta,0)
+        self.assertEqual(len(writes),1)
+
+    def test_oversized_ata_and_contradictory_dates_preserve_old_data(self):
+        self.initialize();self.apply_ata()
+        self.items=[{**ITEM,'numeroItem':str(i)} for i in range(1,350)]
+        with self.assertRaisesRegex(SourceError,'lote atômico'):prepare_ata(self.client,ID,self.fetch,self.compras)
+        self.permission['dataVigenciaFim']='2020-01-01'
+        with self.assertRaisesRegex(SourceError,'contraditória'):prepare_ata(self.client,ID,self.fetch,self.compras)
+        self.assertEqual(self.client.rows('SELECT count(*) n FROM items')[0]['n'],2)
+
+    def test_lost_d1_response_keeps_cursor_atomic_and_blocks_replay(self):
+        original=self.client.batch
+        def lost(statements):
+            result=original(statements)
+            if any(w['sql'].startswith('INSERT INTO federal_refresh_batches') for w in statements):
+                raise RuntimeError('Lost response after commit')
+            return result
+        self.client.batch=lost
+        with self.assertRaisesRegex(RuntimeError,'Lost'):run(self.client,self.fetch,self.compras,max_steps=1)
+        self.client.batch=original
+        self.assertEqual(load(self.client,STATE)['phase'],'atas')
+        self.client.batch([query("UPDATE federal_refresh_batches SET day='2000-01-01'")])
+        with self.assertRaisesRegex(RuntimeError,'Medição'):run(self.client,self.fetch,self.compras)
+
+
+if __name__=='__main__':unittest.main()

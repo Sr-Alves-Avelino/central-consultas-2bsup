@@ -1,0 +1,97 @@
+# Atualização automática do catálogo federal
+
+O workflow **Atualizar dados diariamente** inicia às 3h de Brasília
+(`0 6 * * *` UTC). Executa, em sequência: atas próprias, catálogo federal,
+participações GCALC. O início pode atrasar por disponibilidade do GitHub ou
+pela fila compartilhada `cloudflare-publication`. Os agendamentos separados
+foram substituídos por esta rotina única: o GitHub pode descartar execuções
+pendentes quando vários workflows disputam o mesmo grupo. Os workflows
+anteriores continuam disponíveis manualmente, sem cron.
+
+## Recuperação inicial e rotina posterior
+
+A recuperação federal começa na data real da fonte (`sourceAt`/manifesto),
+10/10/2026 na base inicial, incluindo esse dia. Não presume que carregar os
+arquivos antigos tenha atualizado as fontes. Percorre todas as páginas de
+`/api/consulta/v1/atas/atualizacao`, dia a dia, até a data de início do ciclo.
+Depois reconfere as atas salvas ainda vigentes até o maior identificador
+existente no início do ciclo. Novas execuções retomam o checkpoint.
+
+Um novo ciclo revisita os últimos três dias do ciclo anterior e continua até
+o dia atual. Alterações exclusivas de itens podem não aparecer na atualização
+da ata no PNCP; por isso a reconciliação das atas salvas é necessária. Mesmo
+ao concluir o ciclo, a cobertura global permanece explicitamente parcial:
+não há garantia de completude de todos os sistemas oficiais. `syncThrough`
+registra apenas o último dia cujas páginas foram percorridas, e não uma
+garantia de reconferência de todos os itens nessa data.
+
+Para continuar a carga já autorizada, há um encadeamento único: quando a
+execução GCALC **48210674776** terminar com sucesso, o workflow atualiza as
+atas próprias e inicia a recuperação federal em modo `full/paid`. Essa condição
+é restrita ao identificador exato da execução atual e não aplica o perfil pago
+a execuções futuras. O cron diário sempre usa `free`. Nenhuma assinatura é
+contratada, renovada ou cancelada pelo código. Não há publicação da interface
+envolvida: a API atual já lê os registros e os metadados que a rotina grava.
+
+## Evidências e alterações
+
+Cada ata é identificada pelo número PNCP completo. A rotina confere esfera
+federal, cancelamento, permissão de adesão e vigência no PNCP; lê metadados
+e todos os itens no Compras.gov.br. A esfera pode ser confirmada pela compra
+quando ausente na ata. Classificações oficiais não federais ficam em cache
+por até sete dias, evitando chamadas repetidas para órgãos fora do recorte.
+A permissão e vigência de atas federais sempre são consultadas novamente.
+
+O critério de adesão continua o do catálogo: permissão da ata no PNCP, itens
+não excluídos e sem proibição explícita na resposta do item. Isso não confirma
+saldo de adesão, não reserva quantidade e não substitui a análise na fonte.
+Não é implementada aqui uma consulta de saldo item a item. O site mantém a
+informação de que quantidades/saldos não são pesquisados nesse módulo.
+
+Descrições e preços decimais são preservados. Identidade do item inclui ata,
+número e documento do fornecedor. Duplicações apenas de metadados de catálogo
+são eliminadas; dados comerciais conflitantes bloqueiam aquela ata. O hash da
+resposta normalizada evita regravar itens e índices que permanecem iguais.
+Mudança de nome do fornecedor não duplica um item existente. A revisão usada
+na paginação só muda quando há possível alteração dos dados consultáveis.
+
+Somente evidência oficial completa de cancelamento, não permissão, expiração,
+órgão fora do recorte ou lista completa de itens permite retirar registros
+desse cache público. Atas próprias e snapshots GCALC não são alterados. Uma
+falha, resposta vazia contraditória, item de outra ata, preço inválido ou
+lista incompleta preserva os registros anteriores. Ausência numa página de
+atualizações nunca autoriza exclusão em massa.
+
+## Retomada e consumo
+
+Dados, cursor, diário de medição e metadados são gravados na mesma transação
+D1. Uma resposta perdida bloqueia repetição, inclusive no dia seguinte, até
+reconciliar a medição. Uma falha da fonte não é tratada como ausência. Após
+duas tentativas, falhas de uma ata são isoladas em pendências e as demais
+continuam; HTTP 429 e `Retry-After` pausam a coleta. Totais que mudam entre
+páginas obrigam a releitura daquele dia antes de avançar a cobertura.
+
+O cron gratuito compartilha a conta de gravações com as outras rotinas.
+O federal para ao atingir 12 mil gravações compartilhadas menos a reserva de
+5 mil, deixando capacidade para GCALC no teto operacional de 20 mil por dia
+UTC. Há também limite federal de 1 milhão de leituras medidas por dia, com
+reserva de 10 mil. Esses contadores não medem toda a conta nem consultas dos
+visitantes. Em modo pago manual ou no encadeamento único, os limites são
+5 milhões de gravações compartilhadas, reserva de 25 mil e 100 milhões de
+leituras federais. São limites operacionais, não teto de fatura.
+
+Cada transação de ata tem no máximo 480 KB/850 instruções, dentro do limite
+de 500 KB com controle e metadados. Atas maiores ficam pendentes para
+fracionamento específico; não são truncadas. A rotina para ao observar
+450 MB no D1. O piloto usa cinco etapas; a continuação permite até cinco
+horas/30 mil etapas. O cron dá até duas horas ao federal e duas ao GCALC,
+mais vinte minutos às atas próprias. Pode levar vários ciclos para recuperar
+o histórico: agendamento diário não garante atualização integral em 24h.
+
+Inspeção sem gravação: `python tools/refresh_federal.py`.
+Execução autenticada: `python tools/refresh_federal.py --apply`.
+Credencial somente no segredo GitHub existente.
+
+Referências: [API de consultas PNCP](https://pncp.gov.br/api/consulta/swagger-ui/index.html),
+[manual de integração PNCP](https://pncp.gov.br/manual/pt-br/latest/ata_de_registro_de_preco/consultar_ata_de_registro_de_preco.html)
+e [Swagger Compras.gov.br](https://dadosabertos.compras.gov.br/swagger-ui/index.html).

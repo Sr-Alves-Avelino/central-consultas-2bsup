@@ -193,7 +193,7 @@ def summary(s, count, pending, stamp):
 
 def usage(client, day):
     total = 0
-    for table in ('import_batches', 'own_refresh_batches', 'participant_refresh_batches'):
+    for table in ('import_batches', 'own_refresh_batches', 'participant_refresh_batches','federal_refresh_batches'):
         if not client.rows("SELECT name FROM sqlite_master WHERE type='table' AND name=?", table):
             continue
         row = client.rows(f'SELECT COALESCE(SUM(rows_written),0) spent,COUNT(*)-COUNT(rows_written) uncertain FROM {table} WHERE day=?', day)[0]

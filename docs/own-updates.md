@@ -1,7 +1,8 @@
 # Atualização das atas gerenciadas — UASG 160494
 
-O workflow **Atualizar atas do batalhão** consulta o Compras.gov.br diretamente,
-sem usar o site anterior. Agendamento: `0 6 * * *` UTC, às 3h de Brasília.
+A coleta consulta o Compras.gov.br diretamente, sem usar o site anterior.
+O agendamento está em **Atualizar dados diariamente**, `0 6 * * *` UTC,
+às 3h de Brasília. **Atualizar atas do batalhão** permanece apenas manual.
 O GitHub pode atrasar o início. Não há coleta disparada por visitantes do site.
 
 Percorre todas as páginas de atas com término entre a data da coleta e os

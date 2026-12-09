@@ -1,8 +1,8 @@
 # Participações GCALC — UASG 160494
 
-O workflow **Atualizar participações GCALC** inicia diariamente às 3h de
-Brasília (`0 6 * * *` UTC), sujeito a atrasos do GitHub e à fila compartilhada
-com atas próprias, carga e publicação. Consulta diretamente o Compras.gov.br;
+A coleta GCALC integra **Atualizar dados diariamente**, às 3h de Brasília
+(`0 6 * * *` UTC), sujeita a atrasos e à fila compartilhada. O workflow
+**Atualizar participações GCALC** permanece disponível apenas manualmente. Consulta diretamente o Compras.gov.br;
 não usa o site descontinuado nem escreve por uma rota pública do aplicativo.
 
 O levantamento cobre as 15 gerenciadoras de `lib/participations.ts`, começando

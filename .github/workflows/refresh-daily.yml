@@ -1,0 +1,60 @@
+name: Atualizar dados diariamente
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_run:
+    workflows: ['Atualizar participações GCALC']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Piloto federal, continuação federal ou rotina dos três módulos'
+        type: choice
+        default: pilot
+        options: [pilot, full, daily]
+      plan:
+        description: 'Orçamento operacional (não altera assinatura)'
+        type: choice
+        default: free
+        options: [free, paid]
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-publication
+  cancel-in-progress: false
+jobs:
+  refresh:
+    # A one-time continuation of the already authorized initial load.
+    # Never automatically enable the paid profile for later GCALC runs.
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.id == 48210674776 && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      REFRESH_MODE: ${{ github.event_name == 'workflow_run' && 'full' || inputs.mode || 'daily' }}
+      REFRESH_PLAN: ${{ github.event_name == 'workflow_run' && 'paid' || inputs.plan || 'free' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -q
+      - name: Atualizar atas próprias
+        if: env.REFRESH_MODE == 'daily' || github.event_name == 'workflow_run'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python tools/refresh_own.py --apply --plan "$REFRESH_PLAN" --seconds 1200
+      - name: Recuperar alterações e reconciliar catálogo federal
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          case "$REFRESH_MODE" in
+            pilot) python tools/refresh_federal.py --apply --plan "$REFRESH_PLAN" --max-steps 5 --seconds 600 ;;
+            full) python tools/refresh_federal.py --apply --plan "$REFRESH_PLAN" --seconds 18000 ;;
+            daily) python tools/refresh_federal.py --apply --plan "$REFRESH_PLAN" --seconds 7200 ;;
+            *) exit 1 ;;
+          esac
+      - name: Continuar conferência GCALC
+        if: env.REFRESH_MODE == 'daily'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python tools/refresh_participants.py --apply --plan "$REFRESH_PLAN" --seconds 7200

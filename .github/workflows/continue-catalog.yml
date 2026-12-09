@@ -1,7 +1,6 @@
 name: Continuar carga gratuita
 on:
-  schedule:
-    - cron: '20 0 * * *'
+  # Initial catalogue is complete. Keep manual recovery only.
   workflow_dispatch:
     inputs:
       max_batches:
