@@ -1,0 +1,33 @@
+name: Conciliar lote de controle e retomar inclusão
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reconcile-federal-accounting.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-publication
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -q
+      - name: Conferir lote de controle sem repetir a gravação
+        run: python -u tools/reconcile_federal_accounting.py
+      - name: Reservar consumo conservador do lote comprovado
+        run: python -u tools/reconcile_federal_accounting.py --apply
+      - name: Conferir medições e estado salvo
+        run: python tools/check_updates.py
+      - name: Retomar dentro da janela já autorizada
+        run: python -u tools/initial_load.py --apply
