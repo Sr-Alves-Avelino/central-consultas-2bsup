@@ -52,3 +52,20 @@ retomada sem duplicação, orçamento acumulado entre dias, bloqueio após respo
 perdida, separação dos perfis e contagens finais. A conclusão exige contagens
 remotas de atas e itens iguais às da fonte. A cobertura não será marcada como
 atualizada até reconciliar as fontes oficiais.
+
+## Resultado da carga de 08/12/2026
+
+A execução [48172715510](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48172715510)
+concluiu com sucesso às 19h25 de Brasília, após aproximadamente 20 minutos.
+O resultado final registrou `complete: true`, `phase: done`, `items: 255861`,
+`expected: 255861`, `rowsWrittenMeasured: 1575953` e `size: 114688000` bytes.
+O consumo medido é desta execução, não a fatura total da conta.
+O catálogo mantém SHA-256 `5927ff2405cb9affa5e34fd1d2d34908f39e5eb9d7103ea432de71de5a42c466`.
+
+O painel da aplicação confirmou 255.861 registros e carga inicial concluída.
+A consulta de UASG 179087 retornou 13 registros da ata 90004/2026.
+Os 34 testes Python, testes de busca e validação de TypeScript/build passaram.
+
+`coverageCurrent` permanece `false`: os arquivos oficiais são de 10/10/2026,
+e a reconciliação e a coleta incremental ainda não foram implementadas.
+Atas próprias e participações continuam pendentes. Nenhum downgrade foi feito.
