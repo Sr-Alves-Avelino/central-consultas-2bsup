@@ -1,9 +1,11 @@
 name: Testar recarga de ata com fontes cruzadas
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/reload-reviewed-pilot.yml']
   workflow_dispatch:
+    inputs:
+      trt4:
+        description: Aplicar só o item 1 da ata 08/2026 do TRT4
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -22,8 +24,16 @@ jobs:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -q
       - name: Conciliar somente eventual lote de controle interrompido
+        if: inputs.trt4 != true
         run: python tools/reconcile_federal_accounting.py --apply
       - name: Conferir pontos salvos
         run: python tools/check_updates.py
       - name: Validar e carregar apenas a ata piloto
+        if: inputs.trt4 != true
         run: python -u tools/reload_pilot.py --manifest docs/recuperacao-individual/ifba-ata-6-2026-manifest.json --apply
+      - name: Aplicar somente o item autorizado do TRT4
+        if: inputs.trt4 == true
+        run: >-
+          python -u tools/reload_pilot.py
+          --manifest docs/recuperacao-individual/trt4-ata-8-2026-manifest.json
+          --trt4-single-item --apply

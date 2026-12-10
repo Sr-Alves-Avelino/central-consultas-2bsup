@@ -4,10 +4,11 @@ import datetime as dt
 import json
 import os
 from pathlib import Path
+from decimal import Decimal
 from d1_import import D1,ROOT,query,measured
 from d1_progressive import Meter
 from refresh_own import SourceError,load,snapshot,now
-from refresh_federal import (prepare_ata,pncp,metadata,meta_writes,NEW_STATE,NEW_PENDING,new_block_summary)
+from refresh_federal import (prepare_ata,pncp,metadata,meta_writes,NEW_STATE,NEW_PENDING,NEW_START,NEW_END,new_block_summary)
 from refresh_participants import usage
 from recover_reviewed_ata import recover_live
 from initial_load import window
@@ -47,12 +48,14 @@ def prepare_with_fallback(client,ident,fetch=pncp,compras=None,publication_windo
         return writes,delta,changed
 
 
-def apply_prepared(client,ident,prepared,plan='free'):
+def apply_prepared(client,ident,prepared,plan='free',expected=None):
     client=Meter(client);check(client)
     meta=metadata(client);state=load(client,NEW_STATE)
     if not meta.get('initialLoadComplete') or not state:raise ValueError('Carga inicial ou estado do bloco ausente.')
     writes,delta,changed=prepared
     before=client.rows('SELECT count(*) n FROM items WHERE ata_id=(SELECT id FROM atas WHERE pncp=?)',ident)[0]['n']
+    if expected and (before!=0 or delta!=1 or not changed):
+        raise ValueError('Piloto TRT4 exige a inclusão de exatamente um item em ata ainda ausente.')
     if before and not changed:return dict(status='already_current',pncp=ident,items=before,insertedItems=0)
     if not 0<=before+delta<=20:raise ValueError('Piloto limitado a vinte itens por ata.')
     day=dt.datetime.now(dt.timezone.utc).date().isoformat()
@@ -78,6 +81,8 @@ def apply_prepared(client,ident,prepared,plan='free'):
     client.batch([query('UPDATE federal_refresh_batches SET rows_written=?,rows_read=? WHERE cycle=? AND step=0 AND rows_written IS NULL',cost+10,reads+100,cycle)])
     rows=client.rows('SELECT i.item,i.code,i.price FROM items i JOIN atas a ON a.id=i.ata_id WHERE a.pncp=? ORDER BY i.item',ident)
     if len(rows)!=before+delta:raise RuntimeError('Conferência posterior de quantidade reprovada; não repetir.')
+    if expected and rows!=[expected]:
+        raise RuntimeError('Conferência posterior do item reprovada; não repetir.')
     return dict(status='published_and_verified',pncp=ident,items=len(rows),insertedItems=delta,rowsWritten=cost,verifiedRows=rows)
 
 
@@ -85,15 +90,33 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest',required=True,type=Path)
     parser.add_argument('--apply',action='store_true')
+    parser.add_argument('--trt4-single-item',action='store_true')
     args=parser.parse_args();manifest=json.loads(args.manifest.read_text());ident=manifest['pncp']
     config=json.loads((ROOT/'wrangler.json').read_text());binding=next(d for d in config['d1_databases'] if d['binding']=='DB')
     client=D1(config['account_id'],binding['database_id'],os.environ.get('CLOUDFLARE_API_TOKEN',''))
-    check(client);prepared=prepare_with_fallback(client,ident)
+    expected=None
+    publication_window=None
+    if args.trt4_single_item:
+        if ident!='00509968000148-1-003652/2026-000001' or [i['number'] for i in manifest['items']]!=[1]:
+            raise ValueError('O piloto TRT4 autoriza somente a ata 08/2026 e o item 1.')
+        expected=dict(item=1,code=469793,price='7905')
+        publication_window=(NEW_START,NEW_END)
+    check(client)
+    prepared=prepare_with_fallback(client,ident,publication_window=publication_window)
+    if expected:
+        evidence=[json.loads(statement['params'][1]) for statement in prepared[0]
+                  if statement['params'] and statement['params'][0]=='reviewed-recovery:'+ident]
+        if (len(evidence)!=1 or
+            [(r['numeroItem'],r['codigoItem'],r['niFornecedor'],r['aceitaAdesao']) for r in evidence[0]['rawRows']]
+                !=[(1,469793,'12477490000281',True)] or
+            Decimal(evidence[0]['rawRows'][0]['valorUnitario'])!=Decimal(expected['price'])):
+            raise ValueError('Evidência oficial diferente do item, CATMAT, fornecedor ou preço autorizados.')
+
     if not args.apply:print(json.dumps(dict(status='validated_preview',itemDelta=prepared[1],remoteWrites=0)));return
-    plan='paid' if window()['active'] else 'free'
-    result=apply_prepared(client,ident,prepared,plan)
+    plan='paid' if not expected and window()['active'] else 'free'
+    result=apply_prepared(client,ident,prepared,plan,expected=expected)
     print(json.dumps(result,ensure_ascii=False),flush=True)
-    again=prepare_with_fallback(client,ident)
+    again=prepare_with_fallback(client,ident,publication_window=publication_window)
     if again[1]!=0 or again[2]:raise RuntimeError('Reconsulta divergiu; conferir fonte antes de ampliar carga.')
     print(json.dumps(dict(repeatCheck='idempotent',itemDelta=again[1])),flush=True)
 
