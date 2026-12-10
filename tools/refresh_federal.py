@@ -34,6 +34,12 @@ NEW_START='2026-10-10'
 NEW_END='2026-12-09'
 
 
+# Reviewed conflicts are tied to the exact PNCP ata, official documents and hashes.
+ADHESION_CONFLICTS=json.loads(
+    (ROOT/'docs/recuperacao-individual/adhesion-conflicts.json').read_text(encoding='utf-8')
+)
+
+
 def pncp(path, params=None):
     url='https://pncp.gov.br/api/'+path
     if params:url+='?'+urllib.parse.urlencode(params)
@@ -301,6 +307,10 @@ def prepare_ata(client, ident, fetch=pncp, compras=official, publication_window=
         try:published=dt.date.fromisoformat(str(permission['dataPublicacaoPncp'])[:10]).isoformat()
         except (KeyError,ValueError):fail('publication_missing_or_invalid','publication','Data de publicação ausente ou inválida no detalhe PNCP; inclusão no bloco não comprovada.',field='dataPublicacaoPncp')
         eligible=publication_window[0]<=published<=publication_window[1]
+    if eligible and ident in ADHESION_CONFLICTS:
+        fail('adhesion_document_conflict','eligibility',
+            'A permissão no PNCP contradiz a cláusula revisada no documento da ata.',
+            pncpPermission=True,documentPermission=False,review=ADHESION_CONFLICTS[ident])
     rows=[]
     evidence=None
     if eligible:

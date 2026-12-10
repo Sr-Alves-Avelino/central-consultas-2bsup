@@ -1,0 +1,22 @@
+{
+  "00394544000185-1-002228/2026-000002": {
+    "ata": "00329/2026",
+    "uasg": "250057",
+    "section": "4.1",
+    "page": 2,
+    "reviewDate": "2026-12-10",
+    "excerpt": "Não será admitida a adesão à ata de registro de preços decorrente desta licitação ou desta contratação direta, conforme justificativa apresentada nos estudos técnicos preliminares.",
+    "documents": [
+      {
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394544000185/compras/2026/2228/atas/2/arquivos/1",
+        "sha256": "0f9d7144ee8909b5ca4fae06f2a4c59c044867481593482949a40ae3041be167",
+        "sequence": 1
+      },
+      {
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394544000185/compras/2026/2228/atas/2/arquivos/2",
+        "sha256": "a32a999755fb6bc34106b70783c8fd181f7bc7b8577c362aa8e2b108da41f0bf",
+        "sequence": 2
+      }
+    ]
+  }
+}

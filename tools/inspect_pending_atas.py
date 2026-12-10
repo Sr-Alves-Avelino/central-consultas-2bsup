@@ -6,6 +6,8 @@ are reported. Supplier documents, descriptions and prices are never emitted.
 import argparse
 import json
 import os
+import sqlite3
+from contextlib import closing
 import time
 from collections import Counter
 from d1_import import D1, ROOT
@@ -47,6 +49,36 @@ def shape(data, ident):
     return result
 
 
+def simulate_new_ata(ident, writes, expected_items):
+    """Replay the prepared catalogue SQL twice on disposable SQLite."""
+    with closing(sqlite3.connect(':memory:')) as db:
+        db.executescript((ROOT/'db/schema.sql').read_text(encoding='utf-8'))
+        db.execute("""CREATE TABLE federal_ata_checks(
+            pncp TEXT PRIMARY KEY,fingerprint TEXT NOT NULL,
+            checked_at TEXT NOT NULL,eligible INTEGER NOT NULL)""")
+
+        def replay():
+            before=db.total_changes
+            with db:
+                for statement in writes:
+                    db.execute(statement['sql'],statement['params'])
+            return db.total_changes-before
+
+        first_changes=replay()
+        rows=db.execute("""SELECT i.item,s.document,i.code FROM items i
+          JOIN atas a ON a.id=i.ata_id JOIN suppliers s ON s.id=i.supplier_id
+          WHERE a.pncp=? ORDER BY i.item,s.document""",(ident,)).fetchall()
+        duplicates=len(rows)-len({(number,document) for number,document,_ in rows})
+        before=db.execute('SELECT * FROM items ORDER BY id').fetchall()
+        replay_changes=replay()
+        after=db.execute('SELECT * FROM items ORDER BY id').fetchall()
+        if len(rows)!=expected_items or duplicates or before!=after:
+            raise RuntimeError('Simulação reprovada na contagem, identidade ou repetição.')
+    return dict(items=len(rows),itemsWithoutCode=sum(code==0 for _,_,code in rows),
+                duplicateItems=duplicates,sqliteFirstChanges=first_changes,
+                sqliteReplayChanges=replay_changes,itemRowsStableOnReplay=True)
+
+
 def inspect_case(client, entry):
     ident=entry['pncp'];trace=[]
     def wrap(source, label):
@@ -72,6 +104,8 @@ def inspect_case(client, entry):
         writes,delta,changed=operation(client,ident,fetch=wrap(pncp,'PNCP'),compras=wrap(official,'Compras'),
             publication_window=(NEW_START,NEW_END) if entry['queue']=='new_atas' else None)
         result.update(status='ready_to_apply' if delta>0 else 'validated_no_new_items',itemDelta=delta,plannedStatements=len(writes))
+        if entry.get('sample') and not stored and delta>0:
+            result['sqliteSimulation']=simulate_new_ata(ident,writes,delta)
         if delta==0 and not trace:
             result.update(status='excluded_from_federal_scope',reasonCode='cached_official_nonfederal',
                 details={'source':'federal-org cache','classificationCheckedBy':'prepare_ata','cacheMaxAgeDays':7})
@@ -92,11 +126,20 @@ def inspect_case(client, entry):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--limit',type=int,default=6)
-    parser.add_argument('--sample',action='store_true',help='Conferir cinco atas do relatório oficial arquivado')
+    parser.add_argument('--sample',action='store_true',help='Conferir atas de amostra')
+    parser.add_argument('--sample-list',type=str,help='Lista JSON de identificadores PNCP para simular em leitura')
     parser.add_argument('--output',default='pending-atas-diagnosis.json')
     parser.add_argument('--queue',choices=('new_atas','all'),default='new_atas')
     args=parser.parse_args()
     if not 1<=args.limit<=1000:raise ValueError('Invalid case limit')
+    if args.sample_list:
+        if not args.sample:raise ValueError('--sample-list requer --sample')
+        identifiers=json.loads((ROOT/args.sample_list).read_text(encoding='utf-8'))
+        from refresh_own import ID
+        if not isinstance(identifiers,list) or not 1<=len(identifiers)<=15 or any(
+                not isinstance(ident,str) or not ID.fullmatch(ident) for ident in identifiers):
+            raise ValueError('A amostra deve conter de 1 a 15 identificadores PNCP válidos')
+        identifiers=list(dict.fromkeys(identifiers))
     config=json.loads((ROOT/'wrangler.json').read_text())
     binding=next(d for d in config['d1_databases'] if d['binding']=='DB')
     meter=Meter(D1(config['account_id'],binding['database_id'],os.environ.get('CLOUDFLARE_API_TOKEN','')))
@@ -122,7 +165,8 @@ def main():
     if args.sample:
         path=ROOT/'docs/recuperacao-individual/access-report-75-atas-20261209.json'
         cases=json.loads(path.read_text())['cases']
-        selected=[dict(pncp=cases[i]['pncp'],queue='new_atas',sample=True) for i in (0,17,34,51,68)]
+        sample_ids=identifiers if args.sample_list else [cases[i]['pncp'] for i in (0,17,34,51,68)]
+        selected=[dict(pncp=ident,queue='new_atas',sample=True) for ident in sample_ids]
         state=load(client,NEW_STATE) or {}
         checkpoint={key:state.get(key) for key in ('status','phase','day','page','completedDays',
                                                     'includedAtas','includedItems','pending','retryAt')}

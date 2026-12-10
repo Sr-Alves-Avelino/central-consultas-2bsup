@@ -9,6 +9,10 @@ on:
         description: Conferir cinco atas do relatório arquivado e o checkpoint atual
         type: boolean
         default: false
+      follow_up:
+        description: Conferir a segunda amostra documental e simular inclusões aptas
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -27,7 +31,10 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          if [[ ${{ inputs.sample == true }} == true ]]; then
+          if [[ ${{ inputs.follow_up == true }} == true ]]; then
+            python -u tools/inspect_pending_atas.py --queue new_atas --sample \
+              --sample-list docs/recuperacao-individual/amostra-seguimento-20261210.json
+          elif [[ ${{ inputs.sample == true }} == true ]]; then
             python -u tools/inspect_pending_atas.py --queue new_atas --sample
           else
             python -u tools/inspect_pending_atas.py --queue new_atas --limit 1000

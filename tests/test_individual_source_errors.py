@@ -4,7 +4,7 @@ from unittest.mock import patch
 from refresh_own import SourceError
 from refresh_federal import prepare_ata
 from source_recovery import registry_sphere, retry_details
-from inspect_pending_atas import ReadOnly, shape
+from inspect_pending_atas import ReadOnly, shape, simulate_new_ata
 import test_refresh_federal as fixtures
 from test_refresh_federal import ID, ATA, page
 
@@ -78,6 +78,26 @@ class IndividualSourceErrorsTests(unittest.TestCase):
         self.assertEqual(details['retryAt'],deadline)
         self.assertEqual(details['stage'],'pncp_request')
         self.assertIn('endpoint',details['details'])
+
+    def test_reviewed_denial_keeps_existing_items_and_prevents_arp_lookup(self):
+        self.initialize()
+        self.client.batch(prepare_ata(self.client,ID,self.fetch,self.compras)[0])
+        review={'section':'4.1','page':2}
+        with patch.dict('refresh_federal.ADHESION_CONFLICTS',{ID:review}):
+            with self.assertRaises(SourceError) as caught:
+                prepare_ata(self.client,ID,self.fetch,lambda *_:self.fail('Conflict must stop ARP lookup'))
+        self.assertEqual(caught.exception.code,'adhesion_document_conflict')
+        self.assertEqual(caught.exception.details['review'],review)
+        self.assertEqual(self.client.rows('SELECT count(*) n FROM items')[0]['n'],2)
+
+    def test_prepared_sql_simulation_uses_only_disposable_sqlite(self):
+        self.initialize()
+        writes,delta,_=prepare_ata(self.client,ID,self.fetch,self.compras)
+        result=simulate_new_ata(ID,writes,delta)
+        self.assertEqual(result['items'],2)
+        self.assertEqual(result['duplicateItems'],0)
+        self.assertTrue(result['itemRowsStableOnReplay'])
+        self.assertEqual(self.client.rows('SELECT count(*) n FROM items')[0]['n'],0)
 
     def test_inspection_cannot_apply_writes_or_expose_supplier_payload(self):
         with self.assertRaises(ValueError):ReadOnly(self.client).rows('DELETE FROM atas')

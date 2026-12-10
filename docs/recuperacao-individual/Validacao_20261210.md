@@ -95,3 +95,26 @@ Uma resposta vazia do módulo ARP para ata com itens existentes agora
 preserva o catálogo e fica pendente. No recorte inicial, se o total
 declarado de itens divergir do conjunto retornado, a rotina exige outra
 evidência oficial antes de preparar a inclusão.
+
+## Segunda amostra
+
+Foram triados 12 casos do levantamento anterior, com leitura de textos
+extraídos dos PDFs e conferência dos hashes oficiais. Um deles era o piloto
+do IFBA e foi excluído da simulação de novas inclusões. A lista dos 11
+identificadores restantes está em `amostra-seguimento-20261210.json`.
+Consultas estruturadas de itens por UASG e vigência para seis gerenciadoras
+retornaram zero registros.
+
+Na ata 329/2026 do INTO, UASG 250057, publicada em 17/11/2026, o PNCP
+informa `possibilidadeAdesao: true`. A cláusula 4.1 da página 2 da ata
+veda adesão. O apostilamento corrige valores dos itens 2 e 3, sem alterar
+essa cláusula. O registro revisado guarda os dois documentos oficiais,
+os hashes e a cláusula em `adhesion-conflicts.json`. A divergência mantém
+o caso pendente antes de qualquer alteração no catálogo.
+
+A opção `follow_up` do workflow de diagnóstico usa somente SELECTs no D1.
+Se encontrar uma ata apta e ausente do catálogo, executa o SQL de inclusão
+duas vezes em SQLite descartável. O relatório confere a contagem de itens,
+o número de códigos ausentes e a estabilidade dos registros após a repetição.
+As alterações observadas no SQLite são um indicador local. A medição dos
+índices e controles do D1 exige outra execução autorizada.
