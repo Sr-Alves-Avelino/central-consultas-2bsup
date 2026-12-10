@@ -365,3 +365,11 @@ amostra não permite extrapolar a taxa de recuperação para toda a fila.
 A automação demonstra que consegue validar um documento com páginas
 de continuação. Outros layouts precisam de tratamento próprio. Passaram
 158 testes Python.
+
+O [piloto pago autorizado 48676201855](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48676201855)
+incluiu os quatro itens da ata 269/2026 da UNILA em uma transação. A
+consulta posterior confirmou os itens 2 (CATMAT 424933, R$ 900,00),
+3 (CATMAT 424933, R$ 898,74), 22 (CATMAT 602662, R$ 350,00) e
+24 (CATMAT 486664, R$ 1.000,00). O D1 mediu 42 linhas gravadas,
+incluindo os controles do lote. A nova preparação retornou delta
+zero. Os 158 testes Python passaram.
