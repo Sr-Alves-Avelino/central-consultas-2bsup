@@ -1,0 +1,88 @@
+name: Piloto 100 documentos sem IA
+on:
+  push:
+    branches: [audit/d1-readonly-20261210]
+    paths: [.github/workflows/pilot-100-documents.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: pilot-100-no-ai
+          run-id: 48564727345
+          github-token: ${{ github.token }}
+          path: input
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - env:
+          PYTHONPATH: tools
+        run: |
+          python -u - <<'PY'
+          import json,re,urllib.request,subprocess,tempfile,collections
+          from refresh_federal import pncp
+          groups={'00038174000143-1-000409/2026':[1,2,3,4,5],'00348003000110-1-001184/2026':[1,2,3],'00348003000110-1-001218/2026':[1],'00348003000110-1-001317/2026':[9,10,11],'00348003000110-1-001337/2026':[1,2,3,4,5,6],'00348003000110-1-001415/2026':[11],'00348003000110-1-001538/2026':[1]}
+          def extract(f):
+              url=f.get('url') or f.get('uri')
+              if not url or not url.startswith('https://pncp.gov.br/'):return ''
+              with urllib.request.urlopen(url,timeout=40) as r: b=r.read(20000001)
+              if len(b)>20000000 or not b.startswith(b'%PDF'):return ''
+              with tempfile.NamedTemporaryFile(suffix='.pdf') as p:
+                  p.write(b);p.flush()
+                  return subprocess.check_output(['pdftotext','-layout',p.name,'-'],timeout=40).decode(errors='replace')
+          import pathlib
+          from decimal import Decimal
+          out=pathlib.Path('document-review');out.mkdir(exist_ok=True)
+          entries=json.loads(pathlib.Path('input/pending-review.json').read_text())
+          reports=[]
+          for entry in entries:
+              ident=entry['pncp']
+              report={'pncp':ident,'authorization':'not_granted','status':'conventional_review_pending','candidates':[]}
+              try:
+                  cnpj,seq,year,n=re.fullmatch(r'(\d+)-1-(\d+)/(\d+)-(\d+)',ident).groups()
+                  base=f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}'
+                  docs=pncp(base+f'/atas/{int(n)}/arquivos')
+                  texts=[]
+                  for f in docs[:10]:
+                      t=extract(f)
+                      if t.strip():texts.append(t)
+                  report['documents']=len(docs)
+                  report['readable']=len(texts)
+                  if not texts:report['status']='document_unavailable_or_empty'
+                  else:
+                      t='\n'.join(texts)
+                      report['text_chars']=len(t)
+                      section=re.search(r'2\.1\.\s+O preço registrado(.*?)(?:\n\s*2\.2\.|\n\s*3\.\s)',t,re.S|re.I)
+                      if section:
+                          body=section[1]
+                          suppliers=set(re.sub(r'\D','',x) for x in re.findall(r'\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b',body))
+                          if len(suppliers)==1:
+                              supplier=next(iter(suppliers))
+                              for line in body.splitlines():
+                                  m=re.match(r'^\s*(\d{1,4})\s{2,}(.*?)\s{2,}([\d.,]+)\s+R\$\s*([\d.,]+)\s*$',line)
+                                  if not m:continue
+                                  item=int(m[1]);qty=Decimal(m[3].replace('.','').replace(',','.'));price=Decimal(m[4].replace('.','').replace(',','.'))
+                                  results=pncp(base+f'/itens/{item}/resultados')
+                                  matches=[x for x in results if x.get('niFornecedor')==supplier and x.get('numeroItem')==item and x.get('situacaoCompraItemResultadoId')==1 and not x.get('dataCancelamento') and x.get('numeroControlePNCPCompra')==ident.rsplit('-',1)[0]]
+                                  ok=len(matches)==1 and Decimal(str(matches[0].get('quantidadeHomologada')))==qty and Decimal(str(matches[0].get('valorUnitarioHomologado')))==price
+                                  report['candidates'].append({'item':item,'result_match':ok})
+                      report['status']='partial_extraction' if report['candidates'] else 'layout_not_recognized'
+              except Exception as e:report['status']='source_or_processing_error';report['error']=str(e)
+              reports.append(report)
+              print('RESULT',json.dumps(report,ensure_ascii=False),flush=True)
+          (out/'results.json').write_text(json.dumps(reports,ensure_ascii=False,indent=2))
+          (out/'pending-review.json').write_text(json.dumps(reports,ensure_ascii=False,indent=2))
+          print('SUMMARY',json.dumps({'sample':len(reports),'counts':dict(collections.Counter(r['status'] for r in reports)),'matched_items':sum(c['result_match'] for r in reports for c in r['candidates']),'validated_for_insertion':0,'executed_writes':0}))
+          assert len(reports)==100
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conventional-document-review
+          path: document-review/
