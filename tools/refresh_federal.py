@@ -459,7 +459,11 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                     data,delta,changed=[],0,False
                     next_s['skippedKnown']=next_s.get('skippedKnown',0)+1
                 else:
-                    data,delta,changed=prepare_ata(client,ident,fetch,compras,publication_window=(NEW_START,NEW_END)) if missing_only else prepare_ata(client,ident,fetch,compras)
+                    operation=prepare_ata
+                    if fetch is pncp and compras is official:
+                        from reload_pilot import prepare_with_fallback
+                        operation=prepare_with_fallback
+                    data,delta,changed=operation(client,ident,fetch,compras,publication_window=(NEW_START,NEW_END)) if missing_only else operation(client,ident,fetch,compras)
                 if missing_only and len(canonical(data).encode())+len(canonical(next_s).encode())>470000:
                     raise SourceError('Ata excede payload do bloco; pendência preservada sem truncamento.')
                 if missing_only and delta>0:

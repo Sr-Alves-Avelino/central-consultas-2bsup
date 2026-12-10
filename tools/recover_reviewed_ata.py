@@ -91,6 +91,35 @@ def validate_reviewed(manifest, permission, records, ata_bytes, tr_bytes, tr_tex
         publication=str(permission.get('dataPublicacaoPncp',''))[:10],rawRows=rows,normalizedRows=normalized)
 
 
+
+def recover_live(manifest, fetch=pncp):
+    """Recover only explicitly reviewed item membership; never infer it from supplier."""
+    ident=manifest['pncp']
+    cnpj,seq,year,ata=re.fullmatch(r'(\d{14})-1-(\d+)/(\d{4})-(\d+)',ident).groups()
+    base=f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}'
+    permission=fetch(base+f'/atas/{int(ata)}')
+    documents=[]
+    prefix=f'/pncp-api/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}'
+    for field,expected in (('ataDocument',prefix+f'/atas/{int(ata)}/arquivos/'),('catalogueDocument',prefix+'/arquivos/')):
+        url=urllib.parse.urlparse(manifest[field]['url'])
+        if url.scheme!='https' or url.hostname!='pncp.gov.br' or not url.path.startswith(expected):
+            raise ValueError('Documento de outra ata/compra: '+field)
+        with urllib.request.urlopen(manifest[field]['url'],timeout=45) as response:body=response.read(20_000_001)
+        if len(body)>20_000_000 or not body.startswith(b'%PDF'):raise ValueError('Documento inválido ou acima do limite: '+field)
+        if hashlib.sha256(body).hexdigest()!=manifest[field]['sha256']:raise ValueError('Documento alterado; exige nova revisão: '+field)
+        documents.append(body)
+    # These exact TR rows were reviewed against the fingerprinted original.
+    # A changed PDF is rejected above; no PDF interpretation is needed each day.
+    evidence=manifest.get('catalogueEvidenceRows')
+    if not evidence:raise ValueError('Linhas do TR revisadas não disponíveis.')
+    records={e['number']:(fetch(base+f"/itens/{e['number']}"),fetch(base+f"/itens/{e['number']}/resultados")) for e in manifest['items']}
+    result=validate_reviewed(manifest,permission,records,*documents,evidence,today())
+    result['retrievalMode']='live_official_sources_with_reviewed_documents'
+    result['observationStatus']='structured_field_recorded; document_notes_require_separate_review'
+    result['itemObservations']={str(n):{'value':item.get('informacaoComplementar'),'status':'informed' if item.get('informacaoComplementar') else 'not_informed_in_consulted_field'} for n,(item,_) in records.items()}
+    return result
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest',required=True,type=Path)
@@ -113,7 +142,10 @@ def main():
         records={e['number']:(json.loads((args.cache/(key+'-item-'+str(e['number'])+'.json')).read_text()),
             json.loads((args.cache/(key+'-results-'+str(e['number'])+'.json')).read_text())) for e in m['items']}
     else:
-        raise SystemExit('Provide independently downloaded official responses with --cache; direct bulk import is not supported.')
+        result=recover_live(m)
+        args.output.write_text(json.dumps(result,ensure_ascii=False,indent=2))
+        print(json.dumps({k:v for k,v in result.items() if k not in ('rawRows','normalizedRows')},ensure_ascii=False))
+        return
     result=validate_reviewed(m,permission,records,ata_bytes,tr_bytes,tr_text,today())
     args.output.write_text(json.dumps(result,ensure_ascii=False,indent=2))
     print(json.dumps({k:v for k,v in result.items() if k not in ('rawRows','normalizedRows')},ensure_ascii=False))

@@ -1,0 +1,29 @@
+name: Testar recarga de ata com fontes cruzadas
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reload-reviewed-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-publication
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -q
+      - name: Conciliar somente eventual lote de controle interrompido
+        run: python tools/reconcile_federal_accounting.py --apply
+      - name: Conferir pontos salvos
+        run: python tools/check_updates.py
+      - name: Validar e carregar apenas a ata piloto
+        run: python -u tools/reload_pilot.py --manifest docs/recuperacao-individual/ifba-ata-6-2026-manifest.json --apply

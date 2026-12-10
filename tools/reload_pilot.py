@@ -1,0 +1,93 @@
+"""Bounded, serialized reload of exactly one ata with primary API and reviewed fallback."""
+import argparse
+import datetime as dt
+import json
+import os
+from pathlib import Path
+from d1_import import D1,ROOT,query,measured
+from d1_progressive import Meter
+from refresh_own import SourceError,load,snapshot,now
+from refresh_federal import (prepare_ata,pncp,metadata,meta_writes,NEW_STATE,NEW_PENDING,new_block_summary)
+from refresh_participants import usage
+from recover_reviewed_ata import recover_live
+from initial_load import window
+from check_updates import check
+
+
+def prepare_with_fallback(client,ident,fetch=pncp,compras=None,publication_window=None):
+    from refresh_own import official
+    compras=compras or official
+    try:return prepare_ata(client,ident,fetch,compras,publication_window)
+    except SourceError as error:
+        if error.code not in ('compras_ata_not_found','compras_ata_empty_invalid_uasg','items_count_mismatch','items_empty_without_zero_confirmation'):raise
+        matches=[]
+        for path in (ROOT/'docs/recuperacao-individual').glob('*-manifest.json'):
+            value=json.loads(path.read_text())
+            if value.get('pncp')==ident and value.get('reviewedCompleteItemList') is True:matches.append(value)
+        if len(matches)!=1:
+            raise SourceError('API sem correspondência e documento ainda sem revisão integral dos itens.',code='document_item_review_required',stage='document_fallback',details={'primaryError':error.code,'reviewedManifests':len(matches)}) from None
+        try:recovered=recover_live(matches[0],fetch)
+        except (ValueError,KeyError,TypeError) as failure:
+            raise SourceError(str(failure),code='reviewed_document_validation_failed',stage='document_fallback') from None
+        rows=recovered['rawRows']
+        def reviewed_source(path,params):
+            values=[dict(rows[0],quantidadeItens=len(rows))] if path=='1.1_consultarARP_Id' else rows
+            return dict(resultado=values,totalRegistros=len(values),totalPaginas=1)
+        writes,delta,changed=prepare_ata(client,ident,fetch,reviewed_source,publication_window)
+        evidence={k:v for k,v in recovered.items() if k not in ('normalizedRows','notPublished')}
+        evidence.update(status='validated_document_fallback',primaryError=error.code)
+        writes.append(snapshot('reviewed-recovery:'+ident,evidence,now()))
+        return writes,delta,changed
+
+
+def apply_prepared(client,ident,prepared,plan='free'):
+    client=Meter(client);check(client)
+    meta=metadata(client);state=load(client,NEW_STATE)
+    if not meta.get('initialLoadComplete') or not state:raise ValueError('Carga inicial ou estado do bloco ausente.')
+    writes,delta,changed=prepared
+    before=client.rows('SELECT count(*) n FROM items WHERE ata_id=(SELECT id FROM atas WHERE pncp=?)',ident)[0]['n']
+    if before and not changed:return dict(status='already_current',pncp=ident,items=before,insertedItems=0)
+    if not 0<=before+delta<=20:raise ValueError('Piloto limitado a vinte itens por ata.')
+    day=dt.datetime.now(dt.timezone.utc).date().isoformat()
+    budget=5000000 if plan=='paid' else 12000
+    if usage(client,day)+25000*(plan=='paid')+5000*(plan=='free')+2000>budget:
+        raise RuntimeError('Orçamento compartilhado insuficiente para piloto.')
+    used=client.rows('SELECT COALESCE(sum(rows_read),0) n FROM federal_refresh_batches WHERE day=?',day)[0]['n']
+    if used+client.reads+10000>(100000000 if plan=='paid' else 1000000):raise RuntimeError('Orçamento de leituras insuficiente para piloto.')
+    if client.size>450000000:raise RuntimeError('Limite de armazenamento atingido.')
+    pending=client.rows('SELECT count(*) n FROM snapshots WHERE id>=? AND id<?',NEW_PENDING,NEW_PENDING+'\uffff')[0]['n']
+    removed=bool(load(client,NEW_PENDING+ident));state=dict(state)
+    state.update(count=int(meta['count'])+delta,pending=pending-int(removed),catalogRevision='reviewed:'+now(),lastIndividualRecoveryAt=now())
+    if before==0 and delta>0:
+        state['includedAtas']=state.get('includedAtas',0)+1
+        state['includedItems']=state.get('includedItems',0)+delta
+    cycle='reviewed-pilot:'+now()
+    writes=list(writes)+[query('DELETE FROM snapshots WHERE id=?',NEW_PENDING+ident),snapshot(NEW_STATE,state,now())]
+    writes+=meta_writes(dict(count=state['count'],revision=state['catalogRevision'],pending=state['pending'],newAtasBlock=new_block_summary(state),complete=False,
+        message='Recuperação individual validada; cobertura do bloco ainda parcial.'))
+    writes.append(query('INSERT INTO federal_refresh_batches(cycle,step,day) VALUES(?,?,?)',cycle,0,day))
+    if len(json.dumps(writes).encode())>480000:raise ValueError('Piloto excede transação segura.')
+    result=client.batch(writes);cost=measured(result);reads=client.reads
+    client.batch([query('UPDATE federal_refresh_batches SET rows_written=?,rows_read=? WHERE cycle=? AND step=0 AND rows_written IS NULL',cost+10,reads+100,cycle)])
+    rows=client.rows('SELECT i.item,i.code,i.price FROM items i JOIN atas a ON a.id=i.ata_id WHERE a.pncp=? ORDER BY i.item',ident)
+    if len(rows)!=before+delta:raise RuntimeError('Conferência posterior de quantidade reprovada; não repetir.')
+    return dict(status='published_and_verified',pncp=ident,items=len(rows),insertedItems=delta,rowsWritten=cost,verifiedRows=rows)
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--manifest',required=True,type=Path)
+    parser.add_argument('--apply',action='store_true')
+    args=parser.parse_args();manifest=json.loads(args.manifest.read_text());ident=manifest['pncp']
+    config=json.loads((ROOT/'wrangler.json').read_text());binding=next(d for d in config['d1_databases'] if d['binding']=='DB')
+    client=D1(config['account_id'],binding['database_id'],os.environ.get('CLOUDFLARE_API_TOKEN',''))
+    check(client);prepared=prepare_with_fallback(client,ident)
+    if not args.apply:print(json.dumps(dict(status='validated_preview',itemDelta=prepared[1],remoteWrites=0)));return
+    plan='paid' if window()['active'] else 'free'
+    result=apply_prepared(client,ident,prepared,plan)
+    print(json.dumps(result,ensure_ascii=False),flush=True)
+    again=prepare_with_fallback(client,ident)
+    if again[1]!=0 or again[2]:raise RuntimeError('Reconsulta divergiu; conferir fonte antes de ampliar carga.')
+    print(json.dumps(dict(repeatCheck='idempotent',itemDelta=again[1])),flush=True)
+
+if __name__=='__main__':main()
