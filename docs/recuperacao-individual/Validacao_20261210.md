@@ -179,3 +179,18 @@ específica. Antes de aplicá-lo, reconfira vigência, permissão, ausência
 de itens, orçamento e diário de gravações. Depois do lote atômico, verifique
 o item 1 e sua reaplicação. A janela paga anterior está encerrada. Mantenha
 a retomada das demais atas separada do piloto e use o checkpoint existente.
+
+## Piloto de escrita autorizado
+
+Em 10/12, as execuções [inicial](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48613543137)
+e [com reserva para um item](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48613839394)
+pararam antes da transação. O diário contabilizava 62.022 linhas gravadas
+no dia UTC, acima do teto operacional de 12.000 adotado pelo piloto.
+A segunda tentativa reservou 256 linhas para a transação de um item.
+Nenhum limite diário ou plano foi alterado. Os 149 testes Python passaram.
+
+A [consulta posterior](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48613987059)
+confirmou zero itens existentes e zero duplicidades no D1 para a ata do TRT4.
+A nova simulação propôs um item, com zero gravações remotas. O checkpoint
+continuava na página 4 de 04/12, com 424 atas pendentes. O piloto autorizado
+continua pendente de saldo no diário de um dia UTC subsequente.
