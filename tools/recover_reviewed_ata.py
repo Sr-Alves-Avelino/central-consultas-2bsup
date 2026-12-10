@@ -75,6 +75,11 @@ def validate_reviewed(manifest, permission, records, ata_bytes, tr_bytes, tr_tex
         raise ValueError('Lista de itens vazia, duplicada ou sem resposta para cada item revisto.')
     rows=[];normalized=[];total=Decimal(0)
     purchase_id=ident.rsplit('-',1)[0]
+    registered_supplier=supplier_name(manifest['supplierName'])
+    reported_supplier=supplier_name(manifest.get('supplierResultName',manifest['supplierName']))
+    if (reported_supplier!=registered_supplier and
+        (not reported_supplier.endswith(' LT') or registered_supplier!=reported_supplier+'DA')):
+        raise ValueError('Grafia abreviada do fornecedor não comprovada no manifesto.')
     for entry in items:
         n=entry['number'];item,results=records[n]
         if item.get('numeroItem')!=n or not item.get('temResultado'):
@@ -84,7 +89,7 @@ def validate_reviewed(manifest, permission, records, ata_bytes, tr_bytes, tr_tex
             and r.get('numeroControlePNCPCompra')==purchase_id]
         if len(matches)!=1:raise ValueError(f'Resultado ativo não é único para o fornecedor da ata no item {n}.')
         result=matches[0]
-        if supplier_name(result.get('nomeRazaoSocialFornecedor') or '')!=supplier_name(manifest['supplierName']):
+        if supplier_name(result.get('nomeRazaoSocialFornecedor') or '')!=reported_supplier:
             raise ValueError(f'Razão social divergente no item {n}.')
         price=Decimal(str(result['valorUnitarioHomologado']));quantity=Decimal(str(result['quantidadeHomologada']))
         line_total=Decimal(str(result['valorTotalHomologado']))

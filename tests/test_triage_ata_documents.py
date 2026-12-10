@@ -58,6 +58,21 @@ class TriageDocumentTests(unittest.TestCase):
         self.assertEqual(r['recognizedRows'], 2)
         self.assertFalse(self.calls)
 
+    def test_continuation_with_totals_cross_checks_all_rows(self):
+        continuation = '4    Outro item    2    R$ 15,00    R$ 30,00\nTotal:    R$ 22.030,00'
+        original = self.fetch
+        def fetch(path):
+            if '/itens/4' not in path:
+                return original(path)
+            if path.endswith('/resultados'):
+                return [dict(self.result,numeroItem=4,quantidadeHomologada='2',
+                             valorUnitarioHomologado='15',valorTotalHomologado='30')]
+            return dict(numeroItem=4,temResultado=True)
+        self.fetch = fetch
+        result = self.classify('Casa Mix Ltda. 37.429.301/0001-45\n'+ADHESION+'\f'+TABLE+'\f'+continuation)
+        self.assertEqual(result['status'],'cross_checked_candidate')
+        self.assertEqual([(r['item'],r['itemPage']) for r in result['matchedItems']],[(3,2),(4,3)])
+
     def test_denial_overrides_general_permission(self):
         r = self.classify(ADHESION+'\nNão será admitida a adesão.\f'+TABLE)
         self.assertEqual(r['status'], 'permission_conflict_or_restriction')

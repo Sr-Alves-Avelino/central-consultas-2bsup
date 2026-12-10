@@ -78,7 +78,7 @@ def exact_result(results, item, quantity, price, total, purchase, documents, tex
             continue
         if all(x.is_finite() for x in observed) and observed == (quantity, price, total):
             matches.append(row)
-    return len(matches) == 1
+    return matches[0] if len(matches) == 1 else None
 
 
 def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
@@ -119,40 +119,65 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     if not positive:
         return dict(status='adhesion_clause_review_required')
     rows = item_rows(text)
-    if len(rows) != 1:
+    numbers = {row[1] for row in rows}
+    if not 1 <= len(rows) <= 20 or len(numbers) != len(rows):
         return dict(status='item_table_review_required', recognizedRows=len(rows), adhesionPages=positive)
-    page, item, quantity, price, total = rows[0]
-    evidence = dict(item=item, itemPage=page, adhesionPages=positive, documentSHA256=doc['sha256'])
-    if quantity <= 0 or price <= 0 or (total is not None and quantity * price != total):
+    evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'])
+    if any(q <= 0 or price <= 0 or (total is not None and q * price != total)
+           for _, _, q, price, total in rows):
         return dict(status='document_values_review_required', **evidence)
+    if len(rows) > 1:
+        totals = re.findall(rf'^ *Total: *R\$ *({MONEY}) *$', text, re.M | re.I)
+        if (len(totals) != 1 or any(row[4] is None for row in rows)
+            or sum(row[4] for row in rows) != Decimal(totals[0].replace('.', '').replace(',', '.'))):
+            return dict(status='item_table_review_required', recognizedRows=len(rows),
+                        tableIssue='unreconciled_document_total', **evidence)
+        evidence['documentTotal']=totals[0]
     documents = {re.sub(r'\D', '', match) for match in CNPJ.findall(text)}
     purchase = ident.rsplit('-', 1)[0]
     cnpj, seq_year = purchase.split('-1-')
     seq, year = seq_year.split('/')
-    base = f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}/itens/{item}'
-    if stop.is_set():
-        return dict(status='not_attempted_source_retry')
-    details = fetch(base)
-    if stop.is_set():
-        return dict(status='not_attempted_source_retry')
-    results = fetch(base + '/resultados')
-    if (not isinstance(details, dict) or details.get('numeroItem') != item or details.get('temResultado') is not True
-        or not isinstance(results, list) or not exact_result(results, item, quantity, price, quantity * price,
-                                                              purchase, documents, supplier_name(text))):
-        return dict(status='homologation_review_required', **evidence)
-    code = verified_catalogue_code(details)
+    base = f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}/itens'
+    matched = []
+    suppliers = set()
+    normalized_text = supplier_name(text)
+    for page, item, quantity, price, _ in rows:
+        if stop.is_set():
+            return dict(status='not_attempted_source_retry')
+        details = fetch(f'{base}/{item}')
+        if stop.is_set():
+            return dict(status='not_attempted_source_retry')
+        results = fetch(f'{base}/{item}/resultados')
+        match = (exact_result(results, item, quantity, price, quantity * price, purchase,
+                              documents, normalized_text) if isinstance(results, list) else None)
+        if (not isinstance(details, dict) or details.get('numeroItem') != item
+            or details.get('temResultado') is not True or match is None):
+            return dict(status='homologation_review_required', item=item, itemPage=page, **evidence)
+        suppliers.add(match['niFornecedor'])
+        matched.append(dict(item=item,itemPage=page,pncpCatalogueCode=verified_catalogue_code(details) or None))
+    if len(suppliers)!=1:
+        return dict(status='item_table_review_required', recognizedRows=len(rows),
+                    tableIssue='multiple_suppliers', **evidence)
+    if len(matched)==1:
+        evidence.update(matched[0])
+    else:
+        evidence['matchedItems']=matched
     manifest = reviewed.get(ident)
     if (manifest and manifest['ataDocument']['sha256'] == doc['sha256']
-        and len(manifest['items']) == 1 and manifest['items'][0]['number'] == item
-        and manifest['items'][0].get('acceptsAdhesion') is True):
+        and {item['number'] for item in manifest['items']} == numbers
+        and all(item.get('acceptsAdhesion') is True for item in manifest['items'])):
         if stop.is_set():
             return dict(status='not_attempted_source_retry')
         result = recover_live(manifest, fetch)
-        normalized, = result['normalizedRows']
-        return dict(status='reviewed_case_reproduced', pncpCatalogueCode=code or None,
-                    verifiedCatalogueCode=normalized['code'] or None, **evidence)
-    # Extraction only identifies candidates. It cannot certify the whole signed table.
-    return dict(status='cross_checked_candidate', pncpCatalogueCode=code or None, **evidence)
+        codes = {row['item']:row['code'] or None for row in result['normalizedRows']}
+        if len(matched)==1:
+            evidence['verifiedCatalogueCode']=codes[matched[0]['item']]
+        else:
+            for row in matched:
+                row['verifiedCatalogueCode']=codes[row['item']]
+        return dict(status='reviewed_case_reproduced', **evidence)
+    # Extraction identifies candidates and still requires review of the signed scope.
+    return dict(status='cross_checked_candidate', **evidence)
 
 
 def review_case(ident, destination, stop, reviewed):
@@ -173,6 +198,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report',type=Path,required=True)
     parser.add_argument('--control-only',action='store_true')
+    parser.add_argument('--ata',action='append',default=[])
     args = parser.parse_args()
     reviewed = {}
     for path in DOCS.glob('*-manifest.json'):
@@ -181,7 +207,11 @@ def main():
             reviewed[value['pncp']] = value
     controls = ('00509968000148-1-003652/2026-000001', '11806275000133-1-000068/2026-000002',
                 '00394544000185-1-002228/2026-000002')
-    if args.control_only:
+    if args.ata:
+        if args.control_only or not all(ID.fullmatch(ident) for ident in args.ata):
+            parser.error('Identificadores PNCP inválidos ou combinados com --control-only')
+        ids, read = list(dict.fromkeys(args.ata)), 0
+    elif args.control_only:
         ids, read = list(controls), 0
     else:
         config = json.loads((ROOT/'wrangler.json').read_text())

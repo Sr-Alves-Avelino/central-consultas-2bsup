@@ -1,0 +1,83 @@
+{
+  "pncp": "11806275000133-1-000048/2026-000002",
+  "uasg": "158658",
+  "ata": "269/2026",
+  "purchase": "68",
+  "purchaseYear": "2026",
+  "supplierDocument": "24997187000108",
+  "supplierName": "Consulab Distribuidora de Produtos Laboratoriais, Hospitalares e Educacionais Ltda",
+  "supplierResultName": "CONSULAB DISTRIBUIDORA DE PRODUTOS LABORATORIAIS, HOSPITALARES E EDUCACIONAIS LT",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/11806275000133/compras/2026/48/atas/2/arquivos/1",
+    "sha256": "f7b40e2178d60bd3ef2a85fb0da3b63b6e09591632465b9d3dcf5a4f1f92bfbb"
+  },
+  "catalogueDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/11806275000133/compras/2026/48/arquivos/1",
+    "sha256": "cfa09b90d4545bcdc30b65231fbf5c8d7a71ad5debad5cfec45115859a0401db"
+  },
+  "expectedTotal": "11693.70",
+  "catalogueEvidenceRows": "2                   424933                                                                                        unidades       5    R$ 1.389,94   R$ 6.949,70\n3                   424933                                                                                                       5    R$ 901,44     R$ 4.507,20\n22                   602662               ou plástico de alta qualidade); Acabamento com pintura anatômica                Unidade   2   R$ 1.098,77   R$ 2.197,54\n24                   486664                                                                                             Unidade    2    R$ 3.008,50   R$ 6.017,00",
+  "items": [
+    {
+      "number": 2,
+      "code": 424933,
+      "quantity": "5",
+      "price": "900.00",
+      "total": "4500.00",
+      "unit": "Unidade",
+      "description": "Kit – Lâminas Preparadas de Patologia (50 Peças). Lâminas compostas por Trombo Infarto hemorrágico pulmonar Tuberculose renal Carcinoma gástrico Inchaço renal Esteatose hepática Enfisema pulmonar Leiomioma Carcinoma fosforoso Bronquiectasia Arteriosclerose Pneumonia lobar Câncer de cólon Tecido fibroso hipercelular Câncer de pulmão Papiloma cutâneo Pielonefrite Nódulo tireoidiano Galactocele sinistral Neurofibroma retroperitoneal Neurofibroma avançado Espermatocitoma Espermatocitoma (dídimo esquerdo) Tumor estromal maligno metastático peritoneal Endometriose intersticial Linfogranuloma Cirrose hepática Hepatite aguda Neurilemoma (Schwannoma) Sarcoidose de linfonodo mediastinal Tuberculose pulmonar Cistocarcinoma Adenocarcinoma colorretal Esquistossomose hepática Doença de Hodgkin Carcinoma de linfonodo metastático Câncer renal Carcinoma adenoescamoso endometrial Amigdalite crônica Cervicite crônica Prostatite crônica Hiperplasia da próstata Nefrite crônica Carcinoma esofágico Edema pulmonar Abscesso hepático Câncer de ovário Hemangioma cavernoso hepático Colecistite crônica Tecido cicatricial. Deve acompanhar: caixa organizadora para armazenamento das lâminas. Quantidade: 50 lâminas (1 de cada tipo). Prontas para microscopia.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "Durante a vigência da ata, os órgãos e as entidades da Administração Pública federal, estadual, distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 se aplica à ata assinada. O item 2 consta do Anexo I, página 8, que contém quatro itens e total de R$ 11.693,70."
+      }
+    },
+    {
+      "number": 3,
+      "code": 424933,
+      "quantity": "5",
+      "price": "898.74",
+      "total": "4493.70",
+      "unit": "Unidade",
+      "description": "Kit – Lâminas Preparadas de Parasitologia (30 peças). Lâminas compostas por Platelmintos, Nematelmintos e Protozoários. Ovos de Ascaris W.M. Ascaris (Fêmea) X.S. Ascaris (Macho) X.S. Seção de fígado infectada por Schistosome Sec. Seção de pulmão infectada por Schistosome Sec. Fasciolopsis buski C.S. Proglotes com ovos de Taenia sp. W.M. Taenia sp. W.M. Taenia sp. Sec. Nutrição de ovos de tênia Plerocercoide (segundo estágio) W.M. Cisticercoide com escólex W. M. Ovo de Schistosome W.M. Schistosome (Fêmea) Schistosome (Macho) Schistosome (Fêmea e Macho-copulando) W.M. Schistosome- Miracidia W. M. Schistosome Cercaria W.M. Culex sp. (Macho) W.M. Culex sp. (Fêmea) W.M. Boca Culex sp. (Fêmea) W.M. Ovo de Culex W.M. Culex (Pupa) W. M. Culex sp. (Larva) W.M. Ameba proteus W.M. Ácaro W.M. Mosca da fruta W.M. Infecção hepática W.M. Conorchis sinensis W.M. Hirudo nipponia Sec. Deve acompanhar: caixa organizadora para armazenamento das lâminas. Quantidade: 30 lâminas (1 de cada tipo). Prontas para microscopia.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "Durante a vigência da ata, os órgãos e as entidades da Administração Pública federal, estadual, distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 se aplica à ata assinada. O item 3 consta do Anexo I, página 9, que contém quatro itens e total de R$ 11.693,70."
+      }
+    },
+    {
+      "number": 22,
+      "code": 602662,
+      "quantity": "2",
+      "price": "350.00",
+      "total": "700.00",
+      "unit": "Unidade",
+      "description": "Modelo anatômico didático em tamanho natural, em 2 partes (preferencialmente desmontáveis), mostrando fígado com vesícula biliar, pâncreas e duodeno 2 parcialmente dissecado. Composição/estruturas representadas: Fígado com lobos hepáticos; Vesícula biliar; Pâncreas (cabeça, corpo e cauda); Duodeno parcialmente dissecado; Veia cava inferior; Aorta abdominal; Ductos pancreáticos; Vias biliares (quando aplicável) Características técnicas obrigatórias: Escala: tamanho natural (1:1) ou escala informada; Número de partes: mínimo 2 partes desmontáveis/removíveis; Material: resina sintética, PVC ou material plástico resistente, lavável; Montagem: base estável quando aplicável;Identificação: estruturas numeradas ou com legenda; Acabamento: pintura anatômica realística com diferenciação de cores; Garantia: mínimo 12 meses contra defeitos de fabricação; Manual: em português com identificação das estruturas. Especificações gerais aplicáveis a todos os itens: Requisitos de Qualidade: Material sintético resistente (resina, PVC ou plástico de alta qualidade); Acabamento com pintura anatômica realística; Estruturas anatômicas proporcionais e fiéis à anatomia humana; (Descrição completa no TR).",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "Durante a vigência da ata, os órgãos e as entidades da Administração Pública federal, estadual, distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 se aplica à ata assinada. O item 22 consta do Anexo I, página 9, que contém quatro itens e total de R$ 11.693,70."
+      }
+    },
+    {
+      "number": 24,
+      "code": 486664,
+      "quantity": "2",
+      "price": "1000.00",
+      "total": "2000.00",
+      "unit": "Unidade",
+      "description": "Modelo anatômico didático do coração humano ampliado 2 vezes o tamanho natural (2x), descrevendo as principais estruturas cardíacas com grande detalhamento, em 4 partes removíveis. Composição/estruturas representadas: Átrios direito e esquerdo; Ventrículos direito e esquerdo; Septos interatrial e interventricular; Válvulas cardíacas: mitral (bicúspide), tricúspide, pulmonar e aórtica; Músculos papilares; Cordas tendíneas; 2 Grandes vasos quando aplicável (aorta, artéria pulmonar, veias cavas); Características técnicas obrigatórias: Escala: 2 vezes o tamanho natural (2:1);Número de partes: 4 partes removíveis/desmontáveis (parte direita destacável para expor câmaras e válvulas internas; aurícula esquerda e parede do ventrículo removíveis para demonstrar átrio, válvula mitral, ventrículo e músculos papilares); (Descrição completa no TR).",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "Durante a vigência da ata, os órgãos e as entidades da Administração Pública federal, estadual, distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 se aplica à ata assinada. O item 24 consta do Anexo I, página 10, que contém quatro itens e total de R$ 11.693,70."
+      }
+    }
+  ]
+}

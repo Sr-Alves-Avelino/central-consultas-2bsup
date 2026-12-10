@@ -113,6 +113,14 @@ class RecoverReviewedTests(unittest.TestCase):
         self.assertTrue(row['aceitaAdesao'])
         self.assertEqual(row['adhesionEvidence'],item['adhesionEvidence'])
 
+    def test_reviewed_official_supplier_suffix_truncation_preserves_signed_name(self):
+        self.manifest.update(supplierName='Fornecedor LTDA',supplierResultName='Fornecedor LT')
+        self.result['nomeRazaoSocialFornecedor']='Fornecedor LT'
+        self.assertEqual(self.run_case()['rawRows'][0]['nomeRazaoSocialFornecedor'],'Fornecedor LTDA')
+        self.manifest['supplierResultName']='Outro fornecedor LT'
+        with self.assertRaisesRegex(ValueError,'Grafia abreviada'):
+            self.run_case()
+
     def test_supplier_name_allows_official_accent_variation_only(self):
         self.manifest['supplierName']='M&A INOVAÇÕES LTDA'
         self.result['nomeRazaoSocialFornecedor']='M&A INOVACOES LTDA'
