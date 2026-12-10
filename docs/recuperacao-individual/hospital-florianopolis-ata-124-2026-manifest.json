@@ -1,0 +1,37 @@
+{
+  "pncp": "00394452000103-1-020265/2026-000007",
+  "uasg": "160445",
+  "ata": "124/2026",
+  "purchase": "120",
+  "purchaseYear": "2026",
+  "supplierDocument": "17013735000152",
+  "supplierName": "LIDER PAPEL HIGIENICO LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20265/atas/7/arquivos/1",
+    "sha256": "f45d66ff6f8bc3d72be6ff507b5231bc276b24f89ababbe8fcd1c95290c26663"
+  },
+  "catalogueDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20265/arquivos/2",
+    "sha256": "a3fbfcd4d0cd893a31068b99115f1ae5f3cc1d23bbecf93be8eccb7bb4e1670c"
+  },
+  "expectedTotal": "20625.00",
+  "catalogueEvidenceRows": "40 Largura: 10 CM; Tipo: Picotado; Quantidade Folhas: Dupla; Cor: Branca;     301139   Com 4     500    2500 2500   5500   R$ 5,49",
+  "items": [
+    {
+      "number": 40,
+      "code": 301139,
+      "quantity": "5500",
+      "price": "3.75",
+      "total": "20625.00",
+      "unit": "Pacote com 4 rolos",
+      "description": "Papel higiênico, material celulose virgem, comprimento 30 m, largura 10 cm, tipo picotado, folhas duplas, cor branca, extra macio e sem perfume. Marca Íris / Líder Papel Higiênico Ltda. Modelo Branco.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na",
+        "appliesTo": "A cláusula 4.1 foi conferida. A tabela de preços registrados na página 1 contém somente o item 40."
+      }
+    }
+  ]
+}

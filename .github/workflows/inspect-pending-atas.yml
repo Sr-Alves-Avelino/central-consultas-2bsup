@@ -14,7 +14,7 @@ on:
         type: boolean
         default: false
       pilot:
-        description: Conferir o piloto do TRT4 e simular a ata da UNILA
+        description: Conferir os pilotos e simular candidatas com manifesto revisado
         type: boolean
         default: false
       document_triage:

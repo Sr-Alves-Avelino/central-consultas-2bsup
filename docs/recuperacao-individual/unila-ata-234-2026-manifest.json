@@ -1,0 +1,37 @@
+{
+  "pncp": "11806275000133-1-000068/2026-000001",
+  "uasg": "158658",
+  "ata": "234/2026",
+  "purchase": "67",
+  "purchaseYear": "2026",
+  "supplierDocument": "59095876000101",
+  "supplierName": "Trede Center Commerce Ltda",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/11806275000133/compras/2026/68/atas/1/arquivos/1",
+    "sha256": "f385ecda47f293dbf6362e2b3e4844f624c442294a668c2087a9da64458950e3"
+  },
+  "catalogueDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/11806275000133/compras/2026/68/arquivos/1",
+    "sha256": "8eff79c71179e1080dc9622dee899eaf766fe7074d9f60001a6a51f41671dbd7"
+  },
+  "expectedTotal": "62948.24",
+  "catalogueEvidenceRows": "1       625996                                                                                                Unidade             8   R$ 8.601,45   R$ 68.811,60",
+  "items": [
+    {
+      "number": 1,
+      "code": 625996,
+      "quantity": "8",
+      "price": "7868.53",
+      "total": "62948.24",
+      "unit": "Unidade",
+      "description": "Caixa de som 1100 W. Potência de saída mínima de 1100 W RMS; Wi-Fi e Bluetooth 5.3; entradas USB e RCA L/R; entradas duplas para microfone e instrumentos com controle de volume; 2 subwoofers 9”, 2 médios 4” e 2 tweeters 2,75”; controle por aplicativo; à prova de respingos; entrada dupla para microfone/guitarra; alça e rodas; dimensões aproximadas de 45,5 x 105,0 x 44,0 cm (17,9 x 41,3 x 17,3 pol.); cabo de alimentação; bivolt; manual de instruções e garantia mínima de 12 meses.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de",
+        "appliesTo": "A cláusula 4.1 foi conferida. A tabela de preços registrados na página 8 contém somente o item 1."
+      }
+    }
+  ]
+}

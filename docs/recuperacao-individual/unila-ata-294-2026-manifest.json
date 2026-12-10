@@ -1,0 +1,37 @@
+{
+  "pncp": "11806275000133-1-000067/2026-000003",
+  "uasg": "158658",
+  "ata": "294/2026",
+  "purchase": "162",
+  "purchaseYear": "2026",
+  "supplierDocument": "49997888000178",
+  "supplierName": "NOVA ERA IMPORTADORA LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/11806275000133/compras/2026/67/atas/3/arquivos/1",
+    "sha256": "b8b21497a459013dd46002788cd38a62266678191603eaae555cf80c8932b142"
+  },
+  "catalogueDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/11806275000133/compras/2026/67/arquivos/1",
+    "sha256": "d23ded596af5994524f2a2a15c37dadab8372fcec48ce08687a810a9e7f0595a"
+  },
+  "expectedTotal": "75509.00",
+  "catalogueEvidenceRows": "9             Pneu para Ônibus urbano e                       640889                       Unidade   50   R$ 1.545,00   R$ 77.250,00",
+  "items": [
+    {
+      "number": 9,
+      "code": 640889,
+      "quantity": "50",
+      "price": "1510.18",
+      "total": "75509.00",
+      "unit": "Unidade",
+      "description": "Pneu para ônibus urbano e caminhão, 275/80 R22.5, do tipo liso (HT).",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de",
+        "appliesTo": "A cláusula 4.1 foi conferida. A tabela de preços registrados na página 8 contém somente o item 9."
+      }
+    }
+  ]
+}

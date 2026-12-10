@@ -49,9 +49,9 @@ def clause_pages(text, pattern):
 
 def item_rows(text):
     rows = []
+    if not HEADING.search(text):
+        return rows
     for page, content in enumerate(text.split('\f'), 1):
-        if not HEADING.search(content):
-            continue
         for match in ITEM_ROW.finditer(content):
             item = int(match['item'])
             quantity = Decimal(match['quantity'].replace('.', ''))

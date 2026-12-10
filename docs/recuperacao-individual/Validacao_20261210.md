@@ -281,3 +281,26 @@ incluiu exatamente o item 3 da ata 235/2026. A consulta posterior ao
 D1 confirmou CATMAT 402161 e preço unitário de R$ 550,00. A transação
 mediu 28 linhas gravadas, incluindo seus controles. A reconsulta de
 preparo retornou delta zero. Os 151 testes Python passaram no workflow.
+
+### Triagem automatizada de documentos
+
+A opção `document_triage` do workflow de diagnóstico lê os identificadores
+da fila no D1. O extrator baixa os PDFs oficiais em diretório temporário,
+usa o Poppler para localizar cláusulas e tabelas e registra páginas e hashes.
+Para tabelas com uma linha reconhecida, cruza o item e a contratação com
+um único resultado ativo cujo fornecedor, preço, quantidade e total
+correspondam ao documento. A triagem executa duas consultas paralelas por
+vez e interrompe a rodada quando a fonte pede pausa.
+
+O relatório distingue sugestões de novos casos, divergências de adesão
+e documentos ainda em revisão. Uma linha reconhecida pela extração pode
+ser apenas parte de uma tabela complexa. Por isso, os novos casos cruzados
+são candidatos à revisão do vínculo e das condições de adesão. O workflow
+não cria manifestos de inclusão nem grava no D1. O relatório contém apenas
+identidades públicas, metadados e referências às páginas dos documentos.
+
+Nos controles oficiais, a triagem reproduziu os casos revisados da UNILA
+(CATMAT 402161 conferido no termo de referência) e do TRT4 (CATMAT 469793 no
+PNCP). Também localizou na página 2 do PDF do INTO a vedação que contradiz
+o campo de adesão do PNCP. Passaram os 155 testes Python, incluindo a leitura
+de quantidade com ponto de milhar e a retenção de divergências comerciais.

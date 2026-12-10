@@ -51,6 +51,13 @@ class TriageDocumentTests(unittest.TestCase):
         self.assertEqual(row[1:3], (1, 1291))
         self.assertIsNone(row[4])
 
+    def test_continuation_page_without_header_prevents_single_item_classification(self):
+        continuation = '4    Outro item    2    R$ 15,00    R$ 30,00'
+        r = self.classify(ADHESION+'\f'+TABLE+'\f'+continuation)
+        self.assertEqual(r['status'], 'item_table_review_required')
+        self.assertEqual(r['recognizedRows'], 2)
+        self.assertFalse(self.calls)
+
     def test_denial_overrides_general_permission(self):
         r = self.classify(ADHESION+'\nNão será admitida a adesão.\f'+TABLE)
         self.assertEqual(r['status'], 'permission_conflict_or_restriction')
