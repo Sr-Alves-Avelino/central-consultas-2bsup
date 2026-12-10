@@ -250,3 +250,26 @@ A [conferência posterior em leitura](https://github.com/Sr-Alves-Avelino/centra
 confirmou progresso dentro da página 4 de 04/12, com duas atas e sete
 itens incluídos e 427 pendências. A ata do TRT4 continua com um item e
 zero duplicidades.
+
+### Revisão dos quatro casos da segunda rodada
+
+A triagem em leitura recuperou os quatro PDFs oficiais. O Anexo I da ata
+235/2026 da UNILA (UASG 158658, pregão 67/2026) registra somente o item 3,
+um micro-ondas. A cláusula 4.1 começa na página 1 e termina na página 2.
+Ela prevê a adesão de órgãos não participantes, sujeita à consulta e à
+aceitação do gerenciador e do fornecedor. O Anexo I identifica o item
+na página 8. O PNCP confirmou fornecedor, 40 unidades e R$ 550,00 por
+unidade. A linha do item no termo de referência confirma o CATMAT 402161,
+ausente no detalhe do item no PNCP. O manifesto guarda os hashes e
+as evidências da ata e do termo de referência oficial.
+
+As atas 726/2026 do IF Farroupilha, 84/2026 da UFPE e 286/2026 do 50º BIS
+têm PDF acessível e cláusula geral de adesão. Continuam em revisão:
+a triagem não concluiu o cruzamento de todos os itens e fornecedores
+da tabela registrada com os resultados homologados.
+
+O [diagnóstico de leitura e simulação](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48628492900)
+confirmou ausência da UNILA no D1 e simulou uma inclusão sem duplicidades.
+A repetição preservou a linha do item. O TRT4 continuou com um único
+registro. O diagnóstico leu 1.401 linhas no D1, levou 19,68 s para os
+dois casos e fez zero gravações remotas. A fila continuava com 427 atas.
