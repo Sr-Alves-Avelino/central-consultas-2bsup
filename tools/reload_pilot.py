@@ -54,8 +54,8 @@ def apply_prepared(client,ident,prepared,plan='free',expected=None):
     if not meta.get('initialLoadComplete') or not state:raise ValueError('Carga inicial ou estado do bloco ausente.')
     writes,delta,changed=prepared
     before=client.rows('SELECT count(*) n FROM items WHERE ata_id=(SELECT id FROM atas WHERE pncp=?)',ident)[0]['n']
-    if expected and (before!=0 or delta!=1 or not changed):
-        raise ValueError('Piloto individual exige a inclusão de exatamente um item em ata ainda ausente.')
+    if expected and (before!=0 or delta!=len(expected) or not changed):
+        raise ValueError('Piloto individual exige a inclusão dos itens autorizados em ata ainda ausente.')
     if before and not changed:return dict(status='already_current',pncp=ident,items=before,insertedItems=0)
     if not 0<=before+delta<=20:raise ValueError('Piloto limitado a vinte itens por ata.')
     day=dt.datetime.now(dt.timezone.utc).date().isoformat()
@@ -63,7 +63,7 @@ def apply_prepared(client,ident,prepared,plan='free',expected=None):
     spent=usage(client,day)
     reserve=(27000 if plan=='paid' else 7000)
     if expected:
-        # The guarded single-item batch touches one catalogue item, its evidence,
+        # The guarded batch touches only the authorised catalogue items, its evidence,
         # bounded metadata and the journal. Allow for indexes and accounting.
         reserve=256
     print(json.dumps(dict(day=day,sharedWritesUsed=spent,sharedWriteBudget=budget,
@@ -89,7 +89,7 @@ def apply_prepared(client,ident,prepared,plan='free',expected=None):
     client.batch([query('UPDATE federal_refresh_batches SET rows_written=?,rows_read=? WHERE cycle=? AND step=0 AND rows_written IS NULL',cost+10,reads+100,cycle)])
     rows=client.rows('SELECT i.item,i.code,i.price FROM items i JOIN atas a ON a.id=i.ata_id WHERE a.pncp=? ORDER BY i.item',ident)
     if len(rows)!=before+delta:raise RuntimeError('Conferência posterior de quantidade reprovada; não repetir.')
-    if expected and rows!=[expected]:
+    if expected and rows!=expected:
         raise RuntimeError('Conferência posterior do item reprovada; não repetir.')
     return dict(status='published_and_verified',pncp=ident,items=len(rows),insertedItems=delta,rowsWritten=cost,verifiedRows=rows)
 
@@ -102,13 +102,20 @@ def main():
     selection.add_argument('--trt4-single-item',action='store_true')
     selection.add_argument('--unila-single-item',action='store_true')
     selection.add_argument('--triage-single-item',action='store_true')
+    selection.add_argument('--unila-269',action='store_true')
     args=parser.parse_args();manifest=json.loads(args.manifest.read_text());ident=manifest['pncp']
     config=json.loads((ROOT/'wrangler.json').read_text());binding=next(d for d in config['d1_databases'] if d['binding']=='DB')
     client=D1(config['account_id'],binding['database_id'],os.environ.get('CLOUDFLARE_API_TOKEN',''))
     expected=None
     publication_window=None
-    if args.trt4_single_item or args.unila_single_item or args.triage_single_item:
-        if args.triage_single_item:
+    units=None
+    if args.trt4_single_item or args.unila_single_item or args.triage_single_item or args.unila_269:
+        if args.unila_269:
+            authorized='11806275000133-1-000048/2026-000002'
+            supplier='24997187000108'
+            values=((2,424933,'900'),(3,424933,'898.74'),(22,602662,'350'),(24,486664,'1000'))
+            units=[(5,'Unidade'),(5,'Unidade'),(2,'Unidade'),(2,'Unidade')]
+        elif args.triage_single_item:
             approved={
                 '00394452000103-1-020265/2026-000007':(40,301139,'3.75','17013735000152',5500,'Pacote com 4 rolos'),
                 '11806275000133-1-000067/2026-000003':(9,640889,'1510.18','49997888000178',50,'Unidade'),
@@ -118,33 +125,35 @@ def main():
                 raise ValueError('Ata fora do lote autorizado.')
             number,code,price,supplier,quantity,unit=approved[ident]
             authorized=ident
-            expected=dict(item=number,code=code,price=price)
+            values=((number,code,price),)
+            units=[(quantity,unit)]
         elif args.unila_single_item:
             authorized='11806275000133-1-000068/2026-000002'
-            expected=dict(item=3,code=402161,price='550')
+            values=((3,402161,'550'),)
             supplier='37429301000145'
-            quantity,unit=40,'Unidade'
+            units=[(40,'Unidade')]
         else:
             authorized='00509968000148-1-003652/2026-000001'
-            expected=dict(item=1,code=469793,price='7905')
+            values=((1,469793,'7905'),)
             supplier='12477490000281'
-        if ident!=authorized or [i['number'] for i in manifest['items']]!=[expected['item']]:
-            raise ValueError('Ata ou item diferente da autorização do piloto.')
+        expected=[dict(item=number,code=code,price=price) for number,code,price in values]
+        if ident!=authorized or [i['number'] for i in manifest['items']]!=[row['item'] for row in expected]:
+            raise ValueError('Ata ou itens diferentes da autorização do piloto.')
         publication_window=(NEW_START,NEW_END)
     check(client)
     prepared=prepare_with_fallback(client,ident,publication_window=publication_window)
     if expected:
         evidence=[json.loads(statement['params'][1]) for statement in prepared[0]
                   if statement['params'] and statement['params'][0]=='reviewed-recovery:'+ident]
-        if (len(evidence)!=1 or
-            [(r['numeroItem'],r['codigoItem'],r['niFornecedor'],r['aceitaAdesao']) for r in evidence[0]['rawRows']]
-                !=[(expected['item'],expected['code'],supplier,True)] or
-            Decimal(evidence[0]['rawRows'][0]['valorUnitario'])!=Decimal(expected['price'])):
-            raise ValueError('Evidência oficial diferente do item, CATMAT, fornecedor ou preço autorizados.')
-        if args.unila_single_item or args.triage_single_item:
-            row=evidence[0]['rawRows'][0]
-            if Decimal(row['quantidadeRegistrada'])!=quantity or row['unidadeMedida']!=unit:
-                raise ValueError('Quantidade registrada ou unidade divergiu da revisão.')
+        if len(evidence)!=1:
+            raise ValueError('Evidência documental ausente ou ambígua.')
+        rows=evidence[0]['rawRows']
+        actual=[(r['numeroItem'],r['codigoItem'],Decimal(r['valorUnitario']),r['niFornecedor'],r['aceitaAdesao']) for r in rows]
+        target=[(r['item'],r['code'],Decimal(r['price']),supplier,True) for r in expected]
+        if actual!=target:
+            raise ValueError('Evidência oficial diferente dos itens, códigos, fornecedor ou preços autorizados.')
+        if units and [(Decimal(r['quantidadeRegistrada']),r['unidadeMedida']) for r in rows]!=units:
+            raise ValueError('Quantidade registrada ou unidade divergiu da revisão.')
 
     if not args.apply:print(json.dumps(dict(status='validated_preview',itemDelta=prepared[1],remoteWrites=0)));return
     plan='paid' if expected or window()['active'] else 'free'

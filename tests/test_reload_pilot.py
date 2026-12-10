@@ -38,10 +38,10 @@ class ReloadPilotTests(unittest.TestCase):
         expected=dict(item=int(item['numeroItem']),code=item['codigoItem'],price=item['valorUnitario'])
         with patch('reload_pilot.usage',return_value=11745):
             with self.assertRaisesRegex(RuntimeError,'Orçamento compartilhado'):
-                apply_prepared(self.client,NEW_ID,prepared,expected=expected)
+                apply_prepared(self.client,NEW_ID,prepared,expected=[expected])
         self.assertEqual(self.client.rows('SELECT count(*) n FROM items')[0]['n'],0)
         with patch('reload_pilot.usage',return_value=11744):
-            result=apply_prepared(self.client,NEW_ID,prepared,expected=expected)
+            result=apply_prepared(self.client,NEW_ID,prepared,expected=[expected])
         self.assertEqual(result['insertedItems'],1)
         self.assertEqual(result['verifiedRows'],[expected])
 
