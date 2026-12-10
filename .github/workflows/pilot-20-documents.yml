@@ -1,0 +1,61 @@
+name: Piloto documental 20 atas
+on:
+  push:
+    branches: [audit/d1-readonly-20261210]
+    paths: [.github/workflows/pilot-20-documents.yml]
+jobs:
+  documents:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Extrair documentos oficiais
+        env:
+          PYTHONPATH: tools
+        run: |
+          mkdir -p evidence
+          python -u - <<'PY'
+          import json,re,time,urllib.request,hashlib,subprocess,pathlib,collections
+          from refresh_federal import pncp
+          groups={'00038174000143-1-000409/2026':[1,2,3,4,5],'00348003000110-1-001184/2026':[1,2,3],'00348003000110-1-001218/2026':[1],'00348003000110-1-001317/2026':[9,10,11],'00348003000110-1-001337/2026':[1,2,3,4,5,6],'00348003000110-1-001415/2026':[11],'00348003000110-1-001538/2026':[1]}
+          counts=collections.Counter()
+          for purchase,atas in groups.items():
+              cnpj,seq,year=re.fullmatch(r'(\d+)-1-(\d+)/(\d+)',purchase).groups()
+              base=f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}'
+              for n in atas:
+                  ident=f'{purchase}-{n:06d}'
+                  start=time.monotonic()
+                  report={'pncp':ident,'documents':[]}
+                  try:
+                      files=pncp(base+f'/atas/{n}/arquivos')
+                      if not isinstance(files,list):raise ValueError('Unexpected document list')
+                      for j,f in enumerate(files[:10]):
+                          url=f.get('url') or f.get('uri')
+                          if not url or not url.startswith('https://pncp.gov.br/'):
+                              report['documents'].append({'metadata':f,'status':'url_unresolved'})
+                              continue
+                          with urllib.request.urlopen(url,timeout=40) as response: body=response.read(20000001)
+                          if len(body)>20000000 or not body.startswith(b'%PDF'):
+                              report['documents'].append({'status':'not_pdf','url':url});continue
+                          p=pathlib.Path('evidence')/(ident.replace('/','_')+f'-{j}.pdf')
+                          p.write_bytes(body)
+                          txt=p.with_suffix('.txt')
+                          subprocess.run(['pdftotext','-layout',str(p),str(txt)],check=True,timeout=40)
+                          content=txt.read_text(errors='replace')
+                          report['documents'].append({'url':url,'sha256':hashlib.sha256(body).hexdigest(),'characters':len(content.strip()),'catalogue_mentions':len(re.findall(r'CATMAT|CATSER',content,re.I)),'status':'text_available' if len(content.strip())>100 else 'ocr_required'})
+                      status='text_available' if any(d['status']=='text_available' for d in report['documents']) else 'document_pending'
+                  except Exception as e:
+                      status='error';report['error']=str(e)
+                  counts[status]+=1
+                  report.update(status=status,seconds=round(time.monotonic()-start,2))
+                  print('RESULT',json.dumps(report,ensure_ascii=False),flush=True)
+                  (pathlib.Path('evidence')/(ident.replace('/','_')+'.json')).write_text(json.dumps(report,ensure_ascii=False))
+          print('SUMMARY',json.dumps(dict(counts=counts,validated_for_insertion=0,executed_writes=0)),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-document-evidence
+          path: evidence/
