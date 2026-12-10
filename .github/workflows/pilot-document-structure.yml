@@ -1,0 +1,55 @@
+name: Piloto estrutura documental
+on:
+  push:
+    branches: [audit/d1-readonly-20261210]
+    paths: [.github/workflows/pilot-document-structure.yml]
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - env:
+          PYTHONPATH: tools
+        run: |
+          python -u - <<'PY'
+          import json,re,urllib.request,subprocess,tempfile,collections
+          from refresh_federal import pncp
+          groups={'00038174000143-1-000409/2026':[1,2,3,4,5],'00348003000110-1-001184/2026':[1,2,3],'00348003000110-1-001218/2026':[1],'00348003000110-1-001317/2026':[9,10,11],'00348003000110-1-001337/2026':[1,2,3,4,5,6],'00348003000110-1-001415/2026':[11],'00348003000110-1-001538/2026':[1]}
+          def extract(f):
+              url=f.get('url') or f.get('uri')
+              if not url or not url.startswith('https://pncp.gov.br/'):return ''
+              with urllib.request.urlopen(url,timeout=40) as r: b=r.read(20000001)
+              if len(b)>20000000 or not b.startswith(b'%PDF'):return ''
+              with tempfile.NamedTemporaryFile(suffix='.pdf') as p:
+                  p.write(b);p.flush()
+                  return subprocess.check_output(['pdftotext','-layout',p.name,'-'],timeout=40).decode(errors='replace')
+          for purchase,atas in groups.items():
+              cnpj,seq,year=re.fullmatch(r'(\d+)-1-(\d+)/(\d+)',purchase).groups()
+              base=f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}'
+              try:
+                  docs=pncp(base+'/arquivos')
+                  print('PURCHASE_DOCS',purchase,json.dumps(docs,ensure_ascii=False)[:12000])
+                  for f in docs[:20]:
+                      title=str(f.get('titulo') or f.get('tipoDocumentoNome') or '')
+                      if re.search(r'termo de refer|edital|anexo',title,re.I):
+                          try:
+                              t=extract(f); lines=t.splitlines()
+                              hits=[i for i,l in enumerate(lines) if re.search(r'CATMAT|CATSER|c[oó]digo.{0,15}cat[aá]logo',l,re.I)]
+                              print('CATALOG_EVIDENCE',purchase,title,len(t),len(hits),json.dumps([lines[max(0,i-1):i+5] for i in hits[:4]],ensure_ascii=False))
+                          except Exception as e: print('DOC_ERROR',purchase,str(e))
+              except Exception as e: print('PURCHASE_ERROR',purchase,str(e))
+              for n in atas:
+                  ident=f'{purchase}-{n:06d}'
+                  try:
+                      docs=pncp(base+f'/atas/{n}/arquivos')
+                      t=extract(docs[0]);lines=t.splitlines()
+                      hits=[i for i,l in enumerate(lines) if re.search(r'\b(item|itens|quantidade|unit[aá]rio|especifica[cç][aã]o)\b',l,re.I)]
+                      first=next((i for i in hits if re.search(r'item|quantidade|unit[aá]rio',lines[i],re.I) and len(lines[i])<180),0)
+                      print('ATA_EVIDENCE',ident,json.dumps(lines[max(0,first-5):first+45],ensure_ascii=False))
+                  except Exception as e: print('ATA_ERROR',ident,str(e))
+          print('SUMMARY',json.dumps({'sample':20,'validated_for_insertion':0,'executed_writes':0}))
+          PY
