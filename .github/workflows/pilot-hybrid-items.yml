@@ -1,0 +1,60 @@
+name: Piloto hibrido documental
+on:
+  push:
+    branches: [audit/d1-readonly-20261210]
+    paths: [.github/workflows/pilot-hybrid-items.yml]
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - env:
+          PYTHONPATH: tools
+        run: |
+          python -u - <<'PY'
+          import json,re,urllib.request,subprocess,tempfile,collections
+          from refresh_federal import pncp
+          groups={'00038174000143-1-000409/2026':[1,2,3,4,5],'00348003000110-1-001184/2026':[1,2,3],'00348003000110-1-001218/2026':[1],'00348003000110-1-001317/2026':[9,10,11],'00348003000110-1-001337/2026':[1,2,3,4,5,6],'00348003000110-1-001415/2026':[11],'00348003000110-1-001538/2026':[1]}
+          def extract(f):
+              url=f.get('url') or f.get('uri')
+              if not url or not url.startswith('https://pncp.gov.br/'):return ''
+              with urllib.request.urlopen(url,timeout=40) as r: b=r.read(20000001)
+              if len(b)>20000000 or not b.startswith(b'%PDF'):return ''
+              with tempfile.NamedTemporaryFile(suffix='.pdf') as p:
+                  p.write(b);p.flush()
+                  return subprocess.check_output(['pdftotext','-layout',p.name,'-'],timeout=40).decode(errors='replace')
+          import pathlib
+          out=pathlib.Path('hybrid-evidence');out.mkdir(exist_ok=True)
+          for purchase,atas in groups.items():
+              cnpj,seq,year=re.fullmatch(r'(\d+)-1-(\d+)/(\d+)',purchase).groups()
+              base=f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}'
+              folder=out/purchase.replace('/','_');folder.mkdir(exist_ok=True)
+              try:
+                  items=pncp(base+'/itens')
+                  (folder/'items.json').write_text(json.dumps(items,ensure_ascii=False))
+                  for f in pncp(base+'/arquivos')[:20]:
+                      if re.search(r'edital|termo de refer|anexo',str(f.get('titulo','')),re.I):
+                          t=extract(f)
+                          (folder/('catalog-'+str(f.get('sequencialDocumento',0))+'.txt')).write_text(t)
+                  print('PURCHASE',purchase,'items',len(items))
+              except Exception as e:print('PURCHASE_ERROR',purchase,str(e))
+              for n in atas:
+                  try:
+                      t=extract(pncp(base+f'/atas/{n}/arquivos')[0])
+                      (folder/f'ata-{n}.txt').write_text(t)
+                      lines=t.splitlines()
+                      titles=[l.strip() for l in lines if re.search(r'Ata de Registro de Pre[cç]o.*\bitens?\b',l,re.I)]
+                      suppliers=sorted(set(re.findall(r'\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b',t)))
+                      print('EVIDENCE',json.dumps({'purchase':purchase,'ata':n,'titles':list(dict.fromkeys(titles))[:3],'corporate_ids':suppliers,'text_chars':len(t)},ensure_ascii=False))
+                  except Exception as e:print('ATA_ERROR',purchase,n,str(e))
+          print('SUMMARY',json.dumps({'validated_for_insertion':0,'executed_writes':0}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hybrid-evidence
+          path: hybrid-evidence/
+          retention-days: 3
