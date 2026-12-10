@@ -72,6 +72,20 @@ class RecoverReviewedTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Documento de catálogo ausente'):
             self.run_case(tr=b'', text='')
 
+    def test_same_pncp_item_can_supply_official_catalogue_code(self):
+        self.manifest['items'][0].pop('code')
+        self.manifest.pop('catalogueDocument')
+        self.records[20][0].update(catalogo={'id':1},catalogoCodigoItem='654321')
+        result=self.run_case(tr=b'',text='')
+        self.assertEqual(result['normalizedRows'][0]['code'],654321)
+        self.assertEqual(result['rawRows'][0]['catalogueCodeSource'],'PNCP/catalogoCodigoItem')
+        self.assertIsNone(result['rawRows'][0]['aceitaAdesao'])
+
+    def test_local_catalogue_code_disagreement_is_visible(self):
+        self.records[20][0].update(catalogo={'id':1},catalogoCodigoItem='654321')
+        with self.assertRaisesRegex(ValueError,'Código divergente'):
+            self.run_case()
+
     def test_live_missing_code_does_not_download_catalogue(self):
         self.manifest['items'][0]['code'] = 0
         self.manifest.pop('catalogueDocument')
@@ -88,6 +102,14 @@ class RecoverReviewedTests(unittest.TestCase):
         self.manifest['reviewedCompleteItemList']=True
         self.manifest['items'].append(copy.deepcopy(self.manifest['items'][0]))
         with self.assertRaises(ValueError):self.run_case()
+
+    def test_supplier_name_allows_official_accent_variation_only(self):
+        self.manifest['supplierName']='M&A INOVAÇÕES LTDA'
+        self.result['nomeRazaoSocialFornecedor']='M&A INOVACOES LTDA'
+        self.assertEqual(self.run_case()['normalizedRows'][0]['name'],'M&A INOVAÇÕES LTDA')
+        self.result['nomeRazaoSocialFornecedor']='M&A INOVACOES S/A'
+        with self.assertRaisesRegex(ValueError,'Razão social divergente'):
+            self.run_case()
 
     def test_current_eligibility_is_required(self):
         original=copy.deepcopy(self.permission)

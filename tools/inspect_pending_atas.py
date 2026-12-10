@@ -145,6 +145,8 @@ def main():
         if result.get('retryAt') or 'HTTP 429' in result.get('message',''):
             print(json.dumps({'inspectionStopped':'source_retry','remaining':len(rows)-len(results)}),flush=True)
             break
-    print(json.dumps(dict(remoteWrites=0,totalPending=len(rows),examined=len(results),statuses=dict(Counter(r['status'] for r in results)))),flush=True)
+    print(json.dumps(dict(remoteWrites=0,d1RowsRead=meter.reads,seconds=round(time.monotonic()-started,2),
+        checkpoint=checkpoint,totalPending=len(rows),examined=len(results),
+        statuses=dict(Counter(r['status'] for r in results)))),flush=True)
 
 if __name__=='__main__':main()

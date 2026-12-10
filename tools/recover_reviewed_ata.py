@@ -8,6 +8,7 @@ import datetime as dt
 import hashlib
 import json
 import re
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -30,6 +31,19 @@ def reviewed_documents(manifest, prefix, ata):
         if url.scheme!='https' or url.hostname!='pncp.gov.br' or not url.path.startswith(expected):
             raise ValueError('Documento não pertence à ata/compra confirmada: '+field)
         yield field
+
+
+def supplier_name(value):
+    letters=unicodedata.normalize('NFD',value.upper())
+    return ' '.join(''.join(c for c in letters if not unicodedata.combining(c)).split())
+
+
+def verified_catalogue_code(item):
+    catalogue=item.get('catalogo')
+    value=str(item.get('catalogoCodigoItem') or '')
+    if isinstance(catalogue,dict) and catalogue.get('id')==1 and re.fullmatch(r'[0-9]{1,10}',value):
+        return int(value)
+    return 0
 
 
 def validate_reviewed(manifest, permission, records, ata_bytes, tr_bytes, tr_text, as_of):
@@ -70,7 +84,7 @@ def validate_reviewed(manifest, permission, records, ata_bytes, tr_bytes, tr_tex
             and r.get('numeroControlePNCPCompra')==purchase_id]
         if len(matches)!=1:raise ValueError(f'Resultado ativo não é único para o fornecedor da ata no item {n}.')
         result=matches[0]
-        if result.get('nomeRazaoSocialFornecedor','').strip().upper()!=manifest['supplierName'].strip().upper():
+        if supplier_name(result.get('nomeRazaoSocialFornecedor') or '')!=supplier_name(manifest['supplierName']):
             raise ValueError(f'Razão social divergente no item {n}.')
         price=Decimal(str(result['valorUnitarioHomologado']));quantity=Decimal(str(result['quantidadeHomologada']))
         line_total=Decimal(str(result['valorTotalHomologado']))
@@ -83,6 +97,11 @@ def validate_reviewed(manifest, permission, records, ata_bytes, tr_bytes, tr_tex
         if code is None:code=0
         if type(code) is not int or code<0 or (code>0 and not re.search(r'^\s*'+str(n)+r'\s+[^\n]*\b'+str(code)+r'\b',tr_text,re.M)):
             raise ValueError(f'CATMAT/CATSER não confirmado na linha do item {n} no TR.')
+        catalogue_code=verified_catalogue_code(item)
+        if code>0 and catalogue_code>0 and code!=catalogue_code:
+            raise ValueError(f'Código divergente entre o TR e o catálogo oficial do item {n}: {code} e {catalogue_code}.')
+        code_source='reviewed_catalogue_document' if code else 'PNCP/catalogoCodigoItem' if catalogue_code else None
+        code=code or catalogue_code
         kinds={'M':'Material','S':'Servico'}
         kind=kinds.get(item.get('materialOuServico'))
         if kind is None:raise ValueError(f'Tipo de item não confirmado: {n}.')
@@ -99,6 +118,7 @@ def validate_reviewed(manifest, permission, records, ata_bytes, tr_bytes, tr_tex
             unidadeMedida=entry['unit'])
         normalized.append(normalize(row,as_of))
         row['aceitaAdesao']=adhesion
+        row['catalogueCodeSource']=code_source
         rows.append(row);total+=line_total
     if total!=Decimal(manifest['expectedTotal']):raise ValueError('Total geral não corresponde ao documento da ata.')
     return dict(status='recovered_and_cross_checked',pncp=ident,remoteWrites=0,items=len(rows),total=str(total),

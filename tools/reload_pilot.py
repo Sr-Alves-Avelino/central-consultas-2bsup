@@ -30,6 +30,12 @@ def prepare_with_fallback(client,ident,fetch=pncp,compras=None,publication_windo
         except (ValueError,KeyError,TypeError) as failure:
             raise SourceError(str(failure),code='reviewed_document_validation_failed',stage='document_fallback') from None
         rows=recovered['rawRows']
+        unconfirmed=[row['numeroItem'] for row in rows if row['aceitaAdesao'] is None]
+        if unconfirmed:
+            raise SourceError('Ata documental sem permissão de adesão confirmada para todos os itens revisados.',
+                code='item_adhesion_unconfirmed',stage='document_fallback',
+                details={'items':unconfirmed,'reviewedItems':len(rows),
+                         'itemsWithoutCode':sum(row['codigoItem']==0 for row in rows)})
         def reviewed_source(path,params):
             values=[dict(rows[0],quantidadeItens=len(rows))] if path=='1.1_consultarARP_Id' else rows
             return dict(resultado=values,totalRegistros=len(values),totalPaginas=1)

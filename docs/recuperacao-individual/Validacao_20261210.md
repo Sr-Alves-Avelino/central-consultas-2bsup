@@ -19,8 +19,10 @@ faz a rotina avançar o cursor sem reimportar a ata.
   considera apenas valores positivos. A busca por descrição e UASG inclui
   os itens com código ausente.
 - A recuperação documental aceita um manifesto sem TR quando nenhum item
-  informa código. Quando houver código, o TR oficial com hash confirmado e a
-  linha revisada daquele item continuam obrigatórios.
+  informa código vindo do TR. Códigos declarados no manifesto exigem o TR
+  oficial com hash confirmado e a linha revisada daquele item. Na falta desse
+  código, o item exato no PNCP pode informar o código do catálogo Compras.gov.br.
+  Qualquer divergência entre esses dois códigos fica pendente para conferência.
 - Preserve o catálogo GOV e seu checkpoint. Para o recorte ausente, use
   o PNCP para identidade, publicação, vigência, situação e esfera federal.
   Consulte os itens no módulo ARP por identificador exato e use o cruzamento
@@ -34,8 +36,11 @@ faz a rotina avançar o cursor sem reimportar a ata.
 
 ## Amostra de fontes
 
-O índice GOV apresentou a pasta `2026/` com data de 10/10/2026. O índice,
-sozinho, não comprova a data dos arquivos dentro da pasta. Foram reconsultados
+A pasta GOV `2026/` lista os arquivos de atas e itens com data de 05/12/2026.
+O CSV de atas contém 85.091 linhas. As datas máximas de inclusão, atualização
+e assinatura informadas no conteúdo são 04/09/2026, 04/09/2026 e 20/10/2026,
+respectivamente. Nenhum dos cinco identificadores apareceu nesse CSV.
+Foram reconsultados
 cinco casos de órgãos distintos do relatório arquivado, todos publicados no
 recorte. Os detalhes oficiais confirmaram esfera federal, vigência e permissão
 no nível da ata. Os PDFs coincidiram com os hashes arquivados.
@@ -55,3 +60,25 @@ comercial e a permissão aos itens específicos. A busca pública da aplicação
 devolveu HTTP 403 para as requisições feitas neste ambiente. Use o workflow
 **Analisar erros individuais de atas**, opção `sample: true`, para executar
 somente SELECTs no D1, medir leituras e simular o preparo da transação.
+
+## Resultado da simulação
+
+A execução de [diagnóstico D1](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48609461691)
+encontrou 424 atas na fila, zero itens existentes para os cinco identificadores
+e zero duplicidades por ata, item e documento do fornecedor nesses casos.
+As cinco atas foram mantidas pendentes. Foram feitas zero gravações no D1.
+
+Na ata 00137/2026 da Embrapa, o PDF vinculou os itens 1 e 11 ao fornecedor
+da ata. Os resultados homologados do PNCP confirmaram fornecedor, preço,
+quantidade, total e contratação. A razão social difere apenas nos acentos.
+Os CATMAT 461603 e 484132 vieram do catálogo oficial no PNCP. A simulação
+validou os dados comerciais em 2,91 s e produziu zero inclusões e zero
+gravações projetadas. Os dois itens continuam com permissão individual
+pendente. Para as outras quatro atas, falta completar a revisão comercial
+e de adesão. São cinco atas elegíveis no nível do cabeçalho, dois itens
+comercialmente validados, zero sem CATMAT entre esses dois e uma diferença
+de grafia do fornecedor resolvida sem divergência de código.
+
+A janela de aceleração registrada em `initial_load.py` encerrou em 09/12 às
+23h59 de Brasília. A retomada em produção continua condicionada à aprovação
+dos testes com itens aptos e à autorização do proprietário.
