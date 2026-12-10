@@ -1,0 +1,27 @@
+name: Auditoria D1 somente leitura
+on:
+  push:
+    branches: [audit/d1-readonly-20261210]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testar leitura e identificar esquema
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request
+          c=json.load(open('wrangler.json'))
+          url='https://api.cloudflare.com/client/v4/accounts/'+c['account_id']+'/d1/database/'+c['d1_databases'][0]['database_id']+'/query'
+          sql="SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+          req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+          with urllib.request.urlopen(req,timeout=60) as r:
+              result=json.load(r)
+          if not result.get('success'): raise RuntimeError('D1 query failed')
+          print(json.dumps(result['result'],ensure_ascii=False))
+          PY
