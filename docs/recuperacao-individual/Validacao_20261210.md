@@ -194,3 +194,11 @@ confirmou zero itens existentes e zero duplicidades no D1 para a ata do TRT4.
 A nova simulação propôs um item, com zero gravações remotas. O checkpoint
 continuava na página 4 de 04/12, com 424 atas pendentes. O piloto autorizado
 continua pendente de saldo no diário de um dia UTC subsequente.
+
+O proprietário autorizou o perfil pago para o piloto do TRT4. A execução
+[48614578461](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48614578461)
+usou o orçamento operacional pago já previsto no código e confirmou a
+inclusão de exatamente um item no D1. A transação mediu 28 linhas gravadas.
+A consulta posterior retornou item 1, CATMAT 469793 e preço unitário de
+R$ 7.905,00. A reconsulta de preparo teve delta zero. Os 149 testes Python
+passaram no workflow. O perfil pago foi aplicado a este piloto manual.
