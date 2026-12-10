@@ -14,7 +14,7 @@ on:
         type: boolean
         default: false
       pilot:
-        description: Simular somente a ata 08/2026 do TRT4
+        description: Conferir o piloto do TRT4 e simular a ata da UNILA
         type: boolean
         default: false
 permissions:
@@ -37,7 +37,7 @@ jobs:
         run: |
           if [[ ${{ inputs.pilot == true }} == true ]]; then
             python -u tools/inspect_pending_atas.py --queue new_atas --sample \
-              --sample-list docs/recuperacao-individual/amostra-trt4-20261210.json
+              --sample-list docs/recuperacao-individual/amostra-pilotos-20261210.json
           elif [[ ${{ inputs.follow_up == true }} == true ]]; then
             python -u tools/inspect_pending_atas.py --queue new_atas --sample \
               --sample-list docs/recuperacao-individual/amostra-seguimento-20261210.json

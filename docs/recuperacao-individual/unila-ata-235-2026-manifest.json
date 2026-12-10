@@ -1,0 +1,37 @@
+{
+  "pncp": "11806275000133-1-000068/2026-000002",
+  "uasg": "158658",
+  "ata": "235/2026",
+  "purchase": "67",
+  "purchaseYear": "2026",
+  "supplierDocument": "37429301000145",
+  "supplierName": "Casa Mix Ltda",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/11806275000133/compras/2026/68/atas/2/arquivos/1",
+    "sha256": "69e7b366c44d41938189eccc429631819f8ac26c5c18a058a0200d1ef46b664c"
+  },
+  "catalogueDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/11806275000133/compras/2026/68/arquivos/1",
+    "sha256": "8eff79c71179e1080dc9622dee899eaf766fe7074d9f60001a6a51f41671dbd7"
+  },
+  "expectedTotal": "22000.00",
+  "catalogueEvidenceRows": "  3     402161 descongelamento de pratos prontos, ajuste de potência, timer, relógio, trava de segurança, potência mínima de 800 W. Manual Unidade       40",
+  "items": [
+    {
+      "number": 3,
+      "code": 402161,
+      "quantity": "40",
+      "price": "550.00",
+      "total": "22000.00",
+      "unit": "Unidade",
+      "description": "Microondas. Capacidade mínima de 28 L. Display digital, manual em português, controle eletrônico, prato giratório, descongelamento de pratos prontos, ajuste de potência, timer, relógio, trava de segurança, potência mínima de 800 W. Manual de instruções. Garantia mínima de 12 meses. Voltagem a definir no momento da aquisição.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "Cláusula 4.1, iniciada na página 1. A relação de itens da ata no Anexo I, página 8, registra somente o item 3."
+      }
+    }
+  ]
+}
