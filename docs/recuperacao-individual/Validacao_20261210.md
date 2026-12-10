@@ -1,0 +1,57 @@
+# Validação da carga complementar em 10/12/2026
+
+A branch de desenvolvimento partiu de `37ea44f`, com os quatro commits de
+CATMAT opcional. A carga de outubro continua identificada pelo checkpoint
+`new-atas-20261010-20261209-v1`. A ata IFBA 6/2026 já havia sido gravada,
+com seis itens, na execução [48446918285](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48446918285).
+Na consolidação inicial, a existência de itens para o identificador PNCP
+faz a rotina avançar o cursor sem reimportar a ata.
+
+## Código e evidência
+
+- O importador por linha e a atualização atômica em lote completam códigos
+  ausentes com valores positivos. Usam o documento do fornecedor na identidade
+  mesmo quando a razão social muda. Um par de códigos positivos divergentes fica
+  em `snapshots`, com prefixo `catalog-code-conflict:`, identificado pela
+  ata, item, documento e par de códigos. Repetições preservam a primeira
+  observação. Não há alteração de esquema.
+- A interface identifica CATMAT/CATSER ausente. A pesquisa exata por código
+  considera apenas valores positivos. A busca por descrição e UASG inclui
+  os itens com código ausente.
+- A recuperação documental aceita um manifesto sem TR quando nenhum item
+  informa código. Quando houver código, o TR oficial com hash confirmado e a
+  linha revisada daquele item continuam obrigatórios.
+- Preserve o catálogo GOV e seu checkpoint. Para o recorte ausente, use
+  o PNCP para identidade, publicação, vigência, situação e esfera federal.
+  Consulte os itens no módulo ARP por identificador exato e use o cruzamento
+  por UASG, contratação, ata e vigência quando faltar a consulta direta.
+- Se os dados estruturados forem insuficientes, revise todos os itens na ata
+  oficial e registre o hash antes de cruzar os resultados homologados de cada
+  item e fornecedor. Preencha `acceptsAdhesion` apenas com evidência aplicável
+  ao item. A ausência fica na fila de pendências. Quantidade registrada, unidade
+  e permissão por item ficam em `new-ata-item-evidence:` quando validadas.
+  O saldo disponível para adesão exige comprovação própria.
+
+## Amostra de fontes
+
+O índice GOV apresentou a pasta `2026/` com data de 10/10/2026. O índice,
+sozinho, não comprova a data dos arquivos dentro da pasta. Foram reconsultados
+cinco casos de órgãos distintos do relatório arquivado, todos publicados no
+recorte. Os detalhes oficiais confirmaram esfera federal, vigência e permissão
+no nível da ata. Os PDFs coincidiram com os hashes arquivados.
+
+| Ata | UASG | PNCP | Páginas do PDF |
+| --- | --- | --- | --- |
+| 00137/2026 | 135014 | `00348003000110-1-001337/2026-000005` | 9 |
+| 00284/2026 | 160168 | `00394452000103-1-022501/2026-000002` | 7 |
+| 00238/2026 | 765720 | `00394502000144-1-011264/2026-000024` | 8 |
+| 00041/2026 | 195005 | `00399857000126-1-000327/2026-000004` | 10 |
+| 00189/2026 | 154051 | `25944455000196-1-000100/2026-000006` | 17 |
+
+A rodada de consultas diretas levou 33,2 s. As consultas de ata e de item
+por identificador no módulo ARP retornaram zero nos cinco casos. Os PDFs
+trazem cláusulas gerais de adesão, e ainda é necessário vincular a evidência
+comercial e a permissão aos itens específicos. A busca pública da aplicação
+devolveu HTTP 403 para as requisições feitas neste ambiente. Use o workflow
+**Analisar erros individuais de atas**, opção `sample: true`, para executar
+somente SELECTs no D1, medir leituras e simular o preparo da transação.

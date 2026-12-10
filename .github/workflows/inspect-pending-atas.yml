@@ -4,6 +4,11 @@ on:
     branches: [main]
     paths: ['tools/inspect_pending_atas.py', '.github/workflows/inspect-pending-atas.yml']
   workflow_dispatch:
+    inputs:
+      sample:
+        description: Conferir cinco atas do relatório arquivado e o checkpoint atual
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -21,7 +26,12 @@ jobs:
       - name: Reconsultar casos sem gravar no catálogo
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: python -u tools/inspect_pending_atas.py --queue new_atas --limit 1000
+        run: |
+          if [[ ${{ inputs.sample == true }} == true ]]; then
+            python -u tools/inspect_pending_atas.py --queue new_atas --sample
+          else
+            python -u tools/inspect_pending_atas.py --queue new_atas --limit 1000
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

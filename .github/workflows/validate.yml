@@ -18,6 +18,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python tools/test_optional_catmat.py
       - run: python -m unittest discover -s tests -v
       - run: npm install --ignore-scripts
       - run: node --experimental-strip-types tests/search.mjs

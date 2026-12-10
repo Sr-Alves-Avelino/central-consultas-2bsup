@@ -13,8 +13,10 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from decimal import Decimal, InvalidOperation
 
 from catalog import canonical, normalize
+from d1_import import CODE_ENRICHES, ITEM_MATCH, code_conflict_statement
 from d1_import import D1, ROOT, ata_statements, item_statements, measured, query
 from d1_progressive import Meter
 from refresh_own import ID, SourceError, flag, load, now, official, snapshot, today, validate_page
@@ -198,12 +200,44 @@ def bulk_item_writes(ident, rows):
     incoming=','.join("json_extract(r.value,'$."+field+"') AS "+field for field in fields)
     return [snapshot(stage,dict(rows=rows),now()),
       query("INSERT INTO suppliers(document,name) SELECT DISTINCT json_extract(r.value,'$.document'),json_extract(r.value,'$.name') FROM "+source+" WHERE 1 ON CONFLICT(document,name) DO NOTHING",stage),
-      query("WITH incoming AS MATERIALIZED (SELECT "+incoming+" FROM "+source+") UPDATE items SET supplier_id=s.id,code=CASE WHEN items.code=0 AND r.code>0 THEN r.code ELSE items.code END,kind=r.kind,description=r.description,price=r.price FROM incoming r JOIN suppliers s ON s.document=r.document AND s.name=r.name WHERE items.ata_id=(SELECT id FROM atas WHERE pncp=?) AND items.item=r.item AND items.supplier_id IN(SELECT id FROM suppliers old WHERE old.document=r.document) AND (items.supplier_id IS NOT s.id OR (items.code=0 AND r.code>0) OR items.kind IS NOT r.kind OR items.description IS NOT r.description OR items.price IS NOT r.price)",stage,ident),
+      code_conflict_statement("SELECT "+incoming+" FROM "+source,stage,ident),
+      query("WITH incoming AS MATERIALIZED (SELECT "+incoming+" FROM "+source+") UPDATE items SET supplier_id=s.id,code=CASE WHEN "+CODE_ENRICHES+" THEN r.code ELSE items.code END,kind=r.kind,description=r.description,price=r.price FROM incoming r JOIN suppliers s ON s.document=r.document AND s.name=r.name WHERE "+ITEM_MATCH+" AND (items.supplier_id IS NOT s.id OR ("+CODE_ENRICHES+") OR items.kind IS NOT r.kind OR items.description IS NOT r.description OR items.price IS NOT r.price)",stage,ident),
       query("WITH incoming AS MATERIALIZED (SELECT "+incoming+" FROM "+source+") INSERT INTO items(ata_id,supplier_id,item,code,kind,description,price) SELECT a.id,s.id,r.item,r.code,r.kind,r.description,r.price FROM incoming r JOIN suppliers s ON s.document=r.document AND s.name=r.name JOIN atas a ON a.pncp=? WHERE NOT EXISTS(SELECT 1 FROM items i JOIN suppliers old ON old.id=i.supplier_id WHERE i.ata_id=a.id AND i.item=r.item AND old.document=r.document)",stage,ident),
       query('DELETE FROM snapshots WHERE id=?',stage)]
 
 
-def prepare_ata(client, ident, fetch=pncp, compras=official, publication_window=None):
+def verified_initial_items(items):
+    """Keep item-level adhesion evidence and registered quantities separate."""
+    evidence={}
+    for item in items:
+        if flag(item.get('itemExcluido')) or item.get('dataHoraExclusao') or item.get('aceitaAdesao') is False:
+            continue
+        number=item.get('numeroItem')
+        if item.get('aceitaAdesao') is not True:
+            raise SourceError('Permissão de adesão do item ainda não confirmada.',
+                code='item_adhesion_unconfirmed',stage='initial_item_evidence',details={'item':number})
+        amount=item.get('quantidadeRegistrada')
+        unit=item.get('unidadeMedida')
+        try:
+            quantity=Decimal(str(amount))
+            valid=quantity.is_finite() and quantity>=0
+        except InvalidOperation:
+            valid=False
+        if not valid or not isinstance(unit,str) or not unit.strip():
+            raise SourceError('Quantidade registrada ou unidade do item ainda não confirmada.',
+                code='item_registered_quantity_unconfirmed',stage='initial_item_evidence',details={'item':number})
+        key=(int(number),str(item['niFornecedor']))
+        value=dict(item=key[0],document=key[1],registeredQuantity=str(quantity),unit=unit.strip(),
+                   adhesion=True,observations=item.get('informacaoComplementar'))
+        if key in evidence and evidence[key]!=value:
+            raise SourceError('Evidência divergente para o mesmo item e fornecedor.',
+                code='item_evidence_conflict',stage='initial_item_evidence',details={'item':number})
+        evidence[key]=value
+    return [evidence[key] for key in sorted(evidence)]
+
+
+def prepare_ata(client, ident, fetch=pncp, compras=official, publication_window=None,
+                item_evidence_source='Compras.gov.br/modulo-arp'):
     def fail(code, stage, message, **details):
         raise SourceError(message, code=code, stage=stage, details=details)
     def traced(source, label):
@@ -268,6 +302,7 @@ def prepare_ata(client, ident, fetch=pncp, compras=official, publication_window=
         except (KeyError,ValueError):fail('publication_missing_or_invalid','publication','Data de publicação ausente ou inválida no detalhe PNCP; inclusão no bloco não comprovada.',field='dataPublicacaoPncp')
         eligible=publication_window[0]<=published<=publication_window[1]
     rows=[]
+    evidence=None
     if eligible:
         data=compras('1.1_consultarARP_Id',dict(numeroControlePncpAta=ident))
         atas=validate_page(data)
@@ -295,6 +330,8 @@ def prepare_ata(client, ident, fetch=pncp, compras=official, publication_window=
         if not items and raw.get('quantidadeItens')!=0:
             fail('items_empty_without_zero_confirmation','compras_items','Consulta de itens vazia sem quantidade de itens igual a zero nos metadados.',field='quantidadeItens',endpoint='2.1_consultarARPItem_Id')
         rows=normalized_ata(ident,raw,items,permission,day)
+        if publication_window:
+            evidence=verified_initial_items(items)
     digest=hashlib.sha256(canonical([sphere,eligible,rows]).encode()).hexdigest()
     previous=client.rows('SELECT fingerprint FROM federal_ata_checks WHERE pncp=?',ident)
     old_count=client.rows('SELECT count(*) n FROM items WHERE ata_id=(SELECT id FROM atas WHERE pncp=?)',ident)[0]['n']
@@ -302,7 +339,7 @@ def prepare_ata(client, ident, fetch=pncp, compras=official, publication_window=
     if not previous or previous[0]['fingerprint']!=digest or len(rows)!=old_count:
         if rows:
             writes+=ata_statements(rows[0])
-            if len(rows)>200:
+            if len(rows)>100:
                 writes+=bulk_item_writes(ident,rows)
             else:
                 for row in rows:writes+=item_statements(row)
@@ -317,6 +354,11 @@ def prepare_ata(client, ident, fetch=pncp, compras=official, publication_window=
     writes.append(query('''INSERT INTO federal_ata_checks(pncp,fingerprint,checked_at,eligible)
       VALUES(?,?,?,?) ON CONFLICT(pncp) DO UPDATE SET fingerprint=excluded.fingerprint,
       checked_at=excluded.checked_at,eligible=excluded.eligible''',ident,digest,now(),int(eligible)))
+    if evidence:
+        key='new-ata-item-evidence:'+ident
+        payload=dict(pncp=ident,source=item_evidence_source,items=evidence)
+        if load(client,key)!=payload:
+            writes.append(snapshot(key,payload,now()))
     if sphere in ('E','M','D','N') and not nonfederal_cache:
         writes.append(snapshot('federal-org:'+cnpj,dict(sphere=sphere,checkedAt=now(),source=sphere_source),now()))
     if len(writes)>850 or len(canonical(writes).encode())>480000:

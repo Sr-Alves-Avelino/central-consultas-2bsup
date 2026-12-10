@@ -18,18 +18,28 @@ from refresh_federal import pncp
 from refresh_own import SourceError, now, today
 
 
+def reviewed_documents(manifest, prefix, ata):
+    fields=[('ataDocument',prefix+f'/atas/{int(ata)}/arquivos/')]
+    needs_catalogue=any(entry.get('code') not in (None,0) for entry in manifest['items'])
+    if needs_catalogue or manifest.get('catalogueDocument'):
+        if not manifest.get('catalogueDocument'):
+            raise ValueError('Documento de catálogo ausente para código informado.')
+        fields.append(('catalogueDocument',prefix+'/arquivos/'))
+    for field,expected in fields:
+        url=urllib.parse.urlparse(manifest[field]['url'])
+        if url.scheme!='https' or url.hostname!='pncp.gov.br' or not url.path.startswith(expected):
+            raise ValueError('Documento não pertence à ata/compra confirmada: '+field)
+        yield field
+
+
 def validate_reviewed(manifest, permission, records, ata_bytes, tr_bytes, tr_text, as_of):
     ident=manifest['pncp']
     if manifest.get('reviewedCompleteItemList') is not True:
         raise ValueError('Revisão integral da lista de itens da ata não confirmada.')
     cnpj,seq,year,ata=re.fullmatch(r'(\d{14})-1-(\d+)/(\d{4})-(\d+)',ident).groups()
     prefix=f'/pncp-api/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}'
-    for field,expected in (('ataDocument',prefix+f'/atas/{int(ata)}/arquivos/'),('catalogueDocument',prefix+'/arquivos/')):
-        url=urllib.parse.urlparse(manifest[field]['url'])
-        if url.scheme!='https' or url.hostname!='pncp.gov.br' or not url.path.startswith(expected):
-            raise ValueError('Documento não pertence à ata/compra confirmada: '+field)
-    for data,field in ((ata_bytes,'ataDocument'),(tr_bytes,'catalogueDocument')):
-
+    for field in reviewed_documents(manifest, prefix, ata):
+        data=ata_bytes if field=='ataDocument' else tr_bytes
         if hashlib.sha256(data).hexdigest()!=manifest[field]['sha256']:
             raise ValueError('Documento oficial alterado desde a revisão: '+field)
     if permission.get('numeroControlePNCP')!=ident:
@@ -72,20 +82,27 @@ def validate_reviewed(manifest, permission, records, ata_bytes, tr_bytes, tr_tex
         code=entry.get('code')
         if code is None:code=0
         if type(code) is not int or code<0 or (code>0 and not re.search(r'^\s*'+str(n)+r'\s+[^\n]*\b'+str(code)+r'\b',tr_text,re.M)):
-            raise ValueError(f'CATMAT não confirmado na linha do item {n} no TR.')
-        if item.get('materialOuServico')!='M':raise ValueError(f'Tipo de item não confirmado como material: {n}.')
+            raise ValueError(f'CATMAT/CATSER não confirmado na linha do item {n} no TR.')
+        kinds={'M':'Material','S':'Servico'}
+        kind=kinds.get(item.get('materialOuServico'))
+        if kind is None:raise ValueError(f'Tipo de item não confirmado: {n}.')
+        adhesion=entry.get('acceptsAdhesion')
+        if adhesion is not None and type(adhesion) is not bool:
+            raise ValueError(f'Permissão de adesão revisada inválida no item {n}.')
         row=dict(numeroControlePncpAta=ident,codigoUnidadeGerenciadora=manifest['uasg'],
             nomeUnidadeGerenciadora=permission['unidadeOrgao'].get('nomeUnidade',''),
             numeroAtaRegistroPreco=manifest['ata'],numeroCompra=manifest['purchase'],anoCompra=manifest['purchaseYear'],
             objeto=permission.get('objetoCompra',''),dataVigenciaInicial=start,dataVigenciaFinal=end,
-            esferaId='F',aceitaAdesao=True,numeroItem=n,codigoItem=code,tipoItem='Material',
+            esferaId='F',aceitaAdesao=True,numeroItem=n,codigoItem=code,tipoItem=kind,
             niFornecedor=manifest['supplierDocument'],nomeRazaoSocialFornecedor=manifest['supplierName'],
             descricaoItem=entry['description'],valorUnitario=str(price),quantidadeRegistrada=str(quantity),
             unidadeMedida=entry['unit'])
-        rows.append(row);normalized.append(normalize(row,as_of));total+=line_total
+        normalized.append(normalize(row,as_of))
+        row['aceitaAdesao']=adhesion
+        rows.append(row);total+=line_total
     if total!=Decimal(manifest['expectedTotal']):raise ValueError('Total geral não corresponde ao documento da ata.')
     return dict(status='recovered_and_cross_checked',pncp=ident,remoteWrites=0,items=len(rows),total=str(total),
-        checkedAt=now(),ataDocument=manifest['ataDocument'],catalogueDocument=manifest['catalogueDocument'],
+        checkedAt=now(),ataDocument=manifest['ataDocument'],catalogueDocument=manifest.get('catalogueDocument'),
         membershipBasis='complete manually reviewed ata PDF; not all items of the purchase',
         quantityMeaning='quantidade registrada; saldo de adesão não confirmado',
         descriptionSource='ata PDF; generic catalogue descriptions not substituted',
@@ -101,12 +118,9 @@ def recover_live(manifest, fetch=pncp):
     cnpj,seq,year,ata=re.fullmatch(r'(\d{14})-1-(\d+)/(\d{4})-(\d+)',ident).groups()
     base=f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}'
     permission=fetch(base+f'/atas/{int(ata)}')
-    documents=[]
+    documents={}
     prefix=f'/pncp-api/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}'
-    for field,expected in (('ataDocument',prefix+f'/atas/{int(ata)}/arquivos/'),('catalogueDocument',prefix+'/arquivos/')):
-        url=urllib.parse.urlparse(manifest[field]['url'])
-        if url.scheme!='https' or url.hostname!='pncp.gov.br' or not url.path.startswith(expected):
-            raise ValueError('Documento de outra ata/compra: '+field)
+    for field in reviewed_documents(manifest,prefix,ata):
         try:
             with urllib.request.urlopen(manifest[field]['url'],timeout=45) as response:body=response.read(20_000_001)
         except urllib.error.HTTPError as error:
@@ -122,14 +136,14 @@ def recover_live(manifest, fetch=pncp):
             raise SourceError('Documento PNCP indisponível por falha de transporte.',code='document_transport_unavailable',stage='document_download',details={'document':field}) from None
         if len(body)>20_000_000 or not body.startswith(b'%PDF'):raise ValueError('Documento inválido ou acima do limite: '+field)
         if hashlib.sha256(body).hexdigest()!=manifest[field]['sha256']:raise ValueError('Documento alterado; exige nova revisão: '+field)
-        documents.append(body)
+        documents[field]=body
     # These exact TR rows were reviewed against the fingerprinted original.
     # A changed PDF is rejected above; no PDF interpretation is needed each day.
     evidence=manifest.get('catalogueEvidenceRows')
     if not evidence and any(e.get('code') for e in manifest['items']):raise ValueError('Linhas do TR revisadas não disponíveis.')
     evidence=evidence or ''
     records={e['number']:(fetch(base+f"/itens/{e['number']}"),fetch(base+f"/itens/{e['number']}/resultados")) for e in manifest['items']}
-    result=validate_reviewed(manifest,permission,records,*documents,evidence,today())
+    result=validate_reviewed(manifest,permission,records,documents['ataDocument'],documents.get('catalogueDocument',b''),evidence,today())
     result['retrievalMode']='live_official_sources_with_reviewed_documents'
     result['observationStatus']='structured_field_recorded; document_notes_require_separate_review'
     result['itemObservations']={str(n):{'value':item.get('informacaoComplementar'),'status':'informed' if item.get('informacaoComplementar') else 'not_informed_in_consulted_field'} for n,(item,_) in records.items()}
@@ -153,8 +167,8 @@ def main():
             return path
         permission=json.loads(cache_file('ataMetadata').read_text())
         ata_bytes=cache_file('ataPdf').read_bytes()
-        tr_bytes=cache_file('cataloguePdf').read_bytes()
-        tr_text=cache_file('catalogueText').read_text()
+        tr_bytes=cache_file('cataloguePdf').read_bytes() if m.get('catalogueDocument') else b''
+        tr_text=cache_file('catalogueText').read_text() if m.get('catalogueDocument') else ''
         records={e['number']:(json.loads((args.cache/(key+'-item-'+str(e['number'])+'.json')).read_text()),
             json.loads((args.cache/(key+'-results-'+str(e['number'])+'.json')).read_text())) for e in m['items']}
     else:

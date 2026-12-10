@@ -42,7 +42,7 @@ class ConsolidateNewAtasTests(unittest.TestCase):
     def compras(self,path,params):
         if self.fail:raise SourceError('Metadados incompletos para inclusão.')
         ident=params['numeroControlePncpAta']
-        return page([{**ATA,'numeroControlePncpAta':ident}] if path.startswith('1.1') else [{**ITEM,'numeroControlePncpAta':ident}])
+        return page([{**ATA,'numeroControlePncpAta':ident}] if path.startswith('1.1') else [{**ITEM,'numeroControlePncpAta':ident,'aceitaAdesao':True,'quantidadeRegistrada':'12','unidadeMedida':'UN'}])
 
     def test_fixed_block_scans_backwards_and_only_includes_new_eligible_ata(self):
         result=self.collect()
@@ -59,6 +59,23 @@ class ConsolidateNewAtasTests(unittest.TestCase):
         self.assertEqual(metadata(self.client)['sourceAt'],'2026-10-10')
         # Publication inside the block can have an earlier start of vigência.
         self.assertEqual(self.client.rows('SELECT start FROM atas')[0]['start'],'2026-01-01')
+
+    def test_unknown_item_permission_is_queued_and_does_not_block_other_atas(self):
+        self.feed.append(dict(numeroControlePNCPAta=ID,dataPublicacaoPncp='2026-11-15'))
+        original=self.compras
+        def without_permission(path,params):
+            page=original(path,params)
+            if path.startswith('2.1') and params['numeroControlePncpAta']==NEW_ID:
+                page['resultado'][0].pop('aceitaAdesao')
+            return page
+        self.compras=without_permission
+        self.collect()
+        pending=load(self.client,NEW_PENDING+NEW_ID)
+        self.assertEqual(pending['errorCode'],'item_adhesion_unconfirmed')
+        self.assertEqual(self.client.rows('SELECT pncp FROM atas'),[{'pncp':ID}])
+        evidence=load(self.client,'new-ata-item-evidence:'+ID)
+        self.assertEqual(evidence['items'][0]['registeredQuantity'],'12')
+        self.assertEqual(evidence['items'][0]['unit'],'UN')
 
     def collect(self,**kwargs):
         return run_new_atas(self.client,fetch=self.fetch,compras=self.compras,**kwargs)

@@ -60,6 +60,28 @@ class RecoverReviewedTests(unittest.TestCase):
     def test_catmat_must_match_the_same_tr_item(self):
         with self.assertRaises(ValueError):self.run_case(text='21 Outra especificação 123456')
 
+    def test_missing_code_and_catalogue_are_accepted(self):
+        self.manifest['items'][0].pop('code')
+        self.manifest.pop('catalogueDocument')
+        result = self.run_case(tr=b'', text='')
+        self.assertEqual(result['normalizedRows'][0]['code'], 0)
+        self.assertIsNone(result['catalogueDocument'])
+
+    def test_informed_code_requires_catalogue_document(self):
+        self.manifest.pop('catalogueDocument')
+        with self.assertRaisesRegex(ValueError, 'Documento de catálogo ausente'):
+            self.run_case(tr=b'', text='')
+
+    def test_live_missing_code_does_not_download_catalogue(self):
+        self.manifest['items'][0]['code'] = 0
+        self.manifest.pop('catalogueDocument')
+        responses = iter([self.permission, *self.records[20]])
+        with patch('recover_reviewed_ata.urllib.request.urlopen') as download, patch('recover_reviewed_ata.today',return_value='2026-12-09'):
+            download.return_value.__enter__.return_value.read.return_value = ATA
+            result = recover_live(self.manifest, lambda *_: next(responses))
+        download.assert_called_once_with(self.manifest['ataDocument']['url'], timeout=45)
+        self.assertEqual(result['normalizedRows'][0]['code'], 0)
+
     def test_partial_or_unreviewed_manifest_is_rejected(self):
         self.manifest['reviewedCompleteItemList']=False
         with self.assertRaises(ValueError):self.run_case()

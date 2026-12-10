@@ -19,7 +19,7 @@ def prepare_with_fallback(client,ident,fetch=pncp,compras=None,publication_windo
     compras=compras or official
     try:return prepare_ata(client,ident,fetch,compras,publication_window)
     except SourceError as error:
-        if error.code not in ('compras_ata_not_found','compras_ata_empty_invalid_uasg','items_count_mismatch','items_empty_without_zero_confirmation'):raise
+        if error.code not in ('compras_ata_not_found','compras_ata_empty_invalid_uasg','items_count_mismatch','items_empty_without_zero_confirmation','item_adhesion_unconfirmed','item_registered_quantity_unconfirmed'):raise
         matches=[]
         for path in (ROOT/'docs/recuperacao-individual').glob('*-manifest.json'):
             value=json.loads(path.read_text())
@@ -33,7 +33,8 @@ def prepare_with_fallback(client,ident,fetch=pncp,compras=None,publication_windo
         def reviewed_source(path,params):
             values=[dict(rows[0],quantidadeItens=len(rows))] if path=='1.1_consultarARP_Id' else rows
             return dict(resultado=values,totalRegistros=len(values),totalPaginas=1)
-        writes,delta,changed=prepare_ata(client,ident,fetch,reviewed_source,publication_window)
+        writes,delta,changed=prepare_ata(client,ident,fetch,reviewed_source,publication_window,
+            item_evidence_source='PNCP/ata documental revisada')
         evidence={k:v for k,v in recovered.items() if k not in ('normalizedRows','notPublished')}
         evidence.update(status='validated_document_fallback',primaryError=error.code)
         writes.append(snapshot('reviewed-recovery:'+ident,evidence,now()))

@@ -48,7 +48,7 @@ export async function search(db:Database,body:any){
  const where=['a.uasg<>?','a.start<=?','a.end>=?'],args:unknown[]=['160494',date,date];
  if(f.uf){const codes=stateCodes(f.uf);where.push('a.uasg '+(f.uf==='unknown'?'NOT IN':'IN')+' (SELECT value FROM json_each(?))');args.push(JSON.stringify(codes));}
  if(f.uasg){where.push('a.uasg=?');args.push(f.uasg);}
- if(f.code){where.push('i.code=?');args.push(Number(f.code));}
+ if(f.code){where.push('i.code>0 AND i.code=?');args.push(Number(f.code));}
  if(f.kind){where.push('i.kind=?');args.push(f.kind);}
  let candidates='';const searchArgs:unknown[]=[];
  if(f.text){

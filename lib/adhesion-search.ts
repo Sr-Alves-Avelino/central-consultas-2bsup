@@ -1,3 +1,4 @@
+import {matchesCode} from './purchase-display.ts';
 import {STATES} from './geography.ts';
 // Search data is temporary; it never changes the participant database.
 export const SEARCH_VERSION=3;
@@ -29,7 +30,7 @@ export function filtersOf(input:any):Filters{
 }
 export const active=(r:any,today:string)=>!r.ataExcluido&&!r.itemExcluido&&!r.dataHoraExclusao&&String(r.dataVigenciaInicial||'').slice(0,10)<=today&&String(r.dataVigenciaFinal||'').slice(0,10)>=today;
 export const textMatches=(f:Filters,r:any)=>normal(f.text).split(' ').every(t=>normal([r.objeto,r.descricaoItem].join(' ')).includes(t));
-export const itemMatches=(f:Filters,r:any)=>String(r.codigoUnidadeGerenciadora)!=='160494'&&(!f.uasg||String(r.codigoUnidadeGerenciadora)===f.uasg)&&(!f.code||String(r.codigoItem)===String(Number(f.code)))&&(!f.kind||normal(r.tipoItem)===normal(f.kind));
+export const itemMatches=(f:Filters,r:any)=>String(r.codigoUnidadeGerenciadora)!=='160494'&&(!f.uasg||String(r.codigoUnidadeGerenciadora)===f.uasg)&&matchesCode(r.codigoItem,f.code)&&(!f.kind||normal(r.tipoItem)===normal(f.kind));
 export const itemKey=(r:any)=>[r.numeroControlePncpAta,r.numeroItem,r.niFornecedor||''].join(':');
 // Do not retain quantities in the search session or in its results.
 const FIELDS=['esferaId','esferaFonte','numeroAtaRegistroPreco','codigoUnidadeGerenciadora','nomeUnidadeGerenciadora','numeroCompra','anoCompra','codigoModalidadeCompra','numeroItem','codigoItem','tipoItem','niFornecedor','nomeRazaoSocialFornecedor','valorUnitario','descricaoItem','objeto','dataVigenciaInicial','dataVigenciaFinal','dataHoraAtualizacao','dataHoraExclusao','ataExcluido','itemExcluido','numeroControlePncpAta','numeroControlePncpCompra','idCompra'];
