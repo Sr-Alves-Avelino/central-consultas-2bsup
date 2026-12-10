@@ -60,7 +60,15 @@ def apply_prepared(client,ident,prepared,plan='free',expected=None):
     if not 0<=before+delta<=20:raise ValueError('Piloto limitado a vinte itens por ata.')
     day=dt.datetime.now(dt.timezone.utc).date().isoformat()
     budget=5000000 if plan=='paid' else 12000
-    if usage(client,day)+25000*(plan=='paid')+5000*(plan=='free')+2000>budget:
+    spent=usage(client,day)
+    reserve=(27000 if plan=='paid' else 7000)
+    if expected and plan=='free':
+        # The guarded TRT4 batch touches one catalogue item, its evidence,
+        # bounded metadata and the journal. Allow for indexes and accounting.
+        reserve=256
+    print(json.dumps(dict(day=day,sharedWritesUsed=spent,sharedWriteBudget=budget,
+                          reservedPilotWrites=reserve)),flush=True)
+    if spent+reserve>budget:
         raise RuntimeError('Orçamento compartilhado insuficiente para piloto.')
     used=client.rows('SELECT COALESCE(sum(rows_read),0) n FROM federal_refresh_batches WHERE day=?',day)[0]['n']
     if used+client.reads+10000>(100000000 if plan=='paid' else 1000000):raise RuntimeError('Orçamento de leituras insuficiente para piloto.')
