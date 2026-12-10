@@ -328,3 +328,14 @@ estavam ausentes no D1, e a repetição da simulação preservou as linhas
 sem duplicidades. Houve zero gravações remotas, e a fila segue com 426
 atas. A revisão de tabelas é a maior categoria pendente. Passaram 156
 testes Python após a correção das páginas de continuação.
+
+### Inclusão autorizada dos três itens da triagem
+
+O [lote pago 48672525252](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48672525252)
+gravou e conferiu um único item em cada ata. A ata 124/2026 do Hospital
+de Guarnição de Florianópolis recebeu o item 40 (CATMAT 301139, R$ 3,75).
+A ata 294/2026 da UNILA recebeu o item 9 (CATMAT 640889, R$ 1.510,18).
+A ata 234/2026 da UNILA recebeu o item 1 (CATMAT 625996, R$ 7.868,53).
+O D1 mediu 79 linhas gravadas nas três transações, incluindo os controles.
+Cada reconsulta de preparo retornou delta zero. Os 156 testes Python
+passaram no workflow.
