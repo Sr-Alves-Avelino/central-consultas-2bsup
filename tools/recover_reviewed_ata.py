@@ -69,8 +69,9 @@ def validate_reviewed(manifest, permission, records, ata_bytes, tr_bytes, tr_tex
         if (price!=Decimal(entry['price']) or quantity!=Decimal(entry['quantity']) or line_total!=Decimal(entry['total'])
             or price*quantity!=line_total):
             raise ValueError(f'Preço, quantidade ou total diverge entre ata e resultado no item {n}.')
-        code=entry['code']
-        if type(code) is not int or code<=0 or not re.search(r'^\s*'+str(n)+r'\s+[^\n]*\b'+str(code)+r'\b',tr_text,re.M):
+        code=entry.get('code')
+        if code is None:code=0
+        if type(code) is not int or code<0 or (code>0 and not re.search(r'^\s*'+str(n)+r'\s+[^\n]*\b'+str(code)+r'\b',tr_text,re.M)):
             raise ValueError(f'CATMAT não confirmado na linha do item {n} no TR.')
         if item.get('materialOuServico')!='M':raise ValueError(f'Tipo de item não confirmado como material: {n}.')
         row=dict(numeroControlePncpAta=ident,codigoUnidadeGerenciadora=manifest['uasg'],
@@ -125,7 +126,8 @@ def recover_live(manifest, fetch=pncp):
     # These exact TR rows were reviewed against the fingerprinted original.
     # A changed PDF is rejected above; no PDF interpretation is needed each day.
     evidence=manifest.get('catalogueEvidenceRows')
-    if not evidence:raise ValueError('Linhas do TR revisadas não disponíveis.')
+    if not evidence and any(e.get('code') for e in manifest['items']):raise ValueError('Linhas do TR revisadas não disponíveis.')
+    evidence=evidence or ''
     records={e['number']:(fetch(base+f"/itens/{e['number']}"),fetch(base+f"/itens/{e['number']}/resultados")) for e in manifest['items']}
     result=validate_reviewed(manifest,permission,records,*documents,evidence,today())
     result['retrievalMode']='live_official_sources_with_reviewed_documents'
