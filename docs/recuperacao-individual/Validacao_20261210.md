@@ -273,3 +273,11 @@ confirmou ausência da UNILA no D1 e simulou uma inclusão sem duplicidades.
 A repetição preservou a linha do item. O TRT4 continuou com um único
 registro. O diagnóstico leu 1.401 linhas no D1, levou 19,68 s para os
 dois casos e fez zero gravações remotas. A fila continuava com 427 atas.
+
+### Inclusão autorizada da UNILA
+
+O [piloto pago 48629428748](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48629428748)
+incluiu exatamente o item 3 da ata 235/2026. A consulta posterior ao
+D1 confirmou CATMAT 402161 e preço unitário de R$ 550,00. A transação
+mediu 28 linhas gravadas, incluindo seus controles. A reconsulta de
+preparo retornou delta zero. Os 151 testes Python passaram no workflow.
