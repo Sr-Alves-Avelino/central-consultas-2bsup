@@ -339,3 +339,29 @@ A ata 234/2026 da UNILA recebeu o item 1 (CATMAT 625996, R$ 7.868,53).
 O D1 mediu 79 linhas gravadas nas três transações, incluindo os controles.
 Cada reconsulta de preparo retornou delta zero. Os 156 testes Python
 passaram no workflow.
+
+### Tabelas com vários itens
+
+O extrator agora confere tabelas de até 20 linhas, inclusive páginas de
+continuação. Para indicar uma ata com vários itens, exige números únicos,
+totais individuais coerentes, soma igual ao total do documento e
+homologação correspondente para todos os itens de um mesmo fornecedor.
+O cruzamento localizou os quatro itens da UNILA 269/2026 nas páginas 8 a
+10. O CNPJ foi idêntico nas fontes, e a razão social veio abreviada no
+PNCP com o sufixo LT. O manifesto preserva a razão social da ata e
+registra a abreviação observada.
+
+O [diagnóstico 48673653355](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48673653355)
+confirmou ausência da ata no D1 e simulou quatro inclusões, itens 2, 3,
+22 e 24. O Termo de Referência confirmou CATMAT 424933 para os itens 2 e
+3, 602662 para o item 22 e 486664 para o item 24. O total registrado é
+R$ 11.693,70. A repetição preservou os quatro itens sem duplicidades.
+O diagnóstico fez zero gravações remotas e confirmou seis atas e onze
+itens incluídos no recorte, com 423 pendências.
+
+Na amostra de outros 12 casos distribuídos pelo conjunto classificado
+como revisão de tabela, o extrator atual não reconheceu linhas. A
+amostra não permite extrapolar a taxa de recuperação para toda a fila.
+A automação demonstra que consegue validar um documento com páginas
+de continuação. Outros layouts precisam de tratamento próprio. Passaram
+158 testes Python.
