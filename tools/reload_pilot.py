@@ -55,7 +55,7 @@ def apply_prepared(client,ident,prepared,plan='free',expected=None):
     writes,delta,changed=prepared
     before=client.rows('SELECT count(*) n FROM items WHERE ata_id=(SELECT id FROM atas WHERE pncp=?)',ident)[0]['n']
     if expected and (before!=0 or delta!=1 or not changed):
-        raise ValueError('Piloto TRT4 exige a inclusão de exatamente um item em ata ainda ausente.')
+        raise ValueError('Piloto individual exige a inclusão de exatamente um item em ata ainda ausente.')
     if before and not changed:return dict(status='already_current',pncp=ident,items=before,insertedItems=0)
     if not 0<=before+delta<=20:raise ValueError('Piloto limitado a vinte itens por ata.')
     day=dt.datetime.now(dt.timezone.utc).date().isoformat()
@@ -63,7 +63,7 @@ def apply_prepared(client,ident,prepared,plan='free',expected=None):
     spent=usage(client,day)
     reserve=(27000 if plan=='paid' else 7000)
     if expected:
-        # The guarded TRT4 batch touches one catalogue item, its evidence,
+        # The guarded single-item batch touches one catalogue item, its evidence,
         # bounded metadata and the journal. Allow for indexes and accounting.
         reserve=256
     print(json.dumps(dict(day=day,sharedWritesUsed=spent,sharedWriteBudget=budget,
@@ -98,16 +98,25 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest',required=True,type=Path)
     parser.add_argument('--apply',action='store_true')
-    parser.add_argument('--trt4-single-item',action='store_true')
+    selection=parser.add_mutually_exclusive_group()
+    selection.add_argument('--trt4-single-item',action='store_true')
+    selection.add_argument('--unila-single-item',action='store_true')
     args=parser.parse_args();manifest=json.loads(args.manifest.read_text());ident=manifest['pncp']
     config=json.loads((ROOT/'wrangler.json').read_text());binding=next(d for d in config['d1_databases'] if d['binding']=='DB')
     client=D1(config['account_id'],binding['database_id'],os.environ.get('CLOUDFLARE_API_TOKEN',''))
     expected=None
     publication_window=None
-    if args.trt4_single_item:
-        if ident!='00509968000148-1-003652/2026-000001' or [i['number'] for i in manifest['items']]!=[1]:
-            raise ValueError('O piloto TRT4 autoriza somente a ata 08/2026 e o item 1.')
-        expected=dict(item=1,code=469793,price='7905')
+    if args.trt4_single_item or args.unila_single_item:
+        if args.unila_single_item:
+            authorized='11806275000133-1-000068/2026-000002'
+            expected=dict(item=3,code=402161,price='550')
+            supplier='37429301000145'
+        else:
+            authorized='00509968000148-1-003652/2026-000001'
+            expected=dict(item=1,code=469793,price='7905')
+            supplier='12477490000281'
+        if ident!=authorized or [i['number'] for i in manifest['items']]!=[expected['item']]:
+            raise ValueError('Ata ou item diferente da autorização do piloto.')
         publication_window=(NEW_START,NEW_END)
     check(client)
     prepared=prepare_with_fallback(client,ident,publication_window=publication_window)
@@ -116,9 +125,13 @@ def main():
                   if statement['params'] and statement['params'][0]=='reviewed-recovery:'+ident]
         if (len(evidence)!=1 or
             [(r['numeroItem'],r['codigoItem'],r['niFornecedor'],r['aceitaAdesao']) for r in evidence[0]['rawRows']]
-                !=[(1,469793,'12477490000281',True)] or
+                !=[(expected['item'],expected['code'],supplier,True)] or
             Decimal(evidence[0]['rawRows'][0]['valorUnitario'])!=Decimal(expected['price'])):
             raise ValueError('Evidência oficial diferente do item, CATMAT, fornecedor ou preço autorizados.')
+        if args.unila_single_item:
+            row=evidence[0]['rawRows'][0]
+            if Decimal(row['quantidadeRegistrada'])!=40 or row['unidadeMedida']!='Unidade':
+                raise ValueError('Quantidade registrada ou unidade da UNILA divergiu da revisão.')
 
     if not args.apply:print(json.dumps(dict(status='validated_preview',itemDelta=prepared[1],remoteWrites=0)));return
     plan='paid' if expected or window()['active'] else 'free'
