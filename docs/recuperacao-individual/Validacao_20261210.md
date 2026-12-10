@@ -133,3 +133,35 @@ foi conferido. A revisão precisa vincular a cláusula ao item correspondente.
 A ausência de evidência permanece explícita na validação. O simulador
 comprovou contagem e repetição com uma fixture local que continha uma ata
 apta. A segunda amostra real ainda não produziu um caso positivo.
+
+## Validação de candidata apta
+
+O edital da Embrapa PE 56/2026 assinala permissão no item 13.9 (página 12),
+condicionada ao Termo de Referência. O Anexo I, itens 14.2 a 14.5 (página 25),
+restringe as adesões a outras estatais e não identifica quantitativos de
+adesão para os itens 1 e 11. A ata permanece pendente no catálogo.
+[Edital com Termo de Referência](https://pncp.gov.br/pncp-api/v1/orgaos/00348003000110/compras/2026/1337/arquivos/1).
+SHA-256 `c16b98d3bcb6c33bfc086ce4753e0ca760b6fc11566c85040ca477cf88a5a148`.
+
+A ata 08/2026 do TRT da 4ª Região, UASG 080014, registra exclusivamente
+o item 1 na tabela da página 1. A cláusula 3 da página 2 autoriza expressamente
+a utilização da ata por órgãos não participantes mediante prévia consulta.
+Como o documento assinado registra um único item, a permissão tem escopo
+documental definido. A cota mencionada na tabela pertence ao certame e
+nenhum item separado de cota foi atribuído a esta ata.
+[Ata assinada](https://pncp.gov.br/pncp-api/v1/orgaos/00509968000148/compras/2026/3652/atas/1/arquivos/1).
+
+O PNCP confirmou a vigência de 01/12/2026 a 01/12/2027, o resultado ativo,
+o fornecedor, o preço de R$ 7.905,00, as 1.291 unidades registradas e o CATMAT
+469793. O documento assinado cita o pregão 21/2026. O PNCP identifica a
+compra como 315/2026, com controle `00509968000148-1-003652/2026`.
+O manifesto usa o número do PNCP no campo de compra e preserva o número
+do pregão no campo de referência documental. A quantidade registrada
+não informa saldo de adesão.
+[Compra no PNCP](https://pncp.gov.br/app/editais/00509968000148/2026/3652).
+
+A opção `pilot` no workflow de diagnóstico faz somente SELECTs no D1
+e executa o SQL de catálogo em SQLite temporário. Em uma simulação
+local inicial houve um item inserido e zero duplicidades. A repetição
+manteve as linhas de itens idênticas. A contagem de operações no SQLite
+inclui linhas de controle e índices no ambiente isolado.

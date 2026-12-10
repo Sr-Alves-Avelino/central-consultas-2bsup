@@ -1,0 +1,32 @@
+{
+  "pncp": "00509968000148-1-003652/2026-000001",
+  "uasg": "080014",
+  "ata": "08/2026",
+  "purchase": "315",
+  "signedAuctionNumber": "21/2026",
+  "purchaseYear": "2026",
+  "supplierDocument": "12477490000281",
+  "supplierName": "LÍDER NOTEBOOKS COMÉRCIO E SERVIÇOS LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00509968000148/compras/2026/3652/atas/1/arquivos/1",
+    "sha256": "c6fac15e8e7893b2995c42a122ed1eb040b27062fb9f02e8d1345f4815a318f1"
+  },
+  "expectedTotal": "10205355.00",
+  "items": [
+    {
+      "number": 1,
+      "quantity": "1291",
+      "price": "7905.00",
+      "total": "10205355.00",
+      "description": "Microcomputador com garantia de 60 meses - tipo 01. Marca: LENOVO. Modelo: THINKCENTRE M70Q-6. Obs: Item que possui cota.",
+      "unit": "Equipamento",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "Poderá utilizar-se desta Ata de Registro de Preços qualquer órgão ou entidade que não tenha participado do certame, mediante prévia consulta ao TRT4, respeitadas, no que couber, as condições e as regras estabelecidas na Lei nº 14.133/2021 e no Decreto nº 11.462/2023.",
+        "appliesTo": "A tabela na página 1 registra somente o item 1. A cláusula 3 na página 2 se aplica à ata assinada."
+      }
+    }
+  ]
+}
