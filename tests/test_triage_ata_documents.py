@@ -1,0 +1,56 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import threading
+import unittest
+
+from triage_ata_documents import classify
+
+IDENT = '11806275000133-1-000068/2026-000002'
+PURCHASE = IDENT.rsplit('-', 1)[0]
+SUPPLIER = '37429301000145'
+TABLE = 'Item  Especificação  Quantidade  Valor Unitário  Valor total\n3    Microondas    40    R$ 550,00    R$ 22.000,00\n'
+ADHESION = 'Poderão aderir à ata de registro de preços na condição de não participantes.'
+
+
+class TriageDocumentTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.scratch = Path(temp.name)
+        self.report = dict(pncp=IDENT, status='official_document_accessible',
+                           documents=[dict(sequence=1, sha256='hash', textAccessible=True)])
+        metadata = dict(numeroControlePNCP=IDENT, orgaoEntidade={'esferaId':'F'},
+                        possibilidadeAdesao=True, dataPublicacaoPncp='2026-12-04',
+                        dataVigenciaInicio='2026-12-07', dataVigenciaFim='2027-12-07')
+        (self.scratch/'ata.json').write_text(json.dumps(metadata))
+        self.result = dict(numeroItem=3, numeroControlePNCPCompra=PURCHASE,
+                           niFornecedor=SUPPLIER, nomeRazaoSocialFornecedor='CASA MIX LTDA',
+                           situacaoCompraItemResultadoId=1, quantidadeHomologada='40',
+                           valorUnitarioHomologado='550', valorTotalHomologado='22000')
+        self.calls = []
+
+    def fetch(self, path):
+        self.calls.append(path)
+        if path.endswith('/resultados'):
+            return [self.result]
+        return dict(numeroItem=3, temResultado=True, catalogo={'id':1}, catalogoCodigoItem='402161')
+
+    def classify(self, text):
+        (self.scratch/'document-1.txt').write_text(text)
+        return classify(self.report, self.scratch, threading.Event(), {}, self.fetch, '2026-12-10')
+
+    def test_matching_item_proposes_review_with_page_and_hash(self):
+        r = self.classify('Casa Mix Ltda. 37.429.301/0001-45\n'+ADHESION+'\f'+TABLE)
+        self.assertEqual(r['status'], 'cross_checked_candidate')
+        self.assertEqual((r['itemPage'], r['adhesionPages'], r['pncpCatalogueCode']), (2, [1], 402161))
+
+    def test_denial_overrides_general_permission(self):
+        r = self.classify(ADHESION+'\nNão será admitida a adesão.\f'+TABLE)
+        self.assertEqual(r['status'], 'permission_conflict_or_restriction')
+        self.assertEqual(self.calls, [])
+
+    def test_wrong_supplier_or_value_stays_in_review(self):
+        self.result['valorUnitarioHomologado'] = '500'
+        r = self.classify('Casa Mix Ltda. 37.429.301/0001-45\n'+ADHESION+'\f'+TABLE)
+        self.assertEqual(r['status'], 'homologation_review_required')

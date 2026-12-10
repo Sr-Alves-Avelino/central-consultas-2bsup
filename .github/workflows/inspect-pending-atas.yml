@@ -17,6 +17,10 @@ on:
         description: Conferir o piloto do TRT4 e simular a ata da UNILA
         type: boolean
         default: false
+      document_triage:
+        description: Triar os PDFs de toda a fila de atas novas em modo somente leitura
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -31,11 +35,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verificar extrator de PDF
+        if: inputs.document_triage == true
+        run: pdftotext -v
       - name: Reconsultar casos sem gravar no catálogo
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          if [[ ${{ inputs.pilot == true }} == true ]]; then
+          if [[ ${{ inputs.document_triage == true }} == true ]]; then
+            python -u tools/triage_ata_documents.py --report pending-atas-diagnosis.json
+          elif [[ ${{ inputs.pilot == true }} == true ]]; then
             python -u tools/inspect_pending_atas.py --queue new_atas --sample \
               --sample-list docs/recuperacao-individual/amostra-pilotos-20261210.json
           elif [[ ${{ inputs.follow_up == true }} == true ]]; then
