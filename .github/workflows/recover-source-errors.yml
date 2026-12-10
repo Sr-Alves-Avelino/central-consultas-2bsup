@@ -1,3 +1,4 @@
+# Retomada autorizada após piloto real: seis itens e repetição sem duplicações.
 # Dias com totais mutáveis ficam pendentes sem bloquear os anteriores.
 # Reexaminar pendências vencidas com preservação do cursor da descoberta.
 # Retomada autorizada em 09/12 com a correção do PR #2 e checkpoints preservados.

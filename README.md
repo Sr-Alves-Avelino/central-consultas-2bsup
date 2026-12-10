@@ -1,6 +1,6 @@
 # Central de Consultas — 2º B Sup
 
-**Orientação vigente de 09/12/2026:** a varredura federal está pausada por determinação do proprietário, inclusive nas rotinas automáticas. A prioridade é a recuperação individual das atas já pendentes. Foram acessados 94 documentos oficiais de 75 atas; três casos exigiram OCR. A ata 6/2026 do IFBA teve seis itens cruzados com os resultados homologados e CATMAT do TR, sem publicação no banco. Veja o [relatório por ata](docs/recuperacao-individual/Relatorio_Acesso_75_Atas_20261209.md). O controle da pausa está em `config/federal-discovery.json`; não retomar a varredura sem nova orientação do proprietário.
+**Situação após o piloto de 09/12, 22h16 de Brasília:** recarga retomada por autorização do proprietário. A ata 6/2026 do IFBA foi incluída com seis itens, preços e CATMAT conferidos no banco; a repetição não gerou novas inclusões. A API estruturada continua prioritária e a recuperação documental exige revisão completa da ata. Veja [resultados, testes e limites](docs/recuperacao-individual/Piloto_Recarga_Resultados.md). A janela paga e os limites operacionais anteriores foram preservados.
 
 Endereço operacional único: **https://central-consultas-2bsup.consultas-2bsup.workers.dev/**.
 

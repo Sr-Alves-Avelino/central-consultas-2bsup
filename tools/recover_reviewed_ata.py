@@ -8,6 +8,7 @@ import datetime as dt
 import hashlib
 import json
 import re
+import urllib.error
 import urllib.parse
 import urllib.request
 from decimal import Decimal
@@ -95,6 +96,7 @@ def validate_reviewed(manifest, permission, records, ata_bytes, tr_bytes, tr_tex
 def recover_live(manifest, fetch=pncp):
     """Recover only explicitly reviewed item membership; never infer it from supplier."""
     ident=manifest['pncp']
+    if manifest.get('reviewedCompleteItemList') is not True:raise ValueError('Lista integral da ata ainda não revisada.')
     cnpj,seq,year,ata=re.fullmatch(r'(\d{14})-1-(\d+)/(\d{4})-(\d+)',ident).groups()
     base=f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}'
     permission=fetch(base+f'/atas/{int(ata)}')
@@ -104,7 +106,19 @@ def recover_live(manifest, fetch=pncp):
         url=urllib.parse.urlparse(manifest[field]['url'])
         if url.scheme!='https' or url.hostname!='pncp.gov.br' or not url.path.startswith(expected):
             raise ValueError('Documento de outra ata/compra: '+field)
-        with urllib.request.urlopen(manifest[field]['url'],timeout=45) as response:body=response.read(20_000_001)
+        try:
+            with urllib.request.urlopen(manifest[field]['url'],timeout=45) as response:body=response.read(20_000_001)
+        except urllib.error.HTTPError as error:
+            retry=None
+            value=error.headers.get('Retry-After','') if error.headers else ''
+            if value.isdigit():retry=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(seconds=int(value))).isoformat()
+            elif value:
+                from email.utils import parsedate_to_datetime
+                try:retry=parsedate_to_datetime(value).isoformat()
+                except (ValueError,TypeError):pass
+            raise SourceError(f'Documento PNCP respondeu HTTP {error.code}.',retry,code=f'http_{error.code}',stage='document_download',details={'document':field,'httpStatus':error.code}) from None
+        except OSError:
+            raise SourceError('Documento PNCP indisponível por falha de transporte.',code='document_transport_unavailable',stage='document_download',details={'document':field}) from None
         if len(body)>20_000_000 or not body.startswith(b'%PDF'):raise ValueError('Documento inválido ou acima do limite: '+field)
         if hashlib.sha256(body).hexdigest()!=manifest[field]['sha256']:raise ValueError('Documento alterado; exige nova revisão: '+field)
         documents.append(body)

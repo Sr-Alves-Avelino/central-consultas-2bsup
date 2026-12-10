@@ -1,7 +1,10 @@
 import copy
 import hashlib
 import unittest
-from recover_reviewed_ata import validate_reviewed
+from recover_reviewed_ata import validate_reviewed, recover_live
+from unittest.mock import patch
+from urllib.error import HTTPError
+from refresh_own import SourceError
 
 ID='12345678000199-1-000001/2026-000001'
 ATA=b'%PDF reviewed ata'
@@ -69,5 +72,13 @@ class RecoverReviewedTests(unittest.TestCase):
         for change in ({'cancelado':True},{'possibilidadeAdesao':False},{'dataVigenciaFim':'2025-01-01'}, {'orgaoEntidade':{'esferaId':'N'}}):
             self.permission={**original,**change}
             with self.assertRaises(ValueError):self.run_case()
+
+
+    def test_live_document_retry_after_is_preserved(self):
+        with patch('recover_reviewed_ata.urllib.request.urlopen',side_effect=HTTPError(self.manifest['ataDocument']['url'],429,'rate limited',{'Retry-After':'120'},None)):
+            with self.assertRaises(SourceError) as caught:recover_live(self.manifest,lambda *_:self.permission)
+        self.assertEqual(caught.exception.code,'http_429')
+        self.assertEqual(caught.exception.stage,'document_download')
+        self.assertIsNotNone(caught.exception.retry_at)
 
 if __name__=='__main__':unittest.main()
