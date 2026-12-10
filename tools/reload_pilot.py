@@ -101,16 +101,29 @@ def main():
     selection=parser.add_mutually_exclusive_group()
     selection.add_argument('--trt4-single-item',action='store_true')
     selection.add_argument('--unila-single-item',action='store_true')
+    selection.add_argument('--triage-single-item',action='store_true')
     args=parser.parse_args();manifest=json.loads(args.manifest.read_text());ident=manifest['pncp']
     config=json.loads((ROOT/'wrangler.json').read_text());binding=next(d for d in config['d1_databases'] if d['binding']=='DB')
     client=D1(config['account_id'],binding['database_id'],os.environ.get('CLOUDFLARE_API_TOKEN',''))
     expected=None
     publication_window=None
-    if args.trt4_single_item or args.unila_single_item:
-        if args.unila_single_item:
+    if args.trt4_single_item or args.unila_single_item or args.triage_single_item:
+        if args.triage_single_item:
+            approved={
+                '00394452000103-1-020265/2026-000007':(40,301139,'3.75','17013735000152',5500,'Pacote com 4 rolos'),
+                '11806275000133-1-000067/2026-000003':(9,640889,'1510.18','49997888000178',50,'Unidade'),
+                '11806275000133-1-000068/2026-000001':(1,625996,'7868.53','59095876000101',8,'Unidade'),
+            }
+            if ident not in approved:
+                raise ValueError('Ata fora do lote autorizado.')
+            number,code,price,supplier,quantity,unit=approved[ident]
+            authorized=ident
+            expected=dict(item=number,code=code,price=price)
+        elif args.unila_single_item:
             authorized='11806275000133-1-000068/2026-000002'
             expected=dict(item=3,code=402161,price='550')
             supplier='37429301000145'
+            quantity,unit=40,'Unidade'
         else:
             authorized='00509968000148-1-003652/2026-000001'
             expected=dict(item=1,code=469793,price='7905')
@@ -128,10 +141,10 @@ def main():
                 !=[(expected['item'],expected['code'],supplier,True)] or
             Decimal(evidence[0]['rawRows'][0]['valorUnitario'])!=Decimal(expected['price'])):
             raise ValueError('Evidência oficial diferente do item, CATMAT, fornecedor ou preço autorizados.')
-        if args.unila_single_item:
+        if args.unila_single_item or args.triage_single_item:
             row=evidence[0]['rawRows'][0]
-            if Decimal(row['quantidadeRegistrada'])!=40 or row['unidadeMedida']!='Unidade':
-                raise ValueError('Quantidade registrada ou unidade da UNILA divergiu da revisão.')
+            if Decimal(row['quantidadeRegistrada'])!=quantity or row['unidadeMedida']!=unit:
+                raise ValueError('Quantidade registrada ou unidade divergiu da revisão.')
 
     if not args.apply:print(json.dumps(dict(status='validated_preview',itemDelta=prepared[1],remoteWrites=0)));return
     plan='paid' if expected or window()['active'] else 'free'
