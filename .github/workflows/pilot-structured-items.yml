@@ -1,0 +1,72 @@
+name: Piloto extracao estruturada
+on:
+  push:
+    branches: [audit/d1-readonly-20261210]
+    paths: [.github/workflows/pilot-structured-items.yml]
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - env:
+          PYTHONPATH: tools
+        run: |
+          python -u - <<'PY'
+          import json,re,urllib.request,subprocess,tempfile,collections
+          from refresh_federal import pncp
+          groups={'00038174000143-1-000409/2026':[1,2,3,4,5],'00348003000110-1-001184/2026':[1,2,3],'00348003000110-1-001218/2026':[1],'00348003000110-1-001317/2026':[9,10,11],'00348003000110-1-001337/2026':[1,2,3,4,5,6],'00348003000110-1-001415/2026':[11],'00348003000110-1-001538/2026':[1]}
+          def extract(f):
+              url=f.get('url') or f.get('uri')
+              if not url or not url.startswith('https://pncp.gov.br/'):return ''
+              with urllib.request.urlopen(url,timeout=40) as r: b=r.read(20000001)
+              if len(b)>20000000 or not b.startswith(b'%PDF'):return ''
+              with tempfile.NamedTemporaryFile(suffix='.pdf') as p:
+                  p.write(b);p.flush()
+                  return subprocess.check_output(['pdftotext','-layout',p.name,'-'],timeout=40).decode(errors='replace')
+          from decimal import Decimal
+          def money(s):return Decimal(s.replace('.','').replace(',','.'))
+          totals=collections.Counter()
+          for purchase,atas in groups.items():
+              cnpj,seq,year=re.fullmatch(r'(\d+)-1-(\d+)/(\d+)',purchase).groups()
+              base=f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}'
+              codes=collections.defaultdict(set)
+              try:
+                  for f in pncp(base+'/arquivos')[:20]:
+                      if not re.search(r'edital|termo de refer|anexo',str(f.get('titulo','')),re.I):continue
+                      t=extract(f)
+                      for line in t.splitlines():
+                          m=re.match(r'^\s*(\d{1,4})\s{2,}(\d{5,7})\s{2,}',line)
+                          if m:codes[int(m[1])].add(int(m[2]))
+              except Exception as e:print('CATALOG_ERROR',purchase,str(e))
+              cache={}
+              for n in atas:
+                  ident=f'{purchase}-{n:06d}'
+                  report={'pncp':ident,'candidates':[]}
+                  try:
+                      t=extract(pncp(base+f'/atas/{n}/arquivos')[0])
+                      section=re.search(r'2\.1\.\s+O preço registrado(.*?)(?:\n\s*2\.2\.|\n\s*3\.\s)',t,re.S|re.I)
+                      if not section:raise ValueError('Secao de tabela nao reconhecida')
+                      body=section[1]
+                      docs=set(re.sub(r'\D','',x) for x in re.findall(r'\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b',body))
+                      if len(docs)!=1:raise ValueError('Fornecedor nao unico na secao')
+                      supplier=next(iter(docs))
+                      for line in body.splitlines():
+                          m=re.match(r'^\s*(\d{1,4})\s{2,}(.*?)\s{2,}([\d.,]+)\s+R\$\s*([\d.,]+)\s*$',line)
+                          if not m:continue
+                          item=int(m[1]);qty=money(m[3]);price=money(m[4])
+                          if item not in cache:cache[item]=pncp(base+f'/itens/{item}/resultados')
+                          matches=[x for x in (cache[item] or []) if x.get('niFornecedor')==supplier and x.get('numeroItem')==item and x.get('situacaoCompraItemResultadoId')==1 and not x.get('dataCancelamento') and x.get('numeroControlePNCPCompra')==purchase]
+                          verified=len(matches)==1 and Decimal(str(matches[0].get('quantidadeHomologada')))==qty and Decimal(str(matches[0].get('valorUnitarioHomologado')))==price
+                          report['candidates'].append(dict(item=item,supplier=supplier,quantity=str(qty),price=str(price),result_match=verified,catalogue_candidates=sorted(codes[item])))
+                          totals['candidate_items']+=1
+                          totals['matched_results']+=int(verified)
+                      totals['atas_with_candidates']+=int(bool(report['candidates']))
+                  except Exception as e:report['error']=str(e)
+                  print('RESULT',json.dumps(report,ensure_ascii=False),flush=True)
+              print('PURCHASE_DONE',purchase,flush=True)
+          print('SUMMARY',json.dumps(dict(totals,validated_for_insertion=0,executed_writes=0)),flush=True)
+          PY
