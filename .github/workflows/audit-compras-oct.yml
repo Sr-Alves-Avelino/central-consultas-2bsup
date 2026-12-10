@@ -1,0 +1,70 @@
+name: Piloto Compras outubro somente leitura
+on:
+  push:
+    branches: [audit/d1-readonly-20261210]
+    paths: ['.github/workflows/audit-compras-oct.yml']
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json,os,urllib.request,urllib.parse,time,collections
+          day='2026-10-10'
+          t=time.monotonic()
+          rows=[]
+          for page in range(1,101):
+              q=urllib.parse.urlencode(dict(pagina=page,tamanhoPagina=500,dataVigenciaInicialMin=day,dataVigenciaInicialMax=day))
+              req=urllib.request.Request('https://dadosabertos.compras.gov.br/modulo-arp/2_consultarARPItem?'+q,headers={'Accept':'application/json'})
+              with urllib.request.urlopen(req,timeout=60) as f: d=json.load(f)
+              batch=d.get('resultado',d.get('resultados',d.get('data')))
+              assert isinstance(batch,list),list(d)
+              rows.extend(batch)
+              print('PAGE',page,len(batch),'metadata',{k:v for k,v in d.items() if not isinstance(v,(list,dict))},flush=True)
+              if page==1 and batch: print('FIELDS',sorted(batch[0]),flush=True)
+              if len(batch)<500 or page>=int(d.get('totalPaginas',101)): break
+              time.sleep(1)
+          else: raise RuntimeError('page cap reached')
+          c=json.load(open('wrangler.json'))
+          url='https://api.cloudflare.com/client/v4/accounts/'+c['account_id']+'/d1/database/'+c['d1_databases'][0]['database_id']+'/query'
+          def select(sql,params):
+              req=urllib.request.Request(url,data=json.dumps(dict(sql=sql,params=params)).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=60) as f: d=json.load(f)
+              assert d['success'],d.get('errors')
+              out=d['result'][0]
+              assert out['meta'].get('rows_written',0)==0
+              return out['results']
+          counts=collections.Counter()
+          candidates=set()
+          for r in rows:
+              counts['total']+=1
+              if r.get('esferaId')!='F':
+                  counts['nonfederal_or_unknown']+=1
+                  counts['sphere:'+str(r.get('esferaId'))]+=1
+                  continue
+              if r.get('aceitaAdesao') is not True:
+                  counts['adhesion_not_confirmed']+=1
+                  counts['adhesion:'+str(r.get('aceitaAdesao'))]+=1
+                  continue
+              if str(r.get('dataVigenciaFinal',''))[:10]<'2026-12-10':
+                  counts['expired_or_unknown']+=1
+                  continue
+              if not r.get('niFornecedor'):
+                  counts['missing_supplier']+=1
+                  continue
+              candidates.add((str(r['numeroControlePncpAta']),int(r['numeroItem']),str(r['niFornecedor'])))
+          keys=sorted(candidates)
+          found=set()
+          for n in range(0,len(keys),25):
+              b=keys[n:n+25]
+              sql='SELECT a.pncp,i.item,s.document FROM atas a JOIN items i ON i.ata_id=a.id JOIN suppliers s ON s.id=i.supplier_id WHERE (a.pncp,i.item,s.document) IN ('+','.join(['(?,?,?)']*len(b))+')'
+              found.update((r['pncp'],r['item'],r['document']) for r in select(sql,[v for k in b for v in k]))
+          print('SUMMARY',json.dumps(dict(counts=counts,unique_candidates=len(keys),present=len(found),absent=len(candidates-found),seconds=round(time.monotonic()-t,1))))
+          for k in sorted(candidates-found): print('ABSENT',*k)
+          PY
