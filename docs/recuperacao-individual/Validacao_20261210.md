@@ -234,3 +234,19 @@ fora da fase exclusiva de pendências. Assim, um grande número de
 reexames vencidos não consome sozinho o limite da rodada. O teste
 de regressão confirma que a descoberta avança quando duas pendências
 estão vencidas. O ajuste foi validado localmente com 151 testes Python.
+
+### Segunda rodada paga do recorte
+
+A [execução autorizada 48627124976](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48627124976)
+encerrou com sucesso em 1 min 58 s e atingiu o limite de 40 etapas.
+O coletor alternou 20 reexames de pendências com 20 verificações do
+cursor de descoberta, todas de identificadores distintos. Os 20
+reexames continuaram pendentes de revisão documental. Das 20 verificações
+de descoberta, 16 foram concluídas e quatro entraram na mesma classe de
+pendência. O contador de verificações concluídas passou de 3.118 para
+3.134. A rodada não acrescentou atas ou itens ao catálogo.
+
+A [conferência posterior em leitura](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48627625186)
+confirmou progresso dentro da página 4 de 04/12, com duas atas e sete
+itens incluídos e 427 pendências. A ata do TRT4 continua com um item e
+zero duplicidades.
