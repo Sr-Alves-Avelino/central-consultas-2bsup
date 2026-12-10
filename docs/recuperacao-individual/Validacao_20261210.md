@@ -304,3 +304,27 @@ Nos controles oficiais, a triagem reproduziu os casos revisados da UNILA
 PNCP). Também localizou na página 2 do PDF do INTO a vedação que contradiz
 o campo de adesão do PNCP. Passaram os 155 testes Python, incluindo a leitura
 de quantidade com ponto de milhar e a retenção de divergências comerciais.
+
+A [triagem integral](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48631338635)
+examinou as 426 pendências em 12 min 16 s, com 427 linhas lidas e zero
+gravações no D1. Classificou 284 casos para revisão de tabela, 56 para
+revisão da cláusula de adesão, 36 para revisão do PDF ou OCR, 23 para
+revisão de versões, 18 com indício de restrição ou conflito, dois para
+revisão de homologação, dois para revisão de valores e cinco candidatos
+com cruzamento comercial automático.
+
+Dos cinco candidatos, a ata UNILA 269/2026 ficou pendente porque a
+tabela continua em páginas sem cabeçalho e registra quatro itens. O
+extrator passou a ler também essas páginas e ganhou teste de regressão.
+A ata 115/2026 do Hospital de Guarnição de Florianópolis ficou pendente
+porque a unidade na ata e no termo de referência é Unidade, enquanto
+o detalhe do PNCP informa Embalagem ML.
+
+As outras três atas passaram na [simulação com conferência no D1](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48672060657).
+A ata 124/2026 do Hospital de Guarnição de Florianópolis registrou o
+item 40 (CATMAT 301139). As atas UNILA 294/2026 e 234/2026 registraram
+respectivamente os itens 9 (CATMAT 640889) e 1 (CATMAT 625996). As três
+estavam ausentes no D1, e a repetição da simulação preservou as linhas
+sem duplicidades. Houve zero gravações remotas, e a fila segue com 426
+atas. A revisão de tabelas é a maior categoria pendente. Passaram 156
+testes Python após a correção das páginas de continuação.
