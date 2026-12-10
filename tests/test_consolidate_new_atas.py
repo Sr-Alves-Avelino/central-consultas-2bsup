@@ -208,6 +208,25 @@ class ConsolidateNewAtasTests(unittest.TestCase):
         self.assertEqual(load(self.client,NEW_STATE)['includedAtas'],1)
 
 
+    def test_due_backlog_leaves_a_step_for_discovery_in_the_same_round(self):
+        self.collect(max_steps=1)
+        for ident in (ID,OLD_ID):
+            self.client.batch([query('INSERT INTO snapshots(id,payload,checked_at) VALUES(?,?,?)',
+                NEW_PENDING+ident,json.dumps(dict(pncp=ident,retryAt='2020-01-01T00:00:00+00:00')),
+                '2020-01-01')])
+
+        def compras(path, params):
+            if params['numeroControlePncpAta']!=NEW_ID:
+                raise SourceError('Ata sem revisão integral.',code='document_item_review_required')
+            return self.compras(path,params)
+
+        run_new_atas(self.client,fetch=self.fetch,compras=compras,max_steps=2)
+        state=load(self.client,NEW_STATE)
+        self.assertEqual(state['index'],1)
+        self.assertEqual(state['includedAtas'],1)
+        self.assertEqual(load(self.client,NEW_PENDING+ID)['errorCode'],'document_item_review_required')
+        self.assertEqual(load(self.client,NEW_PENDING+OLD_ID)['retryAt'],'2020-01-01T00:00:00+00:00')
+
     def test_unstable_day_is_deferred_without_claiming_it_complete(self):
         self.collect(max_steps=1)
         state=load(self.client,NEW_STATE)

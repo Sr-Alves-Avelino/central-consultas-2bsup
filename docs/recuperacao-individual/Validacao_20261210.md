@@ -218,3 +218,19 @@ o checkpoint existente do mesmo recorte antes de escrever. A rotina
 mantém os limites de leitura e escrita do perfil pago e o tratamento
 de Retry-After. A rodada manual requer autorização para gravar no D1.
 A publicação da interface continua em workflow próprio.
+
+### Primeira rodada paga do recorte
+
+A [execução autorizada 48615297539](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48615297539)
+encerrou com sucesso no limite de 40 etapas. Todas reexaminaram pendências
+vencidas e obtiveram a classificação `document_item_review_required`.
+Nenhuma ata ou item foi acrescentado ao catálogo nesse lote.
+A [conferência posterior](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48615891450)
+confirmou página 4 de 04/12, duas atas, sete itens e 423 pendências.
+O piloto do TRT4 continua com um item e zero duplicidades.
+
+A branch passou a reservar uma etapa de descoberta após cada reexame
+fora da fase exclusiva de pendências. Assim, um grande número de
+reexames vencidos não consome sozinho o limite da rodada. O teste
+de regressão confirma que a descoberta avança quando duas pendências
+estão vencidas. O ajuste foi validado localmente com 151 testes Python.
