@@ -202,3 +202,19 @@ inclusão de exatamente um item no D1. A transação mediu 28 linhas gravadas.
 A consulta posterior retornou item 1, CATMAT 469793 e preço unitário de
 R$ 7.905,00. A reconsulta de preparo teve delta zero. Os 149 testes Python
 passaram no workflow. O perfil pago foi aplicado a este piloto manual.
+
+## Retomada preparada
+
+A [conferência após o piloto pago](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48615003731)
+confirmou um item do TRT4 no D1, zero duplicidades e delta zero. O
+checkpoint continua na página 4 do dia 04/12, com dois dias percorridos,
+duas atas e sete itens incluídos e 423 atas pendentes.
+
+A opção manual `resume_paid` do workflow **Consolidar atas novas de
+outubro a dezembro** prepara uma rodada de até 40 etapas do recorte
+original, com 600 segundos no coletor. Ela compartilha o grupo de
+concorrência dos escritores do catálogo, verifica o diário e exige
+o checkpoint existente do mesmo recorte antes de escrever. A rotina
+mantém os limites de leitura e escrita do perfil pago e o tratamento
+de Retry-After. A rodada manual requer autorização para gravar no D1.
+A publicação da interface continua em workflow próprio.

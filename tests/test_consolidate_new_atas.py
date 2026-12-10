@@ -44,6 +44,16 @@ class ConsolidateNewAtasTests(unittest.TestCase):
         ident=params['numeroControlePncpAta']
         return page([{**ATA,'numeroControlePncpAta':ident,'quantidadeItens':1}] if path.startswith('1.1') else [{**ITEM,'numeroControlePncpAta':ident,'aceitaAdesao':True,'quantidadeRegistrada':'12','unidadeMedida':'UN'}])
 
+    def test_manual_resume_requires_existing_checkpoint_for_the_original_block(self):
+        with self.assertRaisesRegex(ValueError,'Checkpoint original'):
+            self.collect(require_checkpoint=True)
+        self.assertFalse(self.calls)
+        self.assertIsNone(load(self.client,NEW_STATE))
+        self.collect(max_steps=1)
+        checkpoint=load(self.client,NEW_STATE)
+        self.collect(require_checkpoint=True,max_steps=1)
+        self.assertGreater(load(self.client,NEW_STATE)['step'],checkpoint['step'])
+
     def test_fixed_block_scans_backwards_and_only_includes_new_eligible_ata(self):
         result=self.collect()
         self.assertEqual(result['status'],'complete')

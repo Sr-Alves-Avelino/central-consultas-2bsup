@@ -8,16 +8,21 @@ on:
     branches: [main]
     paths: ['.github/workflows/recover-source-errors.yml']
   workflow_dispatch:
+    inputs:
+      resume_paid:
+        description: Retomar uma rodada paga do checkpoint de atas ausentes
+        type: boolean
+        default: false
 permissions:
   contents: read
 # Replace the old, pinned initial-load run. All catalogue writers stay serialized.
 # Checkpoints and data are atomic; preflight below blocks uncertain accounting.
 concurrency:
   group: cloudflare-publication
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   recover:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.resume_paid != true
     runs-on: ubuntu-latest
     timeout-minutes: 140
     strategy:
@@ -44,3 +49,19 @@ jobs:
       - name: Incluir atas ausentes do bloco de 10/10 a 09/12
         if: steps.window.outputs.active == 'true'
         run: python -u tools/initial_load.py --apply
+  resume-paid:
+    if: github.event_name == 'workflow_dispatch' && inputs.resume_paid == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/test_optional_catmat.py
+      - run: python -m unittest discover -s tests -q
+      - run: python tools/check_updates.py
+      - name: Retomar somente o recorte inicial no perfil pago
+        run: python -u tools/refresh_federal.py --missing-only --require-checkpoint --plan paid --max-steps 40 --seconds 600 --apply

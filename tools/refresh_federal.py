@@ -427,10 +427,14 @@ def run_new_atas(client, **kwargs):
     return run(client,state_key=NEW_STATE,pending_prefix=NEW_PENDING,missing_only=True,verify_saved=False,**kwargs)
 
 
-def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan='free',state_key=STATE,since=None,verify_saved=True,pending_only=False,pending_prefix=None,missing_only=False):
+def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan='free',state_key=STATE,since=None,verify_saved=True,pending_only=False,pending_prefix=None,missing_only=False,require_checkpoint=False):
     if plan not in ('free','paid') or not 1<=max_steps<=50000 or not 1<=seconds<=18000:
         raise ValueError('Limites inválidos')
     client=Meter(client)
+    saved=load(client,state_key) if require_checkpoint else None
+    if require_checkpoint and (not missing_only or not saved or saved.get('missingOnly') is not True
+            or (saved.get('from'),saved.get('until'))!=(NEW_START,NEW_END)):
+        raise ValueError('Checkpoint original de 10/10 a 09/12 obrigatório para retomar a carga.')
     client.batch([query(JOURNAL),query('CREATE INDEX IF NOT EXISTS federal_refresh_day ON federal_refresh_batches(day)'),
         query('''CREATE TABLE IF NOT EXISTS federal_ata_checks(pncp TEXT PRIMARY KEY,
           fingerprint TEXT NOT NULL,checked_at TEXT NOT NULL,eligible INTEGER NOT NULL CHECK(eligible IN(0,1)))''')])
@@ -443,7 +447,7 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
             return dict(status='paused',reason='source_retry',retryAt=other['retryAt'])
     meta=metadata(client)
     if meta.get('initialLoadComplete') is not True:raise ValueError('Carga inicial não concluída.')
-    s=load(client,state_key)
+    s=saved if require_checkpoint else load(client,state_key)
     if not s:
         s=new_state(meta,client.rows('SELECT COALESCE(MAX(id),0) n FROM atas')[0]['n'],since,verify_saved)
         if pending_only:s['phase']='pending'
@@ -628,7 +632,10 @@ def main():
     selection.add_argument('--pending-only',action='store_true')
     selection.add_argument('--missing-only',action='store_true')
     parser.add_argument('--github-output',action='store_true')
+    parser.add_argument('--require-checkpoint',action='store_true')
     args=parser.parse_args()
+    if args.require_checkpoint and not args.missing_only:
+        parser.error('--require-checkpoint exige --missing-only')
     if args.missing_only:
         from discovery_control import discovery_control
         control=discovery_control()
@@ -643,7 +650,10 @@ def main():
     binding=next(d for d in config['d1_databases'] if d['binding']=='DB')
     client=D1(config['account_id'],binding['database_id'],os.environ.get('CLOUDFLARE_API_TOKEN',''))
     runner=run_new_atas if args.missing_only else recover_pending if args.pending_only else run_recent_first if args.recent_first else run
-    result=runner(client,plan=args.plan,max_steps=args.max_steps,seconds=args.seconds)
+    options=dict(plan=args.plan,max_steps=args.max_steps,seconds=args.seconds)
+    if args.require_checkpoint:
+        options['require_checkpoint']=True
+    result=runner(client,**options)
     print(canonical(result))
     if args.github_output:
         state=load(client,NEW_STATE) or {}
