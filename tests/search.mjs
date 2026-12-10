@@ -46,6 +46,7 @@ r=await search(db,{filters:{uf:'unknown',code:'123'}});assert.equal(r.totalCount
 r=await search(db,{filters:{uf:'SP',code:'123'}});assert.equal(r.totalCount,0);
 sqlite.prepare('UPDATE items SET code=0 WHERE ata_id=1 AND item=1').run();
 r=await search(db,{filters:{code:'0'}});assert.equal(r.totalCount,0);
+r=await search(db,{filters:{code:0,text:'papel'}});assert.equal(r.totalCount,0);
 r=await search(db,{filters:{code:'123'}});assert.equal(r.totalCount,26);
 r=await search(db,{filters:{text:'papel',uasg:'999999'}});assert.equal(r.totalCount,1);
 assert.equal(r.rows[0].codigoItem,0);

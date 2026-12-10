@@ -82,3 +82,16 @@ de grafia do fornecedor resolvida sem divergência de código.
 A janela de aceleração registrada em `initial_load.py` encerrou em 09/12 às
 23h59 de Brasília. A retomada em produção continua condicionada à aprovação
 dos testes com itens aptos e à autorização do proprietário.
+
+A [medição consolidada](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48610218434)
+registrou 1.388 linhas lidas no D1, incluindo inventário de pendências e
+checkpoint, e 14,42 s de diagnóstico, com zero gravações. O checkpoint
+estava em `atas`, página 4 de 04/12/2026, com dois dias percorridos,
+uma ata e seis itens incluídos e 424 atas pendentes. Essa medição cobre
+as consultas do diagnóstico. O custo de uma inclusão real permanece sem
+medição nesta amostra, pois nenhuma ata ficou apta a gravar.
+
+Uma resposta vazia do módulo ARP para ata com itens existentes agora
+preserva o catálogo e fica pendente. No recorte inicial, se o total
+declarado de itens divergir do conjunto retornado, a rotina exige outra
+evidência oficial antes de preparar a inclusão.

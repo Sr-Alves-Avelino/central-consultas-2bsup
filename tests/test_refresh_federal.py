@@ -90,6 +90,15 @@ class FederalRefreshTests(unittest.TestCase):
         self.assertEqual(self.client.rows('SELECT item FROM items'),[{'item':1}])
         self.assertEqual(self.client.rows("SELECT rowid FROM item_fts WHERE item_fts MATCH 'integral'"),[{'rowid':1}])
 
+    def test_empty_arp_does_not_remove_existing_items(self):
+        self.initialize();self.apply_ata()
+        def empty_arp(path,params):
+            return page([dict(ATA,quantidadeItens=0)]) if path.startswith('1.1') else page([])
+        with self.assertRaises(SourceError) as caught:
+            prepare_ata(self.client,ID,self.fetch,empty_arp)
+        self.assertEqual(caught.exception.code,'items_empty_existing_catalogue')
+        self.assertEqual(self.client.rows('SELECT count(*) n FROM items')[0]['n'],2)
+
     def test_expired_cancelled_nonfederal_and_denied_ata_removed_from_cache(self):
         self.initialize()
         for update in ({'possibilidadeAdesao':False},{'cancelado':True},

@@ -16,8 +16,8 @@ import urllib.request
 from decimal import Decimal, InvalidOperation
 
 from catalog import canonical, normalize
-from d1_import import CODE_ENRICHES, ITEM_MATCH, code_conflict_statement
-from d1_import import D1, ROOT, ata_statements, item_statements, measured, query
+from d1_import import (CODE_ENRICHES, ITEM_MATCH, D1, ROOT, ata_statements,
+                       code_conflict_statement, item_statements, measured, query)
 from d1_progressive import Meter
 from refresh_own import ID, SourceError, flag, load, now, official, snapshot, today, validate_page
 from refresh_participants import usage
@@ -331,11 +331,20 @@ def prepare_ata(client, ident, fetch=pncp, compras=official, publication_window=
             fail('items_empty_without_zero_confirmation','compras_items','Consulta de itens vazia sem quantidade de itens igual a zero nos metadados.',field='quantidadeItens',endpoint='2.1_consultarARPItem_Id')
         rows=normalized_ata(ident,raw,items,permission,day)
         if publication_window:
+            declared=raw.get('quantidadeItens')
+            if str(declared).isdigit() and len({int(i['numeroItem']) for i in items if str(i.get('numeroItem')).isdigit()})!=int(declared):
+                fail('items_count_mismatch','compras_items',
+                    'Contagem de itens não coincide com o total declarado para a ata.',
+                    declaredItems=int(declared))
             evidence=verified_initial_items(items)
     digest=hashlib.sha256(canonical([sphere,eligible,rows]).encode()).hexdigest()
     previous=client.rows('SELECT fingerprint FROM federal_ata_checks WHERE pncp=?',ident)
     old_count=client.rows('SELECT count(*) n FROM items WHERE ata_id=(SELECT id FROM atas WHERE pncp=?)',ident)[0]['n']
     writes=[]
+    if eligible and old_count and not items:
+        fail('items_empty_existing_catalogue','compras_items',
+            'A fonte retornou zero itens para uma ata com registros; catálogo preservado.',
+            existingItems=old_count)
     if not previous or previous[0]['fingerprint']!=digest or len(rows)!=old_count:
         if rows:
             writes+=ata_statements(rows[0])
