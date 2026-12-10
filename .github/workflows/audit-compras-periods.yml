@@ -1,0 +1,33 @@
+name: Diagnostico disponibilidade Compras por periodo
+on:
+  push:
+    branches: [audit/d1-readonly-20261210]
+    paths: ['.github/workflows/audit-compras-periods.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        period: ['2026-08-01,2026-08-31','2026-10-09,2026-10-09','2026-10-13,2026-10-13','2026-10-01,2026-10-31']
+    steps:
+      - env:
+          PERIOD: ${{ matrix.period }}
+        run: |
+          python - <<'PY'
+          import json,os,urllib.request,urllib.parse,time,collections
+          start,end=os.environ['PERIOD'].split(',')
+          q=urllib.parse.urlencode(dict(pagina=1,tamanhoPagina=500,dataVigenciaInicialMin=start,dataVigenciaInicialMax=end))
+          url='https://dadosabertos.compras.gov.br/modulo-arp/2_consultarARPItem?'+q
+          t=time.monotonic()
+          with urllib.request.urlopen(urllib.request.Request(url,headers={'Accept':'application/json'}),timeout=120) as f:
+              d=json.load(f)
+              status=f.status
+          rows=d.get('resultado',d.get('resultados',d.get('data')))
+          assert isinstance(rows,list),list(d)
+          print('RESULT',json.dumps(dict(start=start,end=end,http=status,seconds=round(time.monotonic()-t,1),metadata={k:v for k,v in d.items() if not isinstance(v,(list,dict))},sample=len(rows),fields=sorted(rows[0]) if rows else [],dates=collections.Counter(str(r.get('dataVigenciaInicial'))[:10] for r in rows),sphere=collections.Counter(str(r.get('esferaId')) for r in rows),adhesion=collections.Counter(str(r.get('aceitaAdesao')) for r in rows)),ensure_ascii=False))
+          PY
