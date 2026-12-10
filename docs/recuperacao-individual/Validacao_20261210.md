@@ -165,3 +165,17 @@ e executa o SQL de catálogo em SQLite temporário. Em uma simulação
 local inicial houve um item inserido e zero duplicidades. A repetição
 manteve as linhas de itens idênticas. A contagem de operações no SQLite
 inclui linhas de controle e índices no ambiente isolado.
+
+O [piloto remoto somente de leitura](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48612821647)
+confirmou zero itens existentes e zero duplicidades no D1 para a ata do
+TRT4. Em 9,31 s, o diagnóstico mediu 1.388 linhas lidas, incluindo a fila
+e o checkpoint, e zero gravações no D1. O plano conteve nove instruções.
+No SQLite, houve 18 alterações na primeira execução e três na repetição,
+com a linha do item idêntica e zero duplicidades. Essas contagens locais
+não medem a cobrança real do D1.
+
+O próximo piloto com escrita deve se limitar à ata 08/2026, após autorização
+específica. Antes de aplicá-lo, reconfira vigência, permissão, ausência
+de itens, orçamento e diário de gravações. Depois do lote atômico, verifique
+o item 1 e sua reaplicação. A janela paga anterior está encerrada. Mantenha
+a retomada das demais atas separada do piloto e use o checkpoint existente.
