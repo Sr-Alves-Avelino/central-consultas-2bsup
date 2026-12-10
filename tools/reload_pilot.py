@@ -62,7 +62,7 @@ def apply_prepared(client,ident,prepared,plan='free',expected=None):
     budget=5000000 if plan=='paid' else 12000
     spent=usage(client,day)
     reserve=(27000 if plan=='paid' else 7000)
-    if expected and plan=='free':
+    if expected:
         # The guarded TRT4 batch touches one catalogue item, its evidence,
         # bounded metadata and the journal. Allow for indexes and accounting.
         reserve=256
@@ -121,7 +121,7 @@ def main():
             raise ValueError('Evidência oficial diferente do item, CATMAT, fornecedor ou preço autorizados.')
 
     if not args.apply:print(json.dumps(dict(status='validated_preview',itemDelta=prepared[1],remoteWrites=0)));return
-    plan='paid' if not expected and window()['active'] else 'free'
+    plan='paid' if expected or window()['active'] else 'free'
     result=apply_prepared(client,ident,prepared,plan,expected=expected)
     print(json.dumps(result,ensure_ascii=False),flush=True)
     again=prepare_with_fallback(client,ident,publication_window=publication_window)
