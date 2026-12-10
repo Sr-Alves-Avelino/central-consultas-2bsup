@@ -32,7 +32,7 @@ NEGATIVE = re.compile(
 CNPJ = re.compile(r'\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b')
 MONEY = r'(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}'
 ITEM_ROW = re.compile(
-    rf'^\s*(?P<item>\d{{1,5}})\s{{2,}}.*?\s{{2,}}(?P<quantity>\d+(?:\.\d{3})*)\s{{2,}}'
+    rf'^\s*(?P<item>\d{{1,5}})\s{{2,}}.*?\s{{2,}}(?P<quantity>\d+(?:\.\d{{3}})*)\s{{2,}}'
     rf'(?:R\$\s*)?(?P<price>{MONEY})(?:\s{{2,}}(?:R\$\s*)?(?P<total>{MONEY}))?\s*$',
     re.M)
 HEADING = re.compile(r'relação de itens da ata|preço unit\.|valor unitário|unitário\s+registrado', re.I)

@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import threading
 import unittest
 
-from triage_ata_documents import classify
+from triage_ata_documents import classify, item_rows
 
 IDENT = '11806275000133-1-000068/2026-000002'
 PURCHASE = IDENT.rsplit('-', 1)[0]
@@ -44,6 +44,12 @@ class TriageDocumentTests(unittest.TestCase):
         r = self.classify('Casa Mix Ltda. 37.429.301/0001-45\n'+ADHESION+'\f'+TABLE)
         self.assertEqual(r['status'], 'cross_checked_candidate')
         self.assertEqual((r['itemPage'], r['adhesionPages'], r['pncpCatalogueCode']), (2, [1], 402161))
+
+    def test_quantity_grouped_in_thousands_and_no_total(self):
+        table = 'Item  Descrição  Unid.  Quant. Total  Preço unit.\n1      Computador      Equipamento      1.291      7.905,00\n'
+        row, = item_rows(table)
+        self.assertEqual(row[1:3], (1, 1291))
+        self.assertIsNone(row[4])
 
     def test_denial_overrides_general_permission(self):
         r = self.classify(ADHESION+'\nNão será admitida a adesão.\f'+TABLE)
