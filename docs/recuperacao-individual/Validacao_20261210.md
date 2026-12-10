@@ -118,3 +118,18 @@ duas vezes em SQLite descartável. O relatório confere a contagem de itens,
 o número de códigos ausentes e a estabilidade dos registros após a repetição.
 As alterações observadas no SQLite são um indicador local. A medição dos
 índices e controles do D1 exige outra execução autorizada.
+
+O [diagnóstico do seguimento](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48611539348)
+conferiu os 11 identificadores em 31,23 s, com 1.388 linhas lidas e zero
+gravações no D1. O PNCP indicou adesão no cabeçalho das 11 atas federais.
+Nenhum dos identificadores tinha itens no catálogo. Não houve duplicidades.
+Dez casos ficaram pendentes de revisão documental integral e um ficou
+pendente por conflito explícito de adesão. Nenhum gerou SQL de inclusão.
+O checkpoint continuava na página 4 de 04/12, com 424 atas pendentes.
+
+Para preencher `acceptsAdhesion` em um manifesto documental, registre também
+`adhesionEvidence.page` e `adhesionEvidence.excerpt` do PDF da ata cujo hash
+foi conferido. A revisão precisa vincular a cláusula ao item correspondente.
+A ausência de evidência permanece explícita na validação. O simulador
+comprovou contagem e repetição com uma fixture local que continha uma ata
+apta. A segunda amostra real ainda não produziu um caso positivo.

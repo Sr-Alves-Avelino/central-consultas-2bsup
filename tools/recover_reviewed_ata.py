@@ -108,6 +108,12 @@ def validate_reviewed(manifest, permission, records, ata_bytes, tr_bytes, tr_tex
         adhesion=entry.get('acceptsAdhesion')
         if adhesion is not None and type(adhesion) is not bool:
             raise ValueError(f'Permissão de adesão revisada inválida no item {n}.')
+        adhesion_evidence=entry.get('adhesionEvidence')
+        if adhesion is not None:
+            if (not isinstance(adhesion_evidence,dict) or type(adhesion_evidence.get('page')) is not int
+                or adhesion_evidence['page']<1 or not isinstance(adhesion_evidence.get('excerpt'),str)
+                or not adhesion_evidence['excerpt'].strip()):
+                raise ValueError(f'Página e trecho da ata obrigatórios para a permissão revisada do item {n}.')
         row=dict(numeroControlePncpAta=ident,codigoUnidadeGerenciadora=manifest['uasg'],
             nomeUnidadeGerenciadora=permission['unidadeOrgao'].get('nomeUnidade',''),
             numeroAtaRegistroPreco=manifest['ata'],numeroCompra=manifest['purchase'],anoCompra=manifest['purchaseYear'],
@@ -119,6 +125,8 @@ def validate_reviewed(manifest, permission, records, ata_bytes, tr_bytes, tr_tex
         normalized.append(normalize(row,as_of))
         row['aceitaAdesao']=adhesion
         row['catalogueCodeSource']=code_source
+        if adhesion is not None:
+            row['adhesionEvidence']=adhesion_evidence
         rows.append(row);total+=line_total
     if total!=Decimal(manifest['expectedTotal']):raise ValueError('Total geral não corresponde ao documento da ata.')
     return dict(status='recovered_and_cross_checked',pncp=ident,remoteWrites=0,items=len(rows),total=str(total),

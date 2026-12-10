@@ -103,6 +103,16 @@ class RecoverReviewedTests(unittest.TestCase):
         self.manifest['items'].append(copy.deepcopy(self.manifest['items'][0]))
         with self.assertRaises(ValueError):self.run_case()
 
+    def test_reviewed_adhesion_requires_cited_page_and_excerpt(self):
+        item=self.manifest['items'][0]
+        item['acceptsAdhesion']=True
+        with self.assertRaisesRegex(ValueError,'Página e trecho'):
+            self.run_case()
+        item['adhesionEvidence']={'page':2,'excerpt':'Admitida adesão ao item 20.'}
+        row,=self.run_case()['rawRows']
+        self.assertTrue(row['aceitaAdesao'])
+        self.assertEqual(row['adhesionEvidence'],item['adhesionEvidence'])
+
     def test_supplier_name_allows_official_accent_variation_only(self):
         self.manifest['supplierName']='M&A INOVAÇÕES LTDA'
         self.result['nomeRazaoSocialFornecedor']='M&A INOVACOES LTDA'
