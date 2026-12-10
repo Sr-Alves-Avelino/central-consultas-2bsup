@@ -1,0 +1,36 @@
+name: Reutilizar evidencias oficiais
+on:
+  push:
+    branches: [audit/d1-readonly-20261210]
+    paths: [.github/workflows/pilot-reuse-evidence.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: official-document-evidence
+          run-id: 48557311473
+          github-token: ${{ github.token }}
+          path: evidence
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: |
+          python -u - <<'PY'
+          import pathlib,subprocess,json,re
+          files=list(pathlib.Path('evidence').rglob('*'))
+          pdfs=[p for p in files if p.is_file() and p.read_bytes()[:4]==b'%PDF']
+          print('FILES',json.dumps([str(p) for p in files if p.is_file()]))
+          count=0
+          for p in pdfs:
+              t=subprocess.check_output(['pdftotext','-layout',str(p),'-']).decode(errors='replace')
+              if not t.strip():raise ValueError('Texto vazio: '+str(p))
+              count+=1
+              lines=t.splitlines()
+              selected=[l.strip() for l in lines if re.search(r'Ata de Registro de Pre[cç]o.*\bitens?\b|^\s*\d{1,4}\s{2,}.*(?:R\$|\d+,\d{2})',l,re.I) and not re.search(r'CPF|telefone|e-mail|endereço',l,re.I)]
+              print('EVIDENCE',json.dumps({'file':str(p),'chars':len(t),'table_lines':selected[:35]},ensure_ascii=False))
+          print('SUMMARY',json.dumps({'pdfs':len(pdfs),'nonempty':count,'writes':0}))
+          assert count==20,'Amostra incompleta'
+          PY
