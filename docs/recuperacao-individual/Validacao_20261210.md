@@ -562,3 +562,17 @@ informou código de catálogo para sete itens e deixou o item 130 sem
 código verificável. A triagem registrou a página 2 para os itens, a
 página 3 para a cláusula de adesão e o hash do PDF. O resultado é uma
 candidatura à revisão documental, sem inclusão no D1.
+
+### Triagem documental no ciclo diário
+
+A branch de desenvolvimento conecta a triagem ao workflow diário das
+03h de Brasília. Após a etapa de carga, o job reutiliza o diagnóstico
+da fila de atas novas em modo somente leitura e publica
+`pending-atas-diagnosis.json` como artefato do GitHub Actions. O
+relatório contém os casos, os motivos e a contagem por situação. A
+triagem também pode rodar quando a carga termina sem concluir o bloco
+histórico, preservando os limites e a pausa por HTTP 429 do leitor.
+
+A publicação automática de itens por evidência documental permanece
+em validação. A integração foi conferida na branch e o disparo
+agendado depende da versão presente em `main`.
