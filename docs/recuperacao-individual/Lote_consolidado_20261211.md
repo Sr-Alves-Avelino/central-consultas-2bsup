@@ -36,3 +36,15 @@ Quatro atas ficaram em revisão antes da simulação:
 - `00394452000103-1-022501/2026-000005`, item 27. O PDF indica teste
   qualitativo por imunocromatografia e o PNCP descreve análise
   quantitativa por quimioluminescência.
+
+## Publicação autorizada
+
+A [primeira execução](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48846127124)
+gravou a primeira ata e parou na comparação textual do preço.
+A rotina passou a comparar valores decimais. A
+[retomada](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48846530404)
+conferiu a ata já gravada sem reinserção e publicou as outras dez.
+O D1 confirmou os 11 itens, cinco com CATMAT não informado.
+As 11 reconsultas retornaram delta zero. As dez inclusões da retomada
+mediram 250 linhas gravadas, incluindo controles. Os 173 testes
+Python passaram na retomada.
