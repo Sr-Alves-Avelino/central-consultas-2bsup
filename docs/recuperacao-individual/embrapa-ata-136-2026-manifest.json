@@ -1,0 +1,31 @@
+{
+  "pncp": "00348003000110-1-001337/2026-000006",
+  "uasg": "135014",
+  "ata": "136/2026",
+  "purchase": "56",
+  "purchaseYear": "2026",
+  "supplierDocument": "43375271000134",
+  "supplierName": "LUZTRONIC FERRAMENTAS LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00348003000110/compras/2026/1337/atas/6/arquivos/1",
+    "sha256": "3784aa4084017da4c7d3d82408bae402dcebc7352824673701ebe910edacabb9"
+  },
+  "expectedTotal": "2508.51",
+  "items": [
+    {
+      "number": 6,
+      "quantity": "1",
+      "price": "2508.51",
+      "total": "2508.51",
+      "unit": "Unidade",
+      "description": "Pulverizador a combustão multifuncional, reservatório de 14 litros.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 abrange o item 6, único item da tabela registrada na página 2."
+      }
+    }
+  ]
+}

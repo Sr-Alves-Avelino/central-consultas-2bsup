@@ -1,0 +1,31 @@
+{
+  "pncp": "00348003000110-1-001337/2026-000003",
+  "uasg": "135014",
+  "ata": "134/2026",
+  "purchase": "56",
+  "purchaseYear": "2026",
+  "supplierDocument": "51219667000110",
+  "supplierName": "HOME E MAQUINAS LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00348003000110/compras/2026/1337/atas/3/arquivos/1",
+    "sha256": "d1eb0a9aa2978d8b5f1995a3f66a0b69e911777ad3effb69638ba206c922dead"
+  },
+  "expectedTotal": "50615.55",
+  "items": [
+    {
+      "number": 12,
+      "quantity": "15",
+      "price": "3374.37",
+      "total": "50615.55",
+      "unit": "Unidade",
+      "description": "Roçadeira agrícola.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 abrange o item 12, único item da tabela registrada na página 2."
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "pncp": "00348003000110-1-001337/2026-000002",
+  "uasg": "135014",
+  "ata": "132/2026",
+  "purchase": "56",
+  "purchaseYear": "2026",
+  "supplierDocument": "35582236000168",
+  "supplierName": "ARCO FORTE ESTRUTURAS AGRICOLAS LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00348003000110/compras/2026/1337/atas/2/arquivos/1",
+    "sha256": "f34e4fb36e4eac026333a8ff3f97dbcd635b525f690e7b061d247278d79d263b"
+  },
+  "expectedTotal": "340000.00",
+  "items": [
+    {
+      "number": 3,
+      "quantity": "4",
+      "price": "85000.00",
+      "total": "340000.00",
+      "unit": "Unidade",
+      "description": "Casa de vegetação ou estufa agrícola.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 3,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 abrange o item 3, único item da tabela registrada na página 2."
+      }
+    }
+  ]
+}
