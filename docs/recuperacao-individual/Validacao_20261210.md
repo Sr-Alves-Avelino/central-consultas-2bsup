@@ -592,3 +592,13 @@ zero duplicidades e delta zero na simulação. O processo reportou
 1.509 linhas lidas, zero gravações e 23,37 s. O checkpoint consultado
 estava em 03/12, página 3, com 472 pendências. O ensaio não disparou
 a carga de produção nem alterou o agendamento.
+
+### Retomada antecipada após o ensaio
+
+A [rodada autorizada 48720897573](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48720897573)
+terminou com sucesso em 17 min 48 s, pausada pelo tempo. Confirmou
+332 etapas, sendo 249 de descoberta e 83 reexames. O contador de
+verificações passou de 3.560 para 3.774. O checkpoint de 03/12 avançou
+da posição 236 para 485 de 500 na página 3. A fila passou de 472 para
+507 pendências e houve 118 etapas com necessidade de revisão documental.
+O catálogo permaneceu com 256.073 itens e a rotina das 03h não foi alterada.
