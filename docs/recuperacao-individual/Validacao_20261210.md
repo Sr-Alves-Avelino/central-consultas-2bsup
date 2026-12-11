@@ -448,3 +448,18 @@ confirmou dois dias concluídos, 12 atas e 30 itens incluídos no recorte,
 com 418 atas pendentes. O total de itens inclui o lote da UNILA
 269/2026 e as demais inclusões individuais, entre elas os 11 itens
 da ata 268/2026.
+
+### Prioridade de descoberta
+
+Nas duas últimas rodadas, metade das 40 etapas foi usada em reexames.
+Esses reexames voltaram a apontar falta de revisão documental. Enquanto
+a descoberta do recorte estiver aberta, o coletor passa a reservar três
+etapas de descoberta após cada reexame vencido. O saldo dessa alternância
+é salvo no checkpoint e sobrevive à interrupção de uma rodada. A fase
+exclusiva de pendências mantém seu comportamento. O log agora informa
+também a posição dentro da página, além do número da página.
+
+O teste de regressão executa etapas separadas, confirma três passos de
+descoberta após o primeiro reexame e confirma que a pendência seguinte
+volta a ser examinada. A mudança foi preparada na branch para validação
+sem gravação no D1.

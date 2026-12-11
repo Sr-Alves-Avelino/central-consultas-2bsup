@@ -30,6 +30,7 @@ JOURNAL='''CREATE TABLE IF NOT EXISTS federal_refresh_batches(
 PENDING='federal-retry:'
 NEW_STATE='new-atas-20261010-20261209-v1'
 NEW_PENDING='new-ata-retry:'
+NEW_DISCOVERY_STEPS_PER_RECHECK=3
 NEW_START='2026-10-10'
 NEW_END='2026-12-09'
 
@@ -471,7 +472,6 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
     # Reserve daily capacity for own atas and GCALC instead of starving them.
     budget=12000 if plan=='free' else 5000000
     completed_steps=0
-    previous_step_rechecked=False
     while completed_steps<max_steps:
         if s['status']=='complete':return dict(status='complete',checked=s['checked'],coverageCurrent=False,**({'blockComplete':True,**new_block_summary(s)} if missing_only else {}))
         if time.monotonic()+150>=deadline:return dict(status='paused',reason='time')
@@ -491,10 +491,10 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                 time.sleep(min(delay,30));continue
         next_s=copy.deepcopy(s)
         writes=[];ident=None;pending_id=None;repairing=False
-        # Alternate discovery with due retries so a backlog cannot consume a
-        # whole round. A dedicated pending phase still processes only its queue.
+        # Give discovery three steps after a recheck. Save the quota with the
+        # cursor so even short interrupted rounds do not starve either lane.
         due=(client.rows("SELECT id,payload FROM snapshots WHERE id>=? AND id<? AND json_extract(payload,'$.retryAt')<=? ORDER BY json_extract(payload,'$.retryAt'),id LIMIT 1",pending_prefix,pending_prefix+'\uffff',now())
-             if missing_only and s['phase']!='pending' and not previous_step_rechecked else [])
+             if missing_only and s['phase']!='pending' and not s.get('discoveryStepsBeforeRetry',0) else [])
         try:
             if due:
                 entry=json.loads(due[0]['payload'])
@@ -572,6 +572,9 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                 exists=bool(client.rows('SELECT id FROM snapshots WHERE id=?',w['params'][0]))
                 pending+=(0 if exists else 1) if w['sql'].startswith('INSERT') else (-1 if exists else 0)
         next_s.update(step=s['step']+1,pending=pending,lastAttemptAt=now())
+        if missing_only and s['phase']!='pending':
+            next_s['discoveryStepsBeforeRetry']=(NEW_DISCOVERY_STEPS_PER_RECHECK if repairing
+                else max(0,s.get('discoveryStepsBeforeRetry',0)-1))
         global_pending=(client.rows("SELECT count(*) n FROM snapshots WHERE (id>=? AND id<?) OR (id>=? AND id<?)",PENDING,PENDING+'\uffff','federal-recent-retry:','federal-recent-retry:\uffff')[0]['n']
             +pending-pending_before) if pending_only else pending
         public_update=(dict(count=next_s['count'],revision=next_s['catalogRevision'],pending=global_pending,lastAttemptAt=now()) if pending_only else coverage(next_s,pending))
@@ -585,9 +588,8 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
         client.batch([query('UPDATE federal_refresh_batches SET rows_written=?,rows_read=? WHERE cycle=? AND step=? AND rows_written IS NULL',cost+10,reads+100,s['cycle'],s['step'])])
         client.reads=0;s=next_s
         completed_steps+=1
-        previous_step_rechecked=repairing
         print(canonical(dict(status=s['status'],phase=s['phase'],day=s['day'],page=s['page'],
-            pncp=ident,recheckedPending=repairing,
+            pncp=ident,recheckedPending=repairing,cursorIndex=s['index'],cursorSize=len(s['queue']),
             checked=s['checked'],changed=s['changed'],items=s['count'],pending=pending,error=s.get('error'),errorCode=s.get('errorCode'),stage=s.get('errorStage'))),flush=True)
     return dict(status=s['status'],reason='max_steps',checked=s['checked'],coverageCurrent=False)
 
