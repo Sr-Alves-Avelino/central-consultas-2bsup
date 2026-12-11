@@ -531,3 +531,18 @@ Na amostra real, os itens 2 e 6 indicam “Sim”. A ata continua em revisão
 porque o documento também contém cadastro de reserva, e a leitura ainda
 não confirma o escopo integral. As colunas de limite de adesão não são
 interpretadas como saldo disponível.
+
+### Rodada paga de 20 minutos em 11/12/2026
+
+A [execução autorizada 48714573048](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48714573048)
+terminou com sucesso em 17 min 52 s, com pausa normal pelo tempo e
+reserva de encerramento do coletor. Foram confirmadas 384 etapas,
+288 de descoberta e 96 de reexame. O contador de verificações passou
+de 3.306 a 3.560. A rodada retomou 03/12 na página 2, posição 95 de
+145, e salvou a página 3 na posição 236 de 500. Não concluiu um novo
+dia nem reexaminou o dia 04/12 adiado anteriormente. A fila passou de
+440 para 472 pendências. A falta de revisão documental integral foi
+o único motivo de erro registrado nessa rodada, em 128 etapas.
+O catálogo começou e terminou com 256.073 itens, sem alteração do
+catálogo na rodada. A melhoria de leitura da coluna de adesão foi
+publicada separadamente na branch após o início da coleta.
