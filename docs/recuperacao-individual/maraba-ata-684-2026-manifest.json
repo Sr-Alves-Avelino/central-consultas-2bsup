@@ -1,0 +1,31 @@
+{
+  "pncp": "00394452000103-1-022501/2026-000006",
+  "uasg": "160168",
+  "ata": "684/2026",
+  "purchase": "84",
+  "purchaseYear": "2026",
+  "supplierDocument": "50381955000104",
+  "supplierName": "ANA ALVES RODRIGUES FERNANDES",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/6/arquivos/1",
+    "sha256": "66e41274fe5fa94e997d2f0d510311e78c76c6037b7544aae47b9aca40933871"
+  },
+  "expectedTotal": "5320.00",
+  "items": [
+    {
+      "number": 2,
+      "quantity": "1000",
+      "price": "5.32",
+      "total": "5320.00",
+      "unit": "Unidade",
+      "description": "Medalha de acrílico transparente. Diâmetro 60 x 60 mm, espessura 1,8 mm. Modelo e padronagem do órgão. Tipo adesivada, com fita de cetim vermelha de 60 cm de comprimento e 2 cm de largura.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de",
+        "appliesTo": "A cláusula de adesão se aplica à ata assinada, cuja tabela na página 2 registra apenas o item 2."
+      }
+    }
+  ]
+}

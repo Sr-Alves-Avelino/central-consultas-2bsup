@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import threading
 import unittest
 
-from triage_ata_documents import classify, item_rows
+from triage_ata_documents import classify, item_permission_rows, item_rows
 
 IDENT = '11806275000133-1-000068/2026-000002'
 PURCHASE = IDENT.rsplit('-', 1)[0]
@@ -72,6 +72,30 @@ class TriageDocumentTests(unittest.TestCase):
         result = self.classify('Casa Mix Ltda. 37.429.301/0001-45\n'+ADHESION+'\f'+TABLE+'\f'+continuation)
         self.assertEqual(result['status'],'cross_checked_candidate')
         self.assertEqual([(r['item'],r['itemPage']) for r in result['matchedItems']],[(3,2),(4,3)])
+
+    def test_split_description_uses_only_the_next_numbered_line_with_matching_document_total(self):
+        table = ('Especificação     Quantidade      Valor unit     Valor total\n'
+                 '     Medalha    1000    R$ 5,32    R$ 5.320,00\n'
+                 '02     transparente diâmetro 60 mm\n'
+                 'TOTAL DA ATA…………    R$ 5.320,00')
+        row, = item_rows(table)
+        self.assertEqual(row[1:3],(2,1000))
+        self.assertEqual(item_rows(table.replace('ATA…………    R$ 5.320,00','ATA…………    R$ 6.000,00')),[])
+
+    def test_four_decimal_prices_preserve_precision(self):
+        table = 'Item     Valor unitário    Valor global\n16    Ampola    500    R$ 6,4800    R$ 3.240,0000'
+        row, = item_rows(table)
+        self.assertEqual(str(row[3]),'6.4800')
+
+    def test_item_permission_column_and_split_supplier_document(self):
+        table = ('CNPJ      Fornecedor      Item      Quantidade      Valor      Valor       Aceita\n'
+                 '                                                unitário     total       adesão\n'
+                 '37.429.301/0001-    Casa Mix Ltda    00003    Microondas    40    550,0000    22.000,00    80    0    Não\n'
+                 '45                   de mercadorias')
+        _,match,document = item_permission_rows(table)[0]
+        self.assertEqual((int(match['item']),document),(3,SUPPLIER))
+        self.assertEqual(self.classify(ADHESION+'\f'+table)['status'],'item_permission_review_required')
+        self.assertEqual(self.calls,[])
 
     def test_denial_overrides_general_permission(self):
         r = self.classify(ADHESION+'\nNão será admitida a adesão.\f'+TABLE)

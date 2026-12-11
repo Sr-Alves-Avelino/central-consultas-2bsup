@@ -30,12 +30,27 @@ NEGATIVE = re.compile(
     r'|(?:é|fica) vedada a adesão'
     r'|somente será permitida a adesão posterior', re.I)
 CNPJ = re.compile(r'\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b')
-MONEY = r'(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}'
+MONEY = r'(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2,4}'
 ITEM_ROW = re.compile(
     rf'^\s*(?P<item>\d{{1,5}})\s{{2,}}.*?\s{{2,}}(?P<quantity>\d+(?:\.\d{{3}})*)\s{{2,}}'
     rf'(?:R\$\s*)?(?P<price>{MONEY})(?:\s{{2,}}(?:R\$\s*)?(?P<total>{MONEY}))?\s*$',
     re.M)
-HEADING = re.compile(r'relação de itens da ata|preço unit\.|valor unitário|unitário\s+registrado', re.I)
+HEADING = re.compile(r'relação de itens da ata|preço unit\.|valor unit|valor total|unitário\s+registrado|valor[ \t]*\n[^\n]{0,120}unitário', re.I)
+NAMED_BRAND_ROW = re.compile(
+    rf'^ *(?P<item>\d{{1,5}}) {{2,}}.*? {{2,}}(?P<quantity>\d+(?:\.\d{{3}})*) {{2,}}'
+    rf'[A-ZÀ-Ü][^\n]*? {{2,}}R\$ *(?P<price>{MONEY}) {{2,}}R\$ *(?P<total>{MONEY}) *$', re.M)
+ITEM_PERMISSION_ROW = re.compile(
+    rf'^ *(?P<cnpj>\d{{2}}\.\d{{3}}\.\d{{3}}/\d{{4}}-(?:\d{{2}})?) {{2,}}.*? {{2,}}'
+    rf'(?P<item>\d{{5}}) {{2,}}.*? {{2,}}(?P<quantity>\d+(?:\.\d{{3}})*) {{2,}}'
+    rf'(?P<price>{MONEY}) {{2,}}(?P<total>{MONEY}) {{2,}}\d+ {{2,}}\d+ {{2,}}(?P<permission>Sim|Não) *$', re.M | re.I)
+SPLIT_CNPJ = re.compile(r'(?m)^ *(\d{2}\.\d{3}\.\d{3}/\d{4}-) *[^\n]*\n *(\d{2})(?= +\S)')
+SPLIT_DESCRIPTION_ROW = re.compile(
+    rf'^ +(?P<description>[^\d\n][^\n]+?) {{2,}}(?P<quantity>\d+(?:\.\d{{3}})*) {{2,}}'
+    rf'R\$ *(?P<price>{MONEY}) {{2,}}R\$ *(?P<total>{MONEY}) *\n'
+    rf' *(?P<item>\d{{1,5}}) {{2,}}[^\n]+$',re.M)
+ATA_TOTAL = re.compile(rf'^ *TOTAL DA ATA[ .…:]* *R\$ *({MONEY}) *$',re.M | re.I)
+
+
 
 
 def clause_pages(text, pattern):
@@ -47,18 +62,46 @@ def clause_pages(text, pattern):
                 for match in pattern.finditer(page[-180:] + ' ' + pages[n][:180])))]
 
 
+def item_permission_rows(text):
+    if not re.search(r'Aceita\s*\n[^\n]*adesão',text,re.I):
+        return []
+    rows=[]
+    for page, content in enumerate(text.split('\f'),1):
+        for match in ITEM_PERMISSION_ROW.finditer(content):
+            cnpj=match['cnpj']
+            if cnpj.endswith('-'):
+                split=SPLIT_CNPJ.match(content,match.start())
+                if not split:
+                    continue
+                cnpj+=split[2]
+            rows.append((page,match,re.sub(r'\D','',cnpj)))
+    return rows
+
+
 def item_rows(text):
     rows = []
-    if not HEADING.search(text):
+    structured=item_permission_rows(text)
+    if not structured and not HEADING.search(text):
         return rows
-    for page, content in enumerate(text.split('\f'), 1):
-        for match in ITEM_ROW.finditer(content):
-            item = int(match['item'])
-            quantity = Decimal(match['quantity'].replace('.', ''))
-            price = Decimal(match['price'].replace('.', '').replace(',', '.'))
-            total = (Decimal(match['total'].replace('.', '').replace(',', '.'))
-                     if match['total'] else None)
-            rows.append((page, item, quantity, price, total))
+    matches=([(page,match) for page,match,_ in structured] if structured else
+        [(page,match) for page,content in enumerate(text.split('\f'),1)
+         for line in content.splitlines()
+         if (match:=ITEM_ROW.fullmatch(line) or NAMED_BRAND_ROW.fullmatch(line))])
+    if not matches:
+        totals=ATA_TOTAL.findall(text)
+        fragments=[(page,match) for page,content in enumerate(text.split('\f'),1)
+                   if HEADING.search(content) for match in SPLIT_DESCRIPTION_ROW.finditer(content)]
+        if len(fragments)==1 and len(totals)==1:
+            _,candidate=fragments[0]
+            if Decimal(candidate['total'].replace('.', '').replace(',', '.')) == Decimal(totals[0].replace('.', '').replace(',', '.')):
+                matches=fragments
+    for page,match in matches:
+        item = int(match['item'])
+        quantity = Decimal(match['quantity'].replace('.', ''))
+        price = Decimal(match['price'].replace('.', '').replace(',', '.'))
+        total = (Decimal(match['total'].replace('.', '').replace(',', '.'))
+                 if match['total'] else None)
+        rows.append((page,item,quantity,price,total))
     return rows
 
 
@@ -118,6 +161,9 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     positive = clause_pages(text, POSITIVE)
     if not positive:
         return dict(status='adhesion_clause_review_required')
+    structured=item_permission_rows(text)
+    if any(match['permission'].lower()!='sim' for _,match,_ in structured):
+        return dict(status='item_permission_review_required')
     rows = item_rows(text)
     numbers = {row[1] for row in rows}
     if not 1 <= len(rows) <= 20 or len(numbers) != len(rows):
@@ -127,13 +173,15 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
            for _, _, q, price, total in rows):
         return dict(status='document_values_review_required', **evidence)
     if len(rows) > 1:
-        totals = re.findall(rf'^ *Total: *R\$ *({MONEY}) *$', text, re.M | re.I)
+        totals = re.findall(rf'^ *(?:Total:|Total da ata[ .…:]*|Valor total do fornecedor[ :.]*) *R\$ *({MONEY}) *$', text, re.M | re.I)
         if (len(totals) != 1 or any(row[4] is None for row in rows)
             or sum(row[4] for row in rows) != Decimal(totals[0].replace('.', '').replace(',', '.'))):
             return dict(status='item_table_review_required', recognizedRows=len(rows),
                         tableIssue='unreconciled_document_total', **evidence)
         evidence['documentTotal']=totals[0]
     documents = {re.sub(r'\D', '', match) for match in CNPJ.findall(text)}
+    documents.update(cnpj for _,_,cnpj in structured)
+    supplier_by_item={int(match['item']):cnpj for _,match,cnpj in structured}
     purchase = ident.rsplit('-', 1)[0]
     cnpj, seq_year = purchase.split('-1-')
     seq, year = seq_year.split('/')
@@ -149,7 +197,7 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
             return dict(status='not_attempted_source_retry')
         results = fetch(f'{base}/{item}/resultados')
         match = (exact_result(results, item, quantity, price, quantity * price, purchase,
-                              documents, normalized_text) if isinstance(results, list) else None)
+                              {supplier_by_item[item]} if structured else documents, normalized_text) if isinstance(results, list) else None)
         if (not isinstance(details, dict) or details.get('numeroItem') != item
             or details.get('temResultado') is not True or match is None):
             return dict(status='homologation_review_required', item=item, itemPage=page, **evidence)

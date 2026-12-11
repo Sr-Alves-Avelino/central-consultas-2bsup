@@ -1,0 +1,37 @@
+{
+  "pncp": "25437484000161-1-000073/2026-000016",
+  "uasg": "153035",
+  "ata": "28216/2026",
+  "purchase": "282",
+  "purchaseYear": "2026",
+  "supplierDocument": "54494740000150",
+  "supplierName": "M3. BUSINESS GROUP LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/25437484000161/compras/2026/73/atas/16/arquivos/1",
+    "sha256": "2abac38506fae6f904d94846f6f3451e1cb34fb680d3be3558fd4bd966ac53b5"
+  },
+  "expectedTotal": "19167.00",
+  "items": [
+    {
+      "number": 6,
+      "quantity": "300",
+      "price": "63.8900",
+      "total": "19167.00",
+      "unit": "Unidade",
+      "description": "Bateria estacionária de alta capacidade, chumbo-ácido, tensão nominal de 12 V e capacidade de 7 Ah, dimensões de 151 x 65 x 94 mm, para nobreak. Tipo selado VRLA, regulado por válvulas. Garantia de um ano para reparo ou substituição.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 1,
+        "excerpt": "do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula de adesão se aplica à ata assinada, cuja tabela na página 1 registra apenas o item 6. A coluna Aceita adesão da tabela informa Sim para esse item."
+      },
+      "code": 483860
+    }
+  ],
+  "catalogueDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/25437484000161/compras/2026/73/arquivos/1",
+    "sha256": "fae438efee6f060456256b75d36282159eed841da1e5d11cba0619ddfadfa109"
+  },
+  "catalogueEvidenceRows": "6    CONFORME NORMA NBR 14204/14205. NO PRODUTO DEVERÁ                      483860   300   UNIDADE   R$ 135,85 R$ 40.755,00"
+}

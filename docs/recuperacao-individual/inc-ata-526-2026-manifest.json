@@ -1,0 +1,31 @@
+{
+  "pncp": "00394544000185-1-000041/2027-000006",
+  "uasg": "250059",
+  "ata": "526/2026",
+  "purchase": "32",
+  "purchaseYear": "2027",
+  "supplierDocument": "44734671002286",
+  "supplierName": "CRISTALIA PRODUTOS QUIMICOS FARMACEUTICOS LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394544000185/compras/2027/41/atas/6/arquivos/1",
+    "sha256": "111ab08d24ef51fb7c885b604af8b138e479f00982d2004c8578be438d09dc9e"
+  },
+  "expectedTotal": "3240.0000",
+  "items": [
+    {
+      "number": 16,
+      "quantity": "500",
+      "price": "6.4800",
+      "total": "3240.0000",
+      "unit": "Ampola 0,25 mL",
+      "description": "Heparina sódica 5.000 UI, 0,25 mL, SC, em ampola.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 1,
+        "excerpt": "municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não",
+        "appliesTo": "A cláusula de adesão se aplica à ata assinada, cuja tabela na página 1 registra apenas o item 16."
+      }
+    }
+  ]
+}

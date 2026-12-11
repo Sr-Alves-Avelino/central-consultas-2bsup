@@ -21,6 +21,10 @@ on:
         description: Triar os PDFs de toda a fila de atas novas em modo somente leitura
         type: boolean
         default: false
+      layout:
+        description: Simular os candidatos dos novos formatos de tabela
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -47,6 +51,9 @@ jobs:
         run: |
           if [[ ${{ inputs.document_triage == true }} == true ]]; then
             python -u tools/triage_ata_documents.py --report pending-atas-diagnosis.json
+          elif [[ ${{ inputs.layout == true }} == true ]]; then
+            python -u tools/inspect_pending_atas.py --queue new_atas --sample \
+              --sample-list docs/recuperacao-individual/amostra-formatos-20261210.json
           elif [[ ${{ inputs.pilot == true }} == true ]]; then
             python -u tools/inspect_pending_atas.py --queue new_atas --sample \
               --sample-list docs/recuperacao-individual/amostra-pilotos-20261210.json
