@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import threading
 import unittest
 
-from triage_ata_documents import classify, item_permission_rows, item_rows
+from triage_ata_documents import classify, item_permission_rows, item_rows, review_worklist
 
 IDENT = '11806275000133-1-000068/2026-000002'
 PURCHASE = IDENT.rsplit('-', 1)[0]
@@ -156,6 +156,39 @@ class TriageDocumentTests(unittest.TestCase):
         result = self.classify(ADHESION + '\n' + table.replace(
             'Fornecedor 22.000,00', 'Fornecedor 23.000,00'))
         self.assertEqual(result['tableIssue'], 'unreconciled_document_total')
+        self.assertEqual(self.calls, [])
+
+    def test_worklist_prioritizes_recurring_issues_and_keeps_document_hash(self):
+        cases = [
+            dict(pncp='c', status='outside_scope'),
+            dict(pncp='b', status='item_table_review_required', tableIssue='no_recognized_rows',
+                 documents=[dict(sha256='hash')]),
+            dict(pncp='a', status='item_table_review_required', tableIssue='no_recognized_rows'),
+            dict(pncp='d', status='source_error', errorCode='http_429', stage='document_list', retryAt='tomorrow'),
+        ]
+        rows = review_worklist(cases)
+        self.assertEqual([row['count'] for row in rows], [2, 1])
+        self.assertEqual(rows[0]['reason'], 'no_recognized_rows')
+        self.assertEqual(rows[0]['cases'], [dict(pncp='a'), dict(pncp='b', documentHashes=['hash'])])
+        self.assertEqual(rows[1]['stage'], 'document_list')
+        self.assertEqual(rows[1]['cases'][0]['retryAt'], 'tomorrow')
+
+    def test_campus_rows_group_quantities_and_exclude_reserve(self):
+        table = ('2.1. O preço registrado consta na tabela.\n'
+                 '  FORNECEDOR CASA MIX LTDA\n  CNPJ 37.429.301/0001-45\n'
+                 '   VALOR  VALOR\n ITEM  DESCRIÇÃO  UNIDADE  QTD.  CAMPUS\n   UNITÁRIO  TOTAL\n'
+                 '   3     Microondas    UNIDADE  15  R$ 550,00    Campus A\n'
+                 '\f   3     Microondas    UNIDADE  25  R$ 550,00    Campus B\n'
+                 '2.2. A listagem do cadastro de reserva consta no anexo.\n'
+                 '   3     Microondas    UNIDADE  50  R$ 550,00    Reserva')
+        result = self.classify(ADHESION + '\n' + table)
+        self.assertEqual(result['status'], 'locality_table_review_required')
+        item, = result['allocationItems']
+        self.assertEqual((item['allocationQuantities'], item['itemPages'], item['homologation']),
+                         ([15, 25], [1, 2], 'matched'))
+        self.calls.clear()
+        result = self.classify(ADHESION + '\n' + table.replace('25  R$ 550', '25  R$ 560'))
+        self.assertEqual(result['tableIssue'], 'campus_prices_or_item_count')
         self.assertEqual(self.calls, [])
 
     def test_locality_table_reconciles_separate_allocations(self):

@@ -54,15 +54,20 @@ def investigate(ident, destination, stop):
             if len(content)>15_000_000:raise SourceError('Documento excede limite individual; não foi truncado.',code='document_too_large')
             if not content.startswith(b'%PDF'):raise SourceError('Arquivo oficial não é PDF.',code='document_not_pdf')
             pdf=case/('document-'+str(doc['sequencialDocumento'])+'.pdf');pdf.write_bytes(content)
+            evidence = dict(url=url, sequence=doc['sequencialDocumento'],
+                            sha256=hashlib.sha256(content).hexdigest(), bytes=len(content),
+                            textAccessible=False)
+            result['documents'].append(evidence)
             stage='document_text_extraction'
             textfile=pdf.with_suffix('.txt')
             subprocess.run(['pdftotext','-layout',str(pdf),str(textfile)],check=True,capture_output=True,timeout=45)
             text=textfile.read_text()
-            result['documents'].append(dict(url=url,sequence=doc['sequencialDocumento'],
-                sha256=hashlib.sha256(content).hexdigest(),bytes=len(content),
-                pages=text.count('\f'),textCharacters=len(text),textAccessible=len(text.strip())>100,
-                priceTablePresent=bool(re.search(r'PRE[ÇC]OS.*(?:ESPECIFICA|QUANTITATIVOS)',text,re.I))))
+            evidence.update(pages=text.count('\f'), textCharacters=len(text), textAccessible=len(text.strip())>100,
+                            priceTablePresent=bool(re.search(r'PRE[ÇC]OS.*(?:ESPECIFICA|QUANTITATIVOS)',text,re.I)))
         result['status']='official_document_accessible' if any(d['textAccessible'] for d in result['documents']) else 'needs_document_or_ocr_review'
+        if result['status'] == 'needs_document_or_ocr_review':
+            result.update(stage='document_text_extraction' if primary else 'document_list',
+                          errorCode='pdf_text_insufficient' if primary else 'primary_document_missing')
         result['itemsValidatedForImport']=False
     except SourceError as error:
         result.update(status='source_error',stage=stage,errorCode=error.code or 'pncp_source_failure',message=str(error),retryAt=error.retry_at)
@@ -71,6 +76,9 @@ def investigate(ident, destination, stop):
         result.update(status='document_access_error',stage=stage,errorCode=f'http_{error.code}',
             message=f'Download do documento retornou HTTP {error.code}.')
         if error.code==429 or (error.headers and error.headers.get('Retry-After')):stop.set()
+    except subprocess.TimeoutExpired:
+        result.update(status='needs_document_or_ocr_review', stage=stage, errorCode='pdf_text_extraction_timeout',
+                      message='A extração do PDF excedeu o tempo previsto.')
     except subprocess.CalledProcessError:
         result.update(status='needs_document_or_ocr_review',stage=stage,errorCode='pdf_text_extraction_failed',
             message='PDF obtido; extração de texto falhou e exige análise do arquivo.')
