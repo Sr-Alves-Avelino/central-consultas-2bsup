@@ -17,6 +17,10 @@ on:
         description: Usar a janela de 10 minutos com até 500 etapas
         type: boolean
         default: false
+      twenty_minutes:
+        description: Usar a janela de 20 minutos com até 1.000 etapas
+        type: boolean
+        default: false
 permissions:
   contents: read
 # Replace the old, pinned initial-load run. All catalogue writers stay serialized.
@@ -56,7 +60,7 @@ jobs:
   resume-paid:
     if: github.event_name == 'workflow_dispatch' && inputs.resume_paid == true
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
@@ -69,5 +73,6 @@ jobs:
       - run: python tools/check_updates.py
       - name: Retomar somente o recorte inicial no perfil pago
         env:
-          MAX_STEPS: ${{ inputs.extended && '500' || '40' }}
-        run: python -u tools/refresh_federal.py --missing-only --require-checkpoint --plan paid --max-steps "$MAX_STEPS" --seconds 600 --apply
+          MAX_STEPS: ${{ inputs.twenty_minutes && '1000' || inputs.extended && '500' || '40' }}
+          ROUND_SECONDS: ${{ inputs.twenty_minutes && '1200' || '600' }}
+        run: python -u tools/refresh_federal.py --missing-only --require-checkpoint --plan paid --max-steps "$MAX_STEPS" --seconds "$ROUND_SECONDS" --apply
