@@ -432,3 +432,19 @@ incluiu e conferiu os 11 itens da ata 268/2026 da UNILA em uma transação.
 O D1 retornou os 11 números de item, CATMAT e preços esperados. Foram
 77 linhas gravadas na transação, incluindo os controles. A reconsulta
 de preparo retornou delta zero e os 161 testes Python passaram.
+
+### Terceira rodada paga do recorte
+
+A [execução 48691169242](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48691169242)
+terminou em 2 min 31 s no limite de 40 etapas. Alternou 20 reexames
+com 20 verificações de descoberta. Os 20 reexames continuaram com
+revisão documental pendente. A descoberta concluiu 19 verificações
+e adicionou uma pendência, elevando o contador de verificações de
+3.134 para 3.153 e a fila de 417 para 418 casos. O cursor avançou
+dentro da página 4 de 04/12. A rodada não incluiu itens novos.
+
+A [conferência em leitura 48691576364](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48691576364)
+confirmou dois dias concluídos, 12 atas e 30 itens incluídos no recorte,
+com 418 atas pendentes. O total de itens inclui o lote da UNILA
+269/2026 e as demais inclusões individuais, entre elas os 11 itens
+da ata 268/2026.
