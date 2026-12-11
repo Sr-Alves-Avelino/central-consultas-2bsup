@@ -576,3 +576,19 @@ histórico, preservando os limites e a pausa por HTTP 429 do leitor.
 A publicação automática de itens por evidência documental permanece
 em validação. A integração foi conferida na branch e o disparo
 agendado depende da versão presente em `main`.
+
+### Ensaio em tempo real antes da carga programada
+
+Na branch `fix/optional-catmat-20261210`, a triagem de 12 atas consultou
+os documentos e os resultados públicos. Em 30,19 s, reproduziu seis casos
+revisados, confirmou uma candidata por cruzamento e encaminhou cinco
+para revisão (quatro por tabela e uma por permissão de adesão).
+A candidata é a ata do 2º Centro de Geoinformação com oito itens
+conciliados e um código de catálogo ausente.
+
+A [simulação no D1](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48720121577)
+reconsultou três atas já incluídas. Cada uma tinha um item registrado,
+zero duplicidades e delta zero na simulação. O processo reportou
+1.509 linhas lidas, zero gravações e 23,37 s. O checkpoint consultado
+estava em 03/12, página 3, com 472 pendências. O ensaio não disparou
+a carga de produção nem alterou o agendamento.
