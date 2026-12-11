@@ -105,13 +105,14 @@ def main():
     selection.add_argument('--unila-269',action='store_true')
     selection.add_argument('--unila-268',action='store_true')
     selection.add_argument('--layout-single-item',action='store_true')
+    selection.add_argument('--column-layout-single-item',action='store_true')
     args=parser.parse_args();manifest=json.loads(args.manifest.read_text());ident=manifest['pncp']
     config=json.loads((ROOT/'wrangler.json').read_text());binding=next(d for d in config['d1_databases'] if d['binding']=='DB')
     client=D1(config['account_id'],binding['database_id'],os.environ.get('CLOUDFLARE_API_TOKEN',''))
     expected=None
     publication_window=None
     units=None
-    if args.trt4_single_item or args.unila_single_item or args.triage_single_item or args.unila_269 or args.layout_single_item or args.unila_268:
+    if args.trt4_single_item or args.unila_single_item or args.triage_single_item or args.unila_269 or args.layout_single_item or args.unila_268 or args.column_layout_single_item:
         if args.unila_268:
             authorized='11806275000133-1-000048/2026-000001'
             supplier='35257760000163'
@@ -127,6 +128,18 @@ def main():
             supplier='24997187000108'
             values=((2,424933,'900'),(3,424933,'898.74'),(22,602662,'350'),(24,486664,'1000'))
             units=[(5,'Unidade'),(5,'Unidade'),(2,'Unidade'),(2,'Unidade')]
+        elif args.column_layout_single_item:
+            approved={
+                '00394502000144-1-012353/2026-000006':(37,415887,'1.8','40326381000118',15480,'Copo de 150 g'),
+                '05440725000114-1-000069/2026-000002':(6,258352,'825','64911773000102',20,'Unidade'),
+                '11402887000160-1-000121/2026-000006':(3,621104,'7200','17417928000179',14,'Unidade'),
+            }
+            if ident not in approved:
+                raise ValueError('Ata fora do lote autorizado.')
+            number,code,price,supplier,quantity,unit=approved[ident]
+            authorized=ident
+            values=((number,code,price),)
+            units=[(quantity,unit)]
         elif args.layout_single_item:
             approved={
                 '00394452000103-1-022501/2026-000006':(2,471777,'5.32','50381955000104',1000,'Unidade'),
