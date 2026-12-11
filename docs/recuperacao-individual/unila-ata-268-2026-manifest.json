@@ -1,0 +1,187 @@
+{
+  "pncp": "11806275000133-1-000048/2026-000001",
+  "uasg": "158658",
+  "ata": "268/2026",
+  "purchase": "68",
+  "purchaseYear": "2026",
+  "supplierDocument": "35257760000163",
+  "supplierName": "Lab Vision - Comercio De Produtos Laboratoriais Ltda",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/11806275000133/compras/2026/48/atas/1/arquivos/1",
+    "sha256": "38e85ee899a020515a671391820aebb430142b5befbccb23800d534efc6ddef0"
+  },
+  "catalogueDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/11806275000133/compras/2026/48/arquivos/1",
+    "sha256": "cfa09b90d4545bcdc30b65231fbf5c8d7a71ad5debad5cfec45115859a0401db"
+  },
+  "expectedTotal": "16306.50",
+  "catalogueEvidenceRows": "1                   424933               Glândula tireoide Sec. Glândula parótida Sec. Glândula submandibular                      5     R$ 1.223,60    R$ 6.118,00\n61                   409642                                                                                                       100    R$ 4,11     R$ 411,00\n74                   408267               a transferência de soluções. Gravação na cor branca confeccionada em         Unidade     150       R$ 4,76     R$ 714,00\n77                   408275               facilitar a transferência de soluções. Gravação na cor branca                Unidade     150       R$ 5,45     R$ 817,50\n78                   630773               borossilicato 3.3. Com funil na boca para tornar o enchimento mais fácil e   Unidade      50      R$ 96,82    R$ 4.841,00\n81                   408287                                                                                            Unidade      30      R$ 23,62     R$ 708,60\n82                   408288               screen, autoclavável. Volume 4000ml                                       Unidade      30      R$ 80,51    R$ 2.415,30\n83                   420833                                                                                         Unidade      20      R$ 21,45     R$ 429,00\n84                   425783               Estante em ABS para 20 tubos de 50ml e 30 tubos de 15ml                   Unidade      20      R$ 23,45     R$ 469,00\n86                   633231               Escova Para Limpeza De Balão Volumétrico 10 mL                            Unidade      50      R$ 19,59     R$ 979,50\n87                   633232                                                                                         Unidade      50      R$ 10,38     R$ 519,00",
+  "items": [
+    {
+      "number": 1,
+      "code": 424933,
+      "quantity": "5",
+      "price": "892.00",
+      "total": "4460.00",
+      "unit": "Kit com 80 peças",
+      "description": "Kit de lâminas preparadas de histologia, 80 peças. Especificações completas no Termo de Referência.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "Durante a vigência da ata, os órgãos e as entidades da Administração Pública federal, estadual, distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 se aplica à ata assinada. O item 1 está na página 8 do Anexo I, que contém onze itens e total de R$ 16.306,50."
+      }
+    },
+    {
+      "number": 61,
+      "code": 409642,
+      "quantity": "100",
+      "price": "4.11",
+      "total": "411.00",
+      "unit": "Caixa com 100 lamínulas",
+      "description": "Lamínula quadrada 18 x 18 mm, de vidro translúcido, sem bolhas ou imperfeições, espessura de 0,13 a 0,16 mm. Caixa plástica com 100 lamínulas e sachê de sílica.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "Durante a vigência da ata, os órgãos e as entidades da Administração Pública federal, estadual, distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 se aplica à ata assinada. O item 61 está na página 8 do Anexo I, que contém onze itens e total de R$ 16.306,50."
+      }
+    },
+    {
+      "number": 74,
+      "code": 408267,
+      "quantity": "150",
+      "price": "3.98",
+      "total": "597.00",
+      "unit": "Unidade",
+      "description": "Béquer de vidro borossilicato 3.3, forma baixa, 5 mL. Bico para transferência de soluções, gravação branca em tinta cerâmica.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "Durante a vigência da ata, os órgãos e as entidades da Administração Pública federal, estadual, distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 se aplica à ata assinada. O item 74 está na página 8 do Anexo I, que contém onze itens e total de R$ 16.306,50."
+      }
+    },
+    {
+      "number": 77,
+      "code": 408275,
+      "quantity": "150",
+      "price": "4.80",
+      "total": "720.00",
+      "unit": "Unidade",
+      "description": "Béquer de vidro borossilicato 3.3, forma baixa, 50 mL. Bico para transferência de soluções, gravação branca em tinta cerâmica.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "Durante a vigência da ata, os órgãos e as entidades da Administração Pública federal, estadual, distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 se aplica à ata assinada. O item 77 está na página 9 do Anexo I, que contém onze itens e total de R$ 16.306,50."
+      }
+    },
+    {
+      "number": 78,
+      "code": 630773,
+      "quantity": "50",
+      "price": "96.82",
+      "total": "4841.00",
+      "unit": "Unidade",
+      "description": "Bureta graduada de 25 mL em vidro borossilicato 3.3, com torneira de PTFE e funil na boca.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "Durante a vigência da ata, os órgãos e as entidades da Administração Pública federal, estadual, distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 se aplica à ata assinada. O item 78 está na página 9 do Anexo I, que contém onze itens e total de R$ 16.306,50."
+      }
+    },
+    {
+      "number": 81,
+      "code": 408287,
+      "quantity": "30",
+      "price": "21.50",
+      "total": "645.00",
+      "unit": "Unidade",
+      "description": "Béquer graduado de polipropileno, forma baixa, 2.000 mL, graduação em silk-screen, autoclavável.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "Durante a vigência da ata, os órgãos e as entidades da Administração Pública federal, estadual, distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 se aplica à ata assinada. O item 81 está na página 9 do Anexo I, que contém onze itens e total de R$ 16.306,50."
+      }
+    },
+    {
+      "number": 82,
+      "code": 408288,
+      "quantity": "30",
+      "price": "76.50",
+      "total": "2295.00",
+      "unit": "Unidade",
+      "description": "Béquer graduado de polipropileno, forma baixa, 4.000 mL, graduação em silk-screen, autoclavável.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "Durante a vigência da ata, os órgãos e as entidades da Administração Pública federal, estadual, distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 se aplica à ata assinada. O item 82 está na página 9 do Anexo I, que contém onze itens e total de R$ 16.306,50."
+      }
+    },
+    {
+      "number": 83,
+      "code": 420833,
+      "quantity": "20",
+      "price": "18.50",
+      "total": "370.00",
+      "unit": "Unidade",
+      "description": "Estante de polipropileno autoclavável para 40 tubos de ensaio de 21 mm.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "Durante a vigência da ata, os órgãos e as entidades da Administração Pública federal, estadual, distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 se aplica à ata assinada. O item 83 está na página 9 do Anexo I, que contém onze itens e total de R$ 16.306,50."
+      }
+    },
+    {
+      "number": 84,
+      "code": 425783,
+      "quantity": "20",
+      "price": "23.45",
+      "total": "469.00",
+      "unit": "Unidade",
+      "description": "Estante em ABS para 20 tubos de 50 mL e 30 tubos de 15 mL.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "Durante a vigência da ata, os órgãos e as entidades da Administração Pública federal, estadual, distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 se aplica à ata assinada. O item 84 está na página 9 do Anexo I, que contém onze itens e total de R$ 16.306,50."
+      }
+    },
+    {
+      "number": 86,
+      "code": 633231,
+      "quantity": "50",
+      "price": "19.59",
+      "total": "979.50",
+      "unit": "Unidade",
+      "description": "Escova para limpeza de balão volumétrico de 10 mL.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "Durante a vigência da ata, os órgãos e as entidades da Administração Pública federal, estadual, distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 se aplica à ata assinada. O item 86 está na página 9 do Anexo I, que contém onze itens e total de R$ 16.306,50."
+      }
+    },
+    {
+      "number": 87,
+      "code": 633232,
+      "quantity": "50",
+      "price": "10.38",
+      "total": "519.00",
+      "unit": "Unidade",
+      "description": "Escova para limpeza de vidrarias de 20 mm, 255 mm, modelo 2230, de arame galvanizado e crina.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "Durante a vigência da ata, os órgãos e as entidades da Administração Pública federal, estadual, distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 se aplica à ata assinada. O item 87 está na página 9 do Anexo I, que contém onze itens e total de R$ 16.306,50."
+      }
+    }
+  ]
+}
