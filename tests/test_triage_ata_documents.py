@@ -123,6 +123,27 @@ class TriageDocumentTests(unittest.TestCase):
         ])
         self.assertEqual(self.calls, [])
 
+    def test_bare_total_requires_matching_table_and_section(self):
+        header = ('                      Marca      Valor\n'
+                  'Item  Unid.  Especificações  Quant  Valor Total\n'
+                  '                      Modelo     Unitário')
+        row = '3    UND Microondas    40    MARCA    R$ 550,00    R$ 22.000,00'
+        total = 'TOTAL    R$ 22.000,00'
+        section = '3. ÓRGÃO(S) GERENCIADOR E PARTICIPANTE(S)'
+        document = 'Casa Mix Ltda. 37.429.301/0001-45\n' + ADHESION + '\n' + header
+        table = document + '\f' + row + '\n' + total + '\n' + section
+        result = self.classify(table)
+        self.assertEqual(result['status'], 'cross_checked_candidate')
+        self.assertEqual(result['documentTotal'], '22.000,00')
+        for invalid in (table.replace(total, 'TOTAL    R$ 23.000,00'),
+                        table.replace(section, ''),
+                        table.replace(total, total + '\n' + total)):
+            with self.subTest(invalid=invalid):
+                self.calls.clear()
+                result = self.classify(invalid)
+                self.assertEqual(result['tableIssue'], 'unreconciled_document_total')
+                self.assertEqual(self.calls, [])
+
     def test_wrapped_unit_price_header_extracts_rows_for_review(self):
         table = ('                                        Valor\n'
                  'do  Especificação  Marca/Modelo  Unidade  Quantidade\n'

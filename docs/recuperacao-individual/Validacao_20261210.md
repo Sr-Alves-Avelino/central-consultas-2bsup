@@ -546,3 +546,19 @@ o único motivo de erro registrado nessa rodada, em 128 etapas.
 O catálogo começou e terminou com 256.073 itens, sem alteração do
 catálogo na rodada. A melhoria de leitura da coluna de adesão foi
 publicada separadamente na branch após o início da coleta.
+
+### Conferência do total de uma tabela do 2º Centro de Geoinformação
+
+Na ata PNCP `00394452000103-1-020262/2026-000007`, o cabeçalho está
+na primeira página e a tabela continua na segunda, onde termina com
+“TOTAL R$ 2.111,76”. O leitor aceita esse rótulo para o formato de
+cabeçalho observado, no trecho anterior à seção de órgão gerenciador.
+Um total ausente, ambíguo ou incompatível mantém a ata em revisão.
+
+Em 11/12/2026, a consulta pública ao PNCP confirmou resultados únicos
+para os oito itens extraídos: 5, 6, 7, 28, 130, 152, 157 e 163.
+A conferência comparou fornecedor, quantidade e valores. O PNCP
+informou código de catálogo para sete itens e deixou o item 130 sem
+código verificável. A triagem registrou a página 2 para os itens, a
+página 3 para a cláusula de adesão e o hash do PDF. O resultado é uma
+candidatura à revisão documental, sem inclusão no D1.

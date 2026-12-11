@@ -71,6 +71,12 @@ WRAPPED_UNIT_PRICE_HEADER = re.compile(
 WRAPPED_UNIT_PRICE_ROW = re.compile(
     rf'^ *(?P<item>\d{{1,5}}) {{2,}}[^\n]+? {{2,}}[A-ZÀ-Ü][\wÀ-Ü./()-]* {{2,}}'
     rf'(?P<quantity>{QUANTITY}) {{2,}}R\$ *(?P<price>{MONEY}) *$', re.I)
+BRAND_TOTAL_HEADER = re.compile(
+    r'Marca +Valor *\n *Item +Unid\. +Especificações +Quant +Valor Total *\n *Modelo +Unitário', re.I)
+DOCUMENT_TOTAL = re.compile(
+    rf'^ *(?:Total:|Total da ata[ .…:]*|Valor total do fornecedor[ :.]*) *R\$ *({MONEY}) *$', re.M | re.I)
+MANAGING_BODY_SECTION = re.compile(r'^ *3\. *ÓRGÃO\(S\) GERENCIADOR', re.M | re.I)
+BARE_TOTAL = re.compile(rf'^ *TOTAL {{2,}}R\$ *({MONEY}) *$', re.M | re.I)
 TABLE_LAYOUTS = (
     (WRAPPED_UNIT_PRICE_HEADER, WRAPPED_UNIT_PRICE_ROW),
     (re.compile(r'QT Total[^\n]*\n[^\n]*Unitário[^\n]*Valor', re.I), PRICE_BEFORE_QUANTITY),
@@ -227,8 +233,11 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     if any(q <= 0 or price <= 0 or (total is not None and q * price != total)
            for _, _, q, price, total in rows):
         return dict(status='document_values_review_required', **evidence)
-    if len(rows) > 1 or WRAPPED_UNIT_PRICE_HEADER.search(text):
-        totals = re.findall(rf'^ *(?:Total:|Total da ata[ .…:]*|Valor total do fornecedor[ :.]*) *R\$ *({MONEY}) *$', text, re.M | re.I)
+    brand_table = BRAND_TOTAL_HEADER.search(text)
+    if len(rows) > 1 or WRAPPED_UNIT_PRICE_HEADER.search(text) or brand_table:
+        totals = DOCUMENT_TOTAL.findall(text)
+        if brand_table and (section := MANAGING_BODY_SECTION.search(text, brand_table.end())):
+            totals += BARE_TOTAL.findall(text, brand_table.end(), section.start())
         if (len(totals) != 1 or any(row[4] is None for row in rows)
             or sum(row[4] for row in rows) != Decimal(totals[0].replace('.', '').replace(',', '.'))):
             return dict(status='item_table_review_required', recognizedRows=len(rows),
