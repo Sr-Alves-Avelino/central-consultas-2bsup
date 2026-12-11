@@ -410,3 +410,19 @@ incluiu um item em cada uma das quatro atas da tabela acima. O D1
 confirmou os quatro CATMAT e preços unitários, com 25 linhas gravadas
 por transação, incluindo controles. As quatro reconsultas de preparo
 retornaram delta zero. Os 161 testes Python passaram no workflow.
+
+### Revisão da ata 268/2026 da UNILA
+
+A ata assinada registra 11 itens nas páginas 8 e 9, todos do mesmo
+fornecedor. A cláusula 4.1 permite adesão nas condições documentadas.
+O cruzamento com a homologação confirmou os itens 1, 61, 74, 77, 78,
+81, 82, 83, 84, 86 e 87 e o valor total de R$ 16.306,50. Os CATMAT
+foram conferidos no Termo de Referência. Ele especifica kit de 80
+peças para o item 1 e caixa de 100 lamínulas para o item 61. A
+quantidade registrada permanece expressa nessas unidades de fornecimento.
+
+A [simulação 48686822684](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48686822684)
+confirmou que a ata estava ausente no D1, simulou os 11 itens e
+confirmou a estabilidade dos registros na repetição, sem duplicidades.
+Houve zero gravações remotas. O checkpoint permanecia na página 4
+de 04/12, com 11 atas, 19 itens incluídos e 418 atas pendentes.
