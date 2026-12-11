@@ -512,3 +512,14 @@ incluiu um item em cada uma das três atas. O D1 confirmou os CATMAT
 e R$ 7.200,00. As três transações mediram 80 linhas gravadas,
 incluindo os controles. Cada reconsulta retornou delta zero.
 Os 165 testes Python passaram no workflow.
+
+### Releitura determinística de 12 PDFs em 11/12/2026
+
+A releitura local dos mesmos 12 documentos elevou de 7 para 8 o número
+de PDFs com linhas reconhecidas. Na ata PNCP
+`00038174000143-1-000409/2026-000001`, da Universidade de Brasília,
+o cabeçalho “Valor Unitário” ocupa duas linhas e a descrição do item 10
+ocupa três. O leitor extraiu os itens 1, 6, 7, 10 e 11, com quantidade
+registrada e preço unitário. O formato fica na fila documental enquanto
+o total da ata não puder ser reconciliado, inclusive quando apenas uma
+linha for reconhecida. A releitura usou apenas arquivos locais.

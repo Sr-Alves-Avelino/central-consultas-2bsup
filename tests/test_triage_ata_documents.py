@@ -104,6 +104,32 @@ class TriageDocumentTests(unittest.TestCase):
         self.assertEqual(row[1:3],(37,15480))
         self.assertEqual(str(row[3]),'1.80')
 
+    def test_wrapped_unit_price_header_extracts_rows_for_review(self):
+        table = ('                                        Valor\n'
+                 'do  Especificação  Marca/Modelo  Unidade  Quantidade\n'
+                 '                                        Unitário\n'
+                 'TR\n'
+                 '1    CABO HDMI 10 METROS    PIX    Peça    187    R$ 37,08\n'
+                 '     CABO USB MACHO/MACHO 2\n'
+                 '10                          IT BLUE    Peça    95    R$ 10,79\n'
+                 '     METROS')
+        self.assertEqual([(row[1], row[2], str(row[3])) for row in item_rows(table)],
+                         [(1, 187, '37.08'), (10, 95, '10.79')])
+        result = self.classify(ADHESION + '\n' + table)
+        self.assertEqual(result['recognizedRows'], 2)
+        self.assertEqual(result['tableIssue'], 'unreconciled_document_total')
+        self.assertEqual(self.calls, [])
+
+    def test_wrapped_unit_price_header_requires_total_even_with_one_recognized_row(self):
+        table = ('                    Valor\n'
+                 'do  Especificação  Marca/Modelo  Unidade  Quantidade\n'
+                 '                    Unitário\n'
+                 '3    Microondas    Marca    Peça    40    R$ 550,00')
+        result = self.classify(ADHESION + '\n' + table)
+        self.assertEqual(result['status'], 'item_table_review_required')
+        self.assertEqual(result['recognizedRows'], 1)
+        self.assertEqual(self.calls, [])
+
     def test_maximum_column_is_used_instead_of_the_minimum(self):
         table = ('Especificação    Marca    Unidade Quant. Quant.    Valor\n'
                  'Item                                 máxima mínima    unitário\n'

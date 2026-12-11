@@ -60,7 +60,13 @@ QUANTITY_BEFORE_DESCRIPTION = re.compile(
     rf'^ *(?P<item>\d{{1,5}}) {{2,}}[A-ZÀ-Ü][A-ZÀ-Ü.]* +'
     rf'(?P<decimal_quantity>\d+(?:\.\d{{1,2}})?) {{2,}}.*?'
     rf'(?P<price>{MONEY}) {{2,}}(?P<total>{MONEY}) *$')
+WRAPPED_UNIT_PRICE_HEADER = re.compile(
+    r'Valor *\n[^\n]*Especificação +Marca/Modelo +Unidade +Quantidade *\n *Unitário', re.I)
+WRAPPED_UNIT_PRICE_ROW = re.compile(
+    rf'^ *(?P<item>\d{{1,5}}) {{2,}}[^\n]+? {{2,}}[A-ZÀ-Ü][\wÀ-Ü./()-]* {{2,}}'
+    rf'(?P<quantity>{QUANTITY}) {{2,}}R\$ *(?P<price>{MONEY}) *$', re.I)
 TABLE_LAYOUTS = (
+    (WRAPPED_UNIT_PRICE_HEADER, WRAPPED_UNIT_PRICE_ROW),
     (re.compile(r'QT Total[^\n]*\n[^\n]*Unitário[^\n]*Valor', re.I), PRICE_BEFORE_QUANTITY),
     (re.compile(r'Quant\. +Quant\. *Valor[^\n]*\n(?: *Item *\n)?[^\n]*máxima +mínima +unitário', re.I),
      MAXIMUM_QUANTITY_ROW),
@@ -204,7 +210,7 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     if any(q <= 0 or price <= 0 or (total is not None and q * price != total)
            for _, _, q, price, total in rows):
         return dict(status='document_values_review_required', **evidence)
-    if len(rows) > 1:
+    if len(rows) > 1 or WRAPPED_UNIT_PRICE_HEADER.search(text):
         totals = re.findall(rf'^ *(?:Total:|Total da ata[ .…:]*|Valor total do fornecedor[ :.]*) *R\$ *({MONEY}) *$', text, re.M | re.I)
         if (len(totals) != 1 or any(row[4] is None for row in rows)
             or sum(row[4] for row in rows) != Decimal(totals[0].replace('.', '').replace(',', '.'))):
