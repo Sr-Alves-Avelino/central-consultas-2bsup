@@ -223,3 +223,11 @@ no corpo do documento. Em um teste com imagens da ata
 `10723648000140-1-000115/2026-000007`, o OCR leu campos de valores
 estimados e ofertados, com erros de pontuação monetária. Esses dados
 não foram aceitos como valores registrados da ata.
+
+Na releitura seguinte, o leitor passou a reconhecer cabeçalhos com
+CATMAT repetidos por página e a distinguir o número do item de números
+no início da descrição continuada. A cobertura de extração aumentou
+de 28 para 34 das 176 atas, e de 108 para 184 linhas. As seis novas atas
+foram reconsultadas nas fontes públicas. Cinco ficaram sem total
+documental conciliável e uma tinha 67 linhas, acima do limite atual de
+conferência integral. Nenhuma inclusão foi simulada ou gravada.

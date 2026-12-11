@@ -135,6 +135,27 @@ class TriageDocumentTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
         self.assertTrue(self.calls[0].endswith('/2/resultados'))
 
+    def test_catmat_grid_uses_its_header_on_each_page(self):
+        header = 'ITEM  CATMAT   DESCRIÇÃO   UNIDADE   QTD   R$ UNIT   R$ TOTAL\n'
+        first = '3     123456   Microondas  UNIDADE    40   R$        R$\n'
+        prices = '                                          550,00    22.000,00\n'
+        other = '4     123457   Televisor   UNIDADE    20   R$        R$\n'
+        table = (header + first + prices + '\f' + '  ' + header + '  ' + other
+                 + '  ' + prices.replace('22.000,00', '11.000,00')
+                 + '3       ÓRGÃO(S) GERENCIADOR E PARTICIPANTE(S)')
+        self.assertEqual([(r[0], r[1], r[2]) for r in item_rows(table)], [(1, 3, 40), (2, 4, 20)])
+        self.assertEqual(item_rows(table.replace('11.000,00', '11.001,00')), [])
+
+    def test_direct_grid_ignores_number_at_start_of_description_continuation(self):
+        table = ('Ite    Descrição/Especificação     Und   Qtd  Valor   Valor Total\n'
+                 ' m                                            Unitário  (R$)\n'
+                 '3 Microondas   UND    40    550,00    22.000,00\n'
+                 '    150 MM, largura externa\n'
+                 '2.2 A listagem do cadastro de reserva consta no anexo.')
+        row, = item_rows(table)
+        self.assertEqual((row[1], row[2]), (3, 40))
+        self.assertEqual(item_rows(table.replace('550,00', '551,00')), [])
+
     def test_decimal_quantity_in_global_value_table(self):
         table = ('Item  Descrição  Unidade de  Quantidade  Valor Unitário  Valor Global\n'
                  '3    Microondas    UN    40.00    550,0000    22.000,0000')

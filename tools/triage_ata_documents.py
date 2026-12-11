@@ -143,9 +143,13 @@ MATERIAL_GRID_HEADER = re.compile(
     r'(?P<unit_label3>[^\n]*Unitário[^\n]*)$'
     r'|^ +Marca/ +(?P<quantity4>Quantidade) +Valor *\n'
     r' +do +Descrição +Unidade +Valor Total *\n'
-    r'(?P<unit_label4>[^\n]*Máxima +Unitário) *\n +TR *$'
-    r'|(?<![^\n\f]) *ITEM +CATMAT +DESCRIÇÃO +UNIDADE +(?P<quantity5>QTD)'
-    r'(?P<unit_label5> +R\$ UNIT) +R\$ TOTAL *$)', re.I | re.M)
+    r'(?P<unit_label4>[^\n]*Máxima +Unitário) *\n +TR *$)', re.I | re.M)
+CATMAT_GRID_HEADER = re.compile(
+    r'(?<![^\n\f]) *ITEM +CATMAT +DESCRIÇÃO +UNIDADE +QTD +R\$ UNIT +R\$ TOTAL *$', re.I | re.M)
+CATMAT_GRID_ITEM = re.compile(r'^ *(?P<item>\d{1,5}) {2,}\d{5,10}(?= {2,})')
+CATMAT_GRID_VALUES = re.compile(rf'(?<!\S)(?P<quantity>{QUANTITY}) +R\$ +R\$ *$')
+CATMAT_GRID_AMOUNTS = re.compile(rf'(?<!\S)({MONEY}) {{2,}}({MONEY}) *$')
+CATMAT_GRID_END = re.compile(r'(?<![^\n\f]) *3\.? +ÓRGÃO\(S\) GERENCIADOR', re.I)
 END_REGISTERED_TABLE = re.compile(r'(?m)(?<![^\n\f]) *2\.2\.? +(?:A listagem do|Não há listagem de) cadastro', re.I)
 GRID_NUMBER = re.compile(r'^ {0,7}(\d{1,5})(?= +[^\d ]| {2,}|$)')
 GRID_MONEY = re.compile(r'(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d+),\d{1,4}(?![\d.,])')
@@ -157,6 +161,14 @@ MINIMUM_MAXIMUM_CELLS = re.compile(
     rf'(?<!\S)(?P<minimum>{QUANTITY}|-) {{2,}}(?P<quantity>{QUANTITY})'
     rf'(?: {{2,}}(?:R\$ *)?(?P<price>{MONEY}))? *$')
 MINIMUM_MAXIMUM_WRAPPED_PRICE = re.compile(rf'(?<!\S)({MONEY}) *$')
+DIRECT_GRID_HEADER = re.compile(
+    r'^ *(?P<item_short>Ite) +Descrição/Especificação +Und +Qtd +Valor +Valor Total *$'
+    r'|^ *(?P<item_full>ITEM) +ESPECIFICAÇÃO +UND +QNT +VALOR UNITÁRIO R\$ +PRAZO DE GARANTIA *$',
+    re.I | re.M)
+DIRECT_GRID_ROW = re.compile(
+    rf'^ *(?P<item>\d{{1,5}}) +[^\n]+? {{2,}}(?P<quantity>{QUANTITY}) {{2,}}'
+    rf'(?:R\$ *)?(?P<price>{MONEY}) {{2,}}(?:R\$ *)?(?P<total>{MONEY})'
+    r'(?: {2,}\d+ +(?:dias|meses|anos))? *$', re.I)
 TABLE_LAYOUTS = (
     (DECIMAL_GLOBAL_HEADER, DECIMAL_GLOBAL_ROW),
     (WRAPPED_UNIT_PRICE_HEADER, WRAPPED_UNIT_PRICE_ROW),
@@ -240,16 +252,12 @@ def split_maximum_rows(text):
 def material_grid_rows(text, header):
     """Recover wrapped amounts by their position in the quantity and price grid."""
     boundary = END_REGISTERED_TABLE.search(text, header.end())
-    if header['quantity5']:
-        boundary = re.compile(r'(?<![^\n\f]) *3\.? +ÓRGÃO\(S\) GERENCIADOR', re.I).search(text, header.end())
     if not boundary:
         return []
-    quantity_group = next(name for name in ('quantity', 'quantity2', 'quantity3', 'quantity4', 'quantity5') if header[name])
+    quantity_group = next(name for name in ('quantity', 'quantity2', 'quantity3', 'quantity4') if header[name])
     q_column = header.start(quantity_group) - header.start()
     unit_column = (len(header['unit_padding']) if header['unit_padding'] else
-                   (header['unit_label'] or header['unit_label3'] or header['unit_label4'] or 'unitário').lower().index('unitário'))
-    if header['unit_label5']:
-        unit_column = header.start('unit_label5') - header.start() + len(header['unit_label5']) - len('R$ UNIT')
+                   (header['unit_label'] or header['unit_label3'] or header['unit_label4']).lower().index('unitário'))
     table = text[header.end():boundary.start()]
     first_page = text.count('\f', 0, header.end()) + 1
     rows = []
@@ -283,6 +291,30 @@ def material_grid_rows(text, header):
     return rows
 
 
+def catmat_grid_rows(text, header):
+    boundary = CATMAT_GRID_END.search(text, header.end())
+    if not boundary:
+        return []
+    rows = []
+    first_page = text.count('\f', 0, header.start()) + 1
+    for page, content in enumerate(text[header.start():boundary.start()].split('\f'), first_page):
+        lines = content.splitlines()
+        for index, line in enumerate(lines):
+            if not (item := CATMAT_GRID_ITEM.match(line)):
+                continue
+            if (not CATMAT_GRID_HEADER.search('\n'.join(lines[:index]))
+                or not (cells := CATMAT_GRID_VALUES.search(line))
+                or index + 1 >= len(lines)
+                or not (amounts := CATMAT_GRID_AMOUNTS.search(lines[index + 1], cells.start()))):
+                return []
+            quantity = Decimal(cells['quantity'].replace('.', ''))
+            price, total = (Decimal(value.replace('.', '').replace(',', '.')) for value in amounts.groups())
+            if quantity <= 0 or price <= 0 or quantity * price != total:
+                return []
+            rows.append((page, int(item['item']), quantity, price, total))
+    return rows
+
+
 def minimum_maximum_rows(text, header):
     boundary = RESERVE_SECTION.search(text, header.end())
     if not boundary:
@@ -312,7 +344,36 @@ def minimum_maximum_rows(text, header):
     return rows
 
 
+def direct_grid_rows(text, header):
+    boundary = END_REGISTERED_TABLE.search(text, header.end())
+    if not boundary:
+        return []
+    first_page = text.count('\f', 0, header.end()) + 1
+    item_group = 'item_short' if header['item_short'] else 'item_full'
+    item_column = header.start(item_group) - header.start()
+    rows = []
+    for page, content in enumerate(text[header.end():boundary.start()].split('\f'), first_page):
+        for line in content.splitlines():
+            marker = re.match(r'^ *(\d{1,5}) +[A-ZÀ-Ü]', line, re.I)
+            if not marker or abs(marker.start(1) - item_column) > 3:
+                continue
+            if not (match := DIRECT_GRID_ROW.fullmatch(line)):
+                return []
+            quantity = Decimal(match['quantity'].replace('.', ''))
+            price = Decimal(match['price'].replace('.', '').replace(',', '.'))
+            total = Decimal(match['total'].replace('.', '').replace(',', '.'))
+            if quantity <= 0 or price <= 0 or quantity * price != total:
+                return []
+            rows.append((page, int(match['item']), quantity, price, total))
+    return rows
+
+
 def item_rows(text):
+    if header := DIRECT_GRID_HEADER.search(text):
+        if rows := direct_grid_rows(text, header):
+            return rows
+    if header := CATMAT_GRID_HEADER.search(text):
+        return catmat_grid_rows(text, header)
     if header := MINIMUM_MAXIMUM_HEADER.search(text):
         return minimum_maximum_rows(text, header)
     if header := MATERIAL_GRID_HEADER.search(text):
@@ -714,7 +775,7 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     if wrapped_supplier or maximum_term:
         evidence['documentTotal'] = None
     elif (len(rows) > 1 or wrapped_header or brand_table or wrapped_total or maximum_term_header
-          or any(pattern.search(text) for pattern in (SPLIT_MAXIMUM_HEADER, MATERIAL_GRID_HEADER,
+          or any(pattern.search(text) for pattern in (SPLIT_MAXIMUM_HEADER, MATERIAL_GRID_HEADER, CATMAT_GRID_HEADER, DIRECT_GRID_HEADER,
                                                       MINIMUM_MAXIMUM_HEADER, DECIMAL_GLOBAL_HEADER))):
         bare_total_header = brand_table or SPLIT_MAXIMUM_HEADER.search(text)
         if bare_total_header and (section := MANAGING_BODY_SECTION.search(text, bare_total_header.end())):
