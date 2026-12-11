@@ -617,3 +617,20 @@ códigos de catálogo: 1 (619752), 6 (601778), 7 (448716), 10 (472341) e
 11 (612405). A ata fica sinalizada como conferida sem total documental.
 O resultado serve à revisão e não autoriza publicação. D1 não foi
 consultado nem gravado durante esse teste.
+
+### Valores e fornecedor em tabela com coluna de adesão fragmentada
+
+Na ata PNCP `00394452000103-1-025450/2025-000009`, do Hospital de
+Guarnição de Natal, a triagem passou a extrair a quantidade registrada,
+o preço unitário e o total por linha junto com a permissão explícita.
+A consulta ao PNCP cruza esses valores com o fornecedor indicado antes
+do cabeçalho na mesma página. Sem identificação única do fornecedor ou
+com valores inconsistentes, a linha segue em revisão sem consulta de
+homologação. A conferência faz até 20 consultas por documento.
+
+Em 11/12/2026, os itens 2 e 6, ambos com adesão indicada como “Sim” na
+página 2, tiveram homologação confirmada. Cada item registrava 1.400
+unidades, com preços unitários de R$ 38,93 e R$ 48,96 e totais de R$
+54.502,00 e R$ 68.544,00. A ata permanece em revisão documental pelo
+escopo da tabela e do cadastro de reserva. Os limites impressos de
+adesão não são usados como saldo. O teste usou apenas fontes públicas.

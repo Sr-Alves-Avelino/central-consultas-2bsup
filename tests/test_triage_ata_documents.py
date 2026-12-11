@@ -118,10 +118,22 @@ class TriageDocumentTests(unittest.TestCase):
         result = self.classify(ADHESION + '\f' + table)
         self.assertEqual(result['status'], 'item_permission_review_required')
         self.assertEqual(result['itemPermissions'], [
-            dict(item=2, itemPage=2, acceptsAdhesion=True),
-            dict(item=6, itemPage=2, acceptsAdhesion=False),
+            dict(item=2, itemPage=2, acceptsAdhesion=True, registeredQuantity=1400,
+                 unitPrice='38.93', lineTotal='54502.00', homologation='supplier_not_identified'),
+            dict(item=6, itemPage=2, acceptsAdhesion=False, registeredQuantity=1400,
+                 unitPrice='48.96', lineTotal='68544.00', homologation='supplier_not_identified'),
         ])
         self.assertEqual(self.calls, [])
+
+        self.result.update(numeroItem=2, quantidadeHomologada='1400',
+                           valorUnitarioHomologado='38.93', valorTotalHomologado='54502')
+        signed = 'FORNECEDOR: CASA MIX LTDA\nCNPJ: 37.429.301/0001-45\n'
+        result = self.classify(ADHESION + '\f' + signed + table.replace('68.544,00', '68.544,01'))
+        self.assertEqual(result['status'], 'item_permission_review_required')
+        self.assertEqual([r['homologation'] for r in result['itemPermissions']],
+                         ['matched', 'document_values_inconsistent'])
+        self.assertEqual(len(self.calls), 1)
+        self.assertTrue(self.calls[0].endswith('/2/resultados'))
 
     def test_bare_total_requires_matching_table_and_section(self):
         header = ('                      Marca      Valor\n'

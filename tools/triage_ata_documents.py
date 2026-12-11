@@ -47,8 +47,11 @@ FRAGMENTED_PERMISSION_HEADER = re.compile(
     r'Quantid[^\n]*\bAceit *\n[^\n]*\n[^\n]*adesão +a *\n'
     r'[^\n]*Valor total[^\n]*\n[^\n]*adesã *\n[^\n]*\n[^\n]* +o *$', re.M | re.I)
 FRAGMENTED_PERMISSION_ROW = re.compile(
-    rf'^ *(?P<item>\d{{1,5}}) {{2,}}\d+(?:\.\d{{3}})* +{MONEY} +{MONEY} +'
-    rf'\d+(?:\.\d{{3}})* +\d+(?:\.\d{{3}})* +(?P<permission>Sim|Não) *$', re.M | re.I)
+    rf'^ *(?P<item>\d{{1,5}}) {{2,}}(?P<quantity>\d+(?:\.\d{{3}})*) +'
+    rf'(?P<price>{MONEY}) +(?P<total>{MONEY}) +\d+(?:\.\d{{3}})* +\d+(?:\.\d{{3}})* +'
+    r'(?P<permission>Sim|Não) *$', re.M | re.I)
+FRAGMENTED_SUPPLIER = re.compile(
+    rf'^ *FORNECEDOR: +(?P<name>[^\n]+)\n *CNPJ: *(?P<document>{CNPJ.pattern}) *$', re.I | re.M)
 SPLIT_CNPJ = re.compile(r'(?m)^ *(\d{2}\.\d{3}\.\d{3}/\d{4}-) *[^\n]*\n *(\d{2})(?= +\S)')
 SPLIT_DESCRIPTION_ROW = re.compile(
     rf'^ +(?P<description>[^\d\n][^\n]+?) {{2,}}(?P<quantity>\d+(?:\.\d{{3}})*) {{2,}}'
@@ -199,6 +202,41 @@ def exact_result(results, item, quantity, price, total, purchase, documents, tex
     return matches[0] if len(matches) == 1 else None
 
 
+def fragmented_permission_evidence(text, purchase, base, fetch, stop):
+    evidence = []
+    requests_left = 20
+    for page, content in enumerate(text.split('\f'), 1):
+        header = FRAGMENTED_PERMISSION_HEADER.search(content)
+        if not header:
+            continue
+        suppliers = list(FRAGMENTED_SUPPLIER.finditer(content, 0, header.start()))
+        supplier = suppliers[0] if len(suppliers) == 1 else None
+        for match in FRAGMENTED_PERMISSION_ROW.finditer(content, header.end()):
+            item = int(match['item'])
+            quantity = int(match['quantity'].replace('.', ''))
+            price = Decimal(match['price'].replace('.', '').replace(',', '.'))
+            total = Decimal(match['total'].replace('.', '').replace(',', '.'))
+            row = dict(item=item, itemPage=page, acceptsAdhesion=match['permission'].lower() == 'sim',
+                       registeredQuantity=quantity, unitPrice=str(price), lineTotal=str(total))
+            if quantity <= 0 or price <= 0 or quantity * price != total:
+                row['homologation'] = 'document_values_inconsistent'
+            elif supplier is None:
+                row['homologation'] = 'supplier_not_identified'
+            elif stop.is_set():
+                row['homologation'] = 'not_attempted_source_retry'
+            elif not requests_left:
+                row['homologation'] = 'not_attempted_item_limit'
+            else:
+                requests_left -= 1
+                document = re.sub(r'\D', '', supplier['document'])
+                results = fetch(f'{base}/{item}/resultados')
+                confirmed = isinstance(results, list) and exact_result(
+                    results, item, quantity, price, total, purchase, {document}, supplier_name(supplier['name']))
+                row['homologation'] = 'matched' if confirmed else 'unconfirmed'
+            evidence.append(row)
+    return evidence
+
+
 def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     if report['status'] != 'official_document_accessible':
         return dict(status=report['status'], errorCode=report.get('errorCode'))
@@ -236,15 +274,14 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     positive = clause_pages(text, POSITIVE)
     if not positive:
         return dict(status='adhesion_clause_review_required')
+    purchase = ident.rsplit('-', 1)[0]
+    cnpj, seq_year = purchase.split('-1-')
+    seq, year = seq_year.split('/')
+    base = f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}/itens'
     # This format can also list reserve suppliers later in the PDF.
     # Report the explicit permissions without inferring that this is the complete signed table.
     if FRAGMENTED_PERMISSION_HEADER.search(text):
-        permissions = [
-            dict(item=int(match['item']), itemPage=page, acceptsAdhesion=match['permission'].lower() == 'sim')
-            for page, content in enumerate(text.split('\f'), 1)
-            if (header := FRAGMENTED_PERMISSION_HEADER.search(content))
-            for match in FRAGMENTED_PERMISSION_ROW.finditer(content, header.end())
-        ]
+        permissions = fragmented_permission_evidence(text, purchase, base, fetch, stop)
         return dict(status='item_permission_review_required', itemPermissions=permissions,
                     adhesionPages=positive, documentSHA256=doc['sha256'])
     structured=item_permission_rows(text)
@@ -277,10 +314,6 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     if wrapped_supplier:
         documents = {wrapped_supplier}
     supplier_by_item={int(match['item']):cnpj for _,match,cnpj in structured}
-    purchase = ident.rsplit('-', 1)[0]
-    cnpj, seq_year = purchase.split('-1-')
-    seq, year = seq_year.split('/')
-    base = f'pncp/v1/orgaos/{cnpj}/compras/{year}/{int(seq)}/itens'
     matched = []
     suppliers = set()
     normalized_text = supplier_name(text)
