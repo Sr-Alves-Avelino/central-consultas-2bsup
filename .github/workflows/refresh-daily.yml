@@ -99,6 +99,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python tools/check_updates.py --require-clear
+  document_triage:
+    name: Triar documentos pendentes sem gravar no D1
+    needs: refresh
+    if: github.ref == 'refs/heads/main' && github.event_name == 'schedule'
+    uses: ./.github/workflows/inspect-pending-atas.yml
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
   continue_initial:
     name: Recuperação inicial paga (${{ matrix.round }})
     needs: refresh

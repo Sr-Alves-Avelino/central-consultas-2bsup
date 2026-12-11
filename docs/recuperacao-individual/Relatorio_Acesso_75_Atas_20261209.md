@@ -111,3 +111,13 @@ Os retornos vazios das rotas de ARP do Compras continuam sendo uma limitação d
 Quantidade registrada não confirma saldo disponível para adesão. Nenhum preço ou quantidade foi aceito somente porque o OCR reconheceu um número. Os três documentos digitalizados permanecem com exigência de conferência comercial individual.
 
 A varredura não foi retomada e não houve publicação dos seis registros recuperados. A finalidade desta etapa foi resolver o acesso e comprovar um método de recuperação correto por ata.
+
+### Triagem automática após a carga diária
+
+A execução das 03h de Brasília chama o leitor de PDFs depois da
+carga. O leitor consulta a fila em modo somente leitura, cruza
+evidências com o PNCP e salva `pending-atas-diagnosis.json` nos
+artefatos do GitHub Actions. O relatório distingue candidatas com
+homologação conciliada de casos que ainda exigem revisão.
+O material de [validação na branch de desenvolvimento](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/blob/0470dcc/docs/recuperacao-individual/Validacao_20261210.md)
+identifica os formatos exercitados com atas reais.
