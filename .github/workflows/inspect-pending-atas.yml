@@ -25,6 +25,10 @@ on:
         description: Triar os PDFs de toda a fila de atas novas em modo somente leitura
         type: boolean
         default: false
+      reviewed_batch:
+        description: Simular primeiro lote de candidatas com revisão documental
+        type: boolean
+        default: false
       layout:
         description: Simular os candidatos dos novos formatos de tabela
         type: boolean
@@ -55,6 +59,9 @@ jobs:
         run: |
           if [[ ${{ github.event_name == 'schedule' || inputs.document_triage == true }} == true ]]; then
             python -u tools/triage_ata_documents.py --report pending-atas-diagnosis.json
+          elif [[ ${{ inputs.reviewed_batch == true }} == true ]]; then
+            python -u tools/inspect_pending_atas.py --queue new_atas --sample \
+              --sample-list docs/recuperacao-individual/amostra-primeiro-lote-20261211.json
           elif [[ ${{ inputs.layout == true }} == true ]]; then
             python -u tools/inspect_pending_atas.py --queue new_atas --sample \
               --sample-list docs/recuperacao-individual/amostra-formatos-20261210.json

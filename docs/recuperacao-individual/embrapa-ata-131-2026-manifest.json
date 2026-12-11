@@ -1,0 +1,31 @@
+{
+  "pncp": "00348003000110-1-001337/2026-000001",
+  "uasg": "135014",
+  "ata": "131/2026",
+  "purchase": "56",
+  "purchaseYear": "2026",
+  "supplierDocument": "60179675000171",
+  "supplierName": "5A MAQUINAS LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00348003000110/compras/2026/1337/atas/1/arquivos/1",
+    "sha256": "35a2f34c3567cef062752c032d1b3e8025f9a8616d0f41d027fcd136315ffeba"
+  },
+  "expectedTotal": "196500.00",
+  "items": [
+    {
+      "number": 15,
+      "quantity": "1",
+      "price": "196500.00",
+      "total": "196500.00",
+      "unit": "Unidade",
+      "description": "Trator agrícola 4x4, plataformado, sem cabine, potência mínima de 90 CV.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula da ata vale para o único item registrado na tabela, item 15, página 2."
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "pncp": "00394452000103-1-022501/2026-000004",
+  "uasg": "160168",
+  "ata": "484/2026",
+  "purchase": "84",
+  "purchaseYear": "2026",
+  "supplierDocument": "49996003000116",
+  "supplierName": "QKZ COMERCIAL LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/4/arquivos/1",
+    "sha256": "760c24f45606783262de2ee9daccc4e88307eec9a1d507a3be240c3de88c6137"
+  },
+  "expectedTotal": "600.00",
+  "items": [
+    {
+      "number": 20,
+      "quantity": "50",
+      "price": "12.00",
+      "total": "600.00",
+      "unit": "Unidade",
+      "description": "Coletor de material perfurocortante, plástico rígido, capacidade de 1 litro.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula da ata vale para o único item registrado na tabela, item 20, página 2."
+      }
+    }
+  ]
+}
