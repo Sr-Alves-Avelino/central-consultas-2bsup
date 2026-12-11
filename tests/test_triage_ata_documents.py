@@ -104,6 +104,25 @@ class TriageDocumentTests(unittest.TestCase):
         self.assertEqual(row[1:3],(37,15480))
         self.assertEqual(str(row[3]),'1.80')
 
+    def test_fragmented_permission_column_reports_each_flag_and_requires_review(self):
+        table = ('Quantid     limte Aceit\n'
+                 'Qtd.\n'
+                 'ade     Valor     adesão    a\n'
+                 'Item      Especificação      Valor total    limte\n'
+                 'Registra     unitário    informa adesã\n'
+                 'adesão\n'
+                 'da     da na    o\n'
+                 'compra\n'
+                 '02    1400    38,93    54.502,00    2800    2800    Sim\n'
+                 '06    1400    48,96    68.544,00    2800    2800    Não')
+        result = self.classify(ADHESION + '\f' + table)
+        self.assertEqual(result['status'], 'item_permission_review_required')
+        self.assertEqual(result['itemPermissions'], [
+            dict(item=2, itemPage=2, acceptsAdhesion=True),
+            dict(item=6, itemPage=2, acceptsAdhesion=False),
+        ])
+        self.assertEqual(self.calls, [])
+
     def test_wrapped_unit_price_header_extracts_rows_for_review(self):
         table = ('                                        Valor\n'
                  'do  Especificação  Marca/Modelo  Unidade  Quantidade\n'

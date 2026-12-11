@@ -43,6 +43,12 @@ ITEM_PERMISSION_ROW = re.compile(
     rf'^ *(?P<cnpj>\d{{2}}\.\d{{3}}\.\d{{3}}/\d{{4}}-(?:\d{{2}})?) {{2,}}.*? {{2,}}'
     rf'(?P<item>\d{{5}}) {{2,}}.*? {{2,}}(?P<quantity>\d+(?:\.\d{{3}})*) {{2,}}'
     rf'(?P<price>{MONEY}) {{2,}}(?P<total>{MONEY}) {{2,}}\d+ {{2,}}\d+ {{2,}}(?P<permission>Sim|Não) *$', re.M | re.I)
+FRAGMENTED_PERMISSION_HEADER = re.compile(
+    r'Quantid[^\n]*\bAceit *\n[^\n]*\n[^\n]*adesão +a *\n'
+    r'[^\n]*Valor total[^\n]*\n[^\n]*adesã *\n[^\n]*\n[^\n]* +o *$', re.M | re.I)
+FRAGMENTED_PERMISSION_ROW = re.compile(
+    rf'^ *(?P<item>\d{{1,5}}) {{2,}}\d+(?:\.\d{{3}})* +{MONEY} +{MONEY} +'
+    rf'\d+(?:\.\d{{3}})* +\d+(?:\.\d{{3}})* +(?P<permission>Sim|Não) *$', re.M | re.I)
 SPLIT_CNPJ = re.compile(r'(?m)^ *(\d{2}\.\d{3}\.\d{3}/\d{4}-) *[^\n]*\n *(\d{2})(?= +\S)')
 SPLIT_DESCRIPTION_ROW = re.compile(
     rf'^ +(?P<description>[^\d\n][^\n]+?) {{2,}}(?P<quantity>\d+(?:\.\d{{3}})*) {{2,}}'
@@ -199,6 +205,17 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     positive = clause_pages(text, POSITIVE)
     if not positive:
         return dict(status='adhesion_clause_review_required')
+    # This format can also list reserve suppliers later in the PDF.
+    # Report the explicit permissions without inferring that this is the complete signed table.
+    if FRAGMENTED_PERMISSION_HEADER.search(text):
+        permissions = [
+            dict(item=int(match['item']), itemPage=page, acceptsAdhesion=match['permission'].lower() == 'sim')
+            for page, content in enumerate(text.split('\f'), 1)
+            if (header := FRAGMENTED_PERMISSION_HEADER.search(content))
+            for match in FRAGMENTED_PERMISSION_ROW.finditer(content, header.end())
+        ]
+        return dict(status='item_permission_review_required', itemPermissions=permissions,
+                    adhesionPages=positive, documentSHA256=doc['sha256'])
     structured=item_permission_rows(text)
     if any(match['permission'].lower()!='sim' for _,match,_ in structured):
         return dict(status='item_permission_review_required')

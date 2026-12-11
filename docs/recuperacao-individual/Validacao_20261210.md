@@ -523,3 +523,11 @@ ocupa três. O leitor extraiu os itens 1, 6, 7, 10 e 11, com quantidade
 registrada e preço unitário. O formato fica na fila documental enquanto
 o total da ata não puder ser reconciliado, inclusive quando apenas uma
 linha for reconhecida. A releitura usou apenas arquivos locais.
+
+No PDF da ata `00394452000103-1-025450/2025-000009`, o cabeçalho
+“Aceita adesão” está fragmentado em várias linhas. O relatório passou
+a mostrar a permissão explícita e a página de cada linha reconhecida.
+Na amostra real, os itens 2 e 6 indicam “Sim”. A ata continua em revisão
+porque o documento também contém cadastro de reserva, e a leitura ainda
+não confirma o escopo integral. As colunas de limite de adesão não são
+interpretadas como saldo disponível.
