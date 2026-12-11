@@ -1,0 +1,31 @@
+{
+  "pncp": "11402887000160-1-000121/2026-000006",
+  "uasg": "158516",
+  "ata": "157/2026",
+  "purchase": "37",
+  "purchaseYear": "2026",
+  "supplierDocument": "17417928000179",
+  "supplierName": "VENTISOL DA AMAZÔNIA INDÚSTRIA DE APARELHOS ELÉTRICOS LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/11402887000160/compras/2026/121/atas/6/arquivos/1",
+    "sha256": "b3b3e79da3eaf2ba42dead2aebf054dfd4b91fa5e105bbb8fc0942459c32fcf3"
+  },
+  "expectedTotal": "100800.000",
+  "items": [
+    {
+      "number": 3,
+      "quantity": "14.0",
+      "price": "7200.00",
+      "total": "100800.000",
+      "unit": "Unidade",
+      "description": "Aparelho de ar-condicionado split piso-teto inverter, frio, 55.000 a 60.000 BTU/h, 220 V monofásico 60 Hz. Unidade evaporadora e condensadora; tubulação em cobre, filtro lavável removível, controle sem fio digital com funções timer, sleep, swing e auto. Marca e fabricante Agratto.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos: 4.1.1. apresentação de justificativa da vantage",
+        "appliesTo": "A cláusula 4.1 se aplica à ata cuja tabela de preços registrados na página 1 identifica somente o item 3."
+      }
+    }
+  ]
+}

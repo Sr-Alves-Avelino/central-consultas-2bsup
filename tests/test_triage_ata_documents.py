@@ -97,6 +97,28 @@ class TriageDocumentTests(unittest.TestCase):
         self.assertEqual(self.classify(ADHESION+'\f'+table)['status'],'item_permission_review_required')
         self.assertEqual(self.calls,[])
 
+    def test_quantity_after_price_with_split_column_header(self):
+        table = ('Valor    QT Total\nTR  Descrição    UF    Unitário   Valor (R$)\n'
+                 '37    Alimento    UND   R$ 1,80   15480     R$ 27.864,00')
+        row, = item_rows(table)
+        self.assertEqual(row[1:3],(37,15480))
+        self.assertEqual(str(row[3]),'1.80')
+
+    def test_maximum_column_is_used_instead_of_the_minimum(self):
+        table = ('Especificação    Marca    Unidade Quant. Quant.    Valor\n'
+                 'Item                                 máxima mínima    unitário\n'
+                 '06    Lupa digital    Marca    UND     20       01    R$ 825,00')
+        row, = item_rows(table)
+        self.assertEqual(row[1:3],(6,20))
+        self.assertIsNone(row[4])
+
+    def test_decimal_quantity_at_start_of_row_keeps_decimal_point(self):
+        table = ('Preço Unitário       Preço\nITEM    UNID.    QTD.       ESPECIFICAÇÃO\n'
+                 '3    UNIDADE    14.0                        7.200,00           100.800,00')
+        row, = item_rows(table)
+        self.assertEqual(row[1:3],(3,14))
+        self.assertEqual(str(row[3]),'7200.00')
+
     def test_denial_overrides_general_permission(self):
         r = self.classify(ADHESION+'\nNão será admitida a adesão.\f'+TABLE)
         self.assertEqual(r['status'], 'permission_conflict_or_restriction')

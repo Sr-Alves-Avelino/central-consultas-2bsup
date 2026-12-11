@@ -49,6 +49,24 @@ SPLIT_DESCRIPTION_ROW = re.compile(
     rf'R\$ *(?P<price>{MONEY}) {{2,}}R\$ *(?P<total>{MONEY}) *\n'
     rf' *(?P<item>\d{{1,5}}) {{2,}}[^\n]+$',re.M)
 ATA_TOTAL = re.compile(rf'^ *TOTAL DA ATA[ .…:]* *R\$ *({MONEY}) *$',re.M | re.I)
+QUANTITY = r'\d+(?:\.\d{3})*'
+PRICE_BEFORE_QUANTITY = re.compile(
+    rf'^ *(?P<item>\d{{1,5}}) {{2,}}[^\n]+? +R\$ *(?P<price>{MONEY}) +'
+    rf'(?P<quantity>{QUANTITY}) +R\$ *(?P<total>{MONEY}) *$')
+MAXIMUM_QUANTITY_ROW = re.compile(
+    rf'^ *(?P<item>\d{{1,5}}) {{2,}}[^\n]+? +(?P<quantity>{QUANTITY}) +'
+    rf'(?P<minimum>{QUANTITY}) +R\$ *(?P<price>{MONEY}) *$')
+QUANTITY_BEFORE_DESCRIPTION = re.compile(
+    rf'^ *(?P<item>\d{{1,5}}) {{2,}}[A-ZÀ-Ü][A-ZÀ-Ü.]* +'
+    rf'(?P<decimal_quantity>\d+(?:\.\d{{1,2}})?) {{2,}}.*?'
+    rf'(?P<price>{MONEY}) {{2,}}(?P<total>{MONEY}) *$')
+TABLE_LAYOUTS = (
+    (re.compile(r'QT Total[^\n]*\n[^\n]*Unitário[^\n]*Valor', re.I), PRICE_BEFORE_QUANTITY),
+    (re.compile(r'Quant\. +Quant\. *Valor[^\n]*\n(?: *Item *\n)?[^\n]*máxima +mínima +unitário', re.I),
+     MAXIMUM_QUANTITY_ROW),
+    (re.compile(r'ITEM +UNID\. +QTD\. +ESPECIFICAÇÃO', re.I), QUANTITY_BEFORE_DESCRIPTION),
+)
+
 
 
 
@@ -81,12 +99,22 @@ def item_permission_rows(text):
 def item_rows(text):
     rows = []
     structured=item_permission_rows(text)
-    if not structured and not HEADING.search(text):
+    layouts = [pattern for heading,pattern in TABLE_LAYOUTS if heading.search(text)]
+    if not structured and not layouts and not HEADING.search(text):
         return rows
     matches=([(page,match) for page,match,_ in structured] if structured else
         [(page,match) for page,content in enumerate(text.split('\f'),1)
          for line in content.splitlines()
          if (match:=ITEM_ROW.fullmatch(line) or NAMED_BRAND_ROW.fullmatch(line))])
+    if not structured and len(layouts)==1:
+        specialized=[(page,match) for page,content in enumerate(text.split('\f'),1)
+                     for line in content.splitlines() if (match:=layouts[0].fullmatch(line))]
+        if specialized:
+            # Preserve extra lines recognized by the standard layout to avoid
+            # mistaking a partly recognized table for a single-item document.
+            specialized_lines={(page,match.group(0)) for page,match in specialized}
+            matches=specialized+[(page,match) for page,match in matches
+                                 if (page,match.group(0)) not in specialized_lines]
     if not matches:
         totals=ATA_TOTAL.findall(text)
         fragments=[(page,match) for page,content in enumerate(text.split('\f'),1)
@@ -97,10 +125,14 @@ def item_rows(text):
                 matches=fragments
     for page,match in matches:
         item = int(match['item'])
-        quantity = Decimal(match['quantity'].replace('.', ''))
+        fields=match.groupdict()
+        quantity = (Decimal(fields['decimal_quantity']) if fields.get('decimal_quantity')
+                    else Decimal(fields['quantity'].replace('.', '')))
+        if fields.get('minimum') and Decimal(fields['minimum'].replace('.', ''))>quantity:
+            continue
         price = Decimal(match['price'].replace('.', '').replace(',', '.'))
         total = (Decimal(match['total'].replace('.', '').replace(',', '.'))
-                 if match['total'] else None)
+                 if fields.get('total') else None)
         rows.append((page,item,quantity,price,total))
     return rows
 

@@ -1,0 +1,31 @@
+{
+  "pncp": "00394502000144-1-012353/2026-000006",
+  "uasg": "765720",
+  "ata": "215/2026",
+  "purchase": "28",
+  "purchaseYear": "2026",
+  "supplierDocument": "40326381000118",
+  "supplierName": "Solamaris do Rio Fornecedora de Frutas e Legumes Ltda",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/12353/atas/6/arquivos/1",
+    "sha256": "b8094248f4e5f0a6a9e1b7d30e4688704e7059e211f80d35f9149b625e420f65"
+  },
+  "expectedTotal": "27864.00",
+  "items": [
+    {
+      "number": 37,
+      "quantity": "15480",
+      "price": "1.80",
+      "total": "27864.00",
+      "unit": "Copo de 150 g",
+      "description": "Coalhada comum, de leite integral e açúcar, com validade mínima de 30 dias quando fechada. Apresentação em pote plástico de 130 a 170 g.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos: 4.1.1. apresentação de justificativa da vantage",
+        "appliesTo": "A cláusula 4.1 se aplica à ata cuja tabela de preços registrados na página 2 identifica somente o item 37."
+      }
+    }
+  ]
+}

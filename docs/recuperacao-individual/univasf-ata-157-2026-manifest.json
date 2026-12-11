@@ -1,0 +1,31 @@
+{
+  "pncp": "05440725000114-1-000069/2026-000002",
+  "uasg": "154421",
+  "ata": "157/2026",
+  "purchase": "174",
+  "purchaseYear": "2026",
+  "supplierDocument": "64911773000102",
+  "supplierName": "RASCORP EMPRESA DE GERENCIAMENTO DE SOBRESSALENTES E AUTOMACAO LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/05440725000114/compras/2026/69/atas/2/arquivos/1",
+    "sha256": "61f7b95cbce483b8f86c41fcdf1acc0755982a0a1e72d34841d683e6c5163541"
+  },
+  "expectedTotal": "16500.00",
+  "items": [
+    {
+      "number": 6,
+      "quantity": "20",
+      "price": "825.00",
+      "total": "16500.00",
+      "unit": "Unidade",
+      "description": "Lupa digital de ampliação 4x (16 dioptrias), lente retangular asférica PXM de 75 x 50 mm com revestimento resistente a riscos, iluminação LED SMD, filtros de cor, alimentada por duas pilhas alcalinas AA, com estojo de proteção. Modelo similar ou superior à MOBILUX LED 75 × 50 4x.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos: 4.1.1 apresentação de justificativa da vantagem",
+        "appliesTo": "A cláusula 4.1 se aplica à ata cuja tabela de preços registrados na página 2 identifica somente o item 6."
+      }
+    }
+  ]
+}
