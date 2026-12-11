@@ -402,3 +402,11 @@ remotas. O checkpoint permanecia na página 4 de 04/12, com sete atas,
 | 784/2026, Hospital de Guarnição de Marabá | 160168 | 8 | 422392 | R$ 165,00 |
 | 526/2026, Instituto Nacional de Cardiologia | 250059 | 16 | 272796 | R$ 6,48 |
 | 28216/2026, UFTM | 153035 | 6 | 483860 | R$ 63,89 |
+
+### Inclusão autorizada dos quatro itens dos novos formatos
+
+O [lote pago 48683886177](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48683886177)
+incluiu um item em cada uma das quatro atas da tabela acima. O D1
+confirmou os quatro CATMAT e preços unitários, com 25 linhas gravadas
+por transação, incluindo controles. As quatro reconsultas de preparo
+retornaram delta zero. Os 161 testes Python passaram no workflow.
