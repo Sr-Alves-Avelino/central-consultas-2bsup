@@ -246,3 +246,12 @@ compara os totais antes de aplicar o limite de consultas. Uma tabela
 com diferença recebe os valores declarado, calculado e a diferença,
 sem disparar consultas de homologação em massa. O limite continua
 valendo para tabelas extensas com total conciliado.
+
+A triagem passou a consultar um único item quando seu subtotal coincide
+exatamente com a diferença positiva entre a soma e o total declarado.
+Se houver várias linhas com o mesmo subtotal, nenhuma é selecionada.
+O diagnóstico preserva as páginas, valores e a pendência mesmo quando
+essa consulta falha. Na reconsulta da ata com 67 linhas, o relatório
+identificou o item 225 na página 8 e registrou a situação “Fracassado”
+e a ausência de resultado. A coincidência permanece evidência para
+revisão documental.

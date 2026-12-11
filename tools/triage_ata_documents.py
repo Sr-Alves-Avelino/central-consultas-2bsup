@@ -686,6 +686,28 @@ def campus_table_evidence(text, header, purchase, base, fetch, stop):
     return dict(status='locality_table_review_required', allocationItems=items)
 
 
+def discrepancy_item_evidence(rows, difference, base, fetch, stop):
+    candidates = [(page, item) for page, item, _, _, total in rows if total == difference]
+    if len(candidates) != 1:
+        return {}
+    page, item = candidates[0]
+    evidence = dict(item=item, itemPage=page)
+    if stop.is_set():
+        return dict(**evidence, status='not_attempted_source_retry')
+    try:
+        details = fetch(f'{base}/{item}')
+    except SourceError as error:
+        if error.retry_at or error.code == 'http_429':
+            stop.set()
+        return dict(**evidence, status='source_error', errorCode=error.code, retryAt=error.retry_at)
+    if not isinstance(details, dict) or details.get('numeroItem') != item:
+        return dict(**evidence, status='item_unconfirmed')
+    result = details.get('temResultado')
+    situation = details.get('situacaoCompraItemNome')
+    return dict(**evidence, status='item_reported', hasResult=result if type(result) is bool else None,
+                situation=situation if isinstance(situation, str) else None)
+
+
 def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     if report['status'] != 'official_document_accessible':
         return dict(status=report['status'], errorCode=report.get('errorCode'),
@@ -788,9 +810,13 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
         declared_total = Decimal(totals[0].replace('.', '').replace(',', '.'))
         calculated_total = sum(line_totals)
         if calculated_total != declared_total:
+            difference = calculated_total - declared_total
+            item_evidence = discrepancy_item_evidence(rows, difference, base, fetch, stop)
+            if item_evidence:
+                evidence['discrepancyItem'] = item_evidence
             return dict(status='item_table_review_required', recognizedRows=len(rows),
                         tableIssue='unreconciled_document_total', calculatedTotal=str(calculated_total),
-                        documentTotalDifference=str(calculated_total - declared_total), **evidence)
+                        documentTotalDifference=str(difference), **evidence)
     if len(rows) > 20:
         return dict(status='item_table_review_required', recognizedRows=len(rows),
                     tableIssue='row_limit_exceeded', **evidence)

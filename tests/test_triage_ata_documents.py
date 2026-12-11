@@ -147,6 +147,20 @@ class TriageDocumentTests(unittest.TestCase):
         self.assertEqual(result['tableIssue'], 'row_limit_exceeded')
         self.assertEqual(self.calls, [])
 
+    def test_total_difference_checks_only_the_unique_coinciding_item(self):
+        heading = 'Item  Especificação  Quantidade  Valor Unitário  Valor total\n'
+        rows = ('3    Produto    2    R$ 15,00    R$ 30,00\n'
+                '4    Produto    2    R$ 20,00    R$ 40,00\n')
+        self.fetch = lambda path: self.calls.append(path) or dict(
+            numeroItem=3, temResultado=False, situacaoCompraItemNome='Fracassado')
+        result = self.classify(ADHESION + '\n' + heading + rows + 'Total:    R$ 40,00')
+        self.assertEqual(result['status'], 'item_table_review_required')
+        self.assertEqual(result['recognizedRows'], 2)
+        self.assertEqual(result['discrepancyItem'], dict(item=3, itemPage=1, status='item_reported',
+                                                        hasResult=False, situation='Fracassado'))
+        self.assertEqual(len(self.calls), 1)
+        self.assertTrue(self.calls[0].endswith('/3'))
+
     def test_catmat_grid_uses_its_header_on_each_page(self):
         header = 'ITEM  CATMAT   DESCRIÇÃO   UNIDADE   QTD   R$ UNIT   R$ TOTAL\n'
         first = '3     123456   Microondas  UNIDADE    40   R$        R$\n'
