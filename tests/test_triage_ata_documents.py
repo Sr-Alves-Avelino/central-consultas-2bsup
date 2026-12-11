@@ -135,6 +135,34 @@ class TriageDocumentTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
         self.assertTrue(self.calls[0].endswith('/2/resultados'))
 
+    def test_locality_table_reconciles_separate_allocations(self):
+        supplier = 'Fornecedor: CASA MIX LTDA, inscrita no CNPJ sob Nº 37.429.301/0001-45'
+        header = 'Item do TR  Especificação  Marca  Unidade  Localidade'
+        quantity_column = len(header) + 2
+        price_column = quantity_column + 13
+        description = '3           Microondas  Marca  Peça  Local A'
+        table = (' ' * quantity_column + 'Quantidade\n'
+                 + header.ljust(price_column) + 'Valor Unitário\n'
+                 + description.ljust(quantity_column) + '15'.ljust(13) + 'R$ 550,00\n'
+                 + '     Local B'.ljust(quantity_column) + '25\n')
+        reserve = '2.2. A listagem do cadastro de reserva consta no anexo.'
+        prefix = ADHESION + '\f' + supplier + '\n'
+        result = self.classify(prefix + table + reserve)
+        self.assertEqual(result['status'], 'locality_table_review_required')
+        self.assertEqual(result['allocationQuantities'], [15, 25])
+        self.assertEqual(result['registeredQuantity'], 40)
+        self.assertEqual(result['homologation'], 'matched')
+        for invalid in (table.replace('25\n', '1O\n'),
+                        table + '4           Outro item\n'):
+            self.calls.clear()
+            result = self.classify(prefix + invalid + reserve)
+            self.assertEqual(result['tableIssue'], 'unrecognized_table_cells')
+            self.assertEqual(self.calls, [])
+        self.calls.clear()
+        result = self.classify(prefix + table + '\f' + reserve)
+        self.assertEqual(result['tableIssue'], 'table_boundary_unconfirmed')
+        self.assertEqual(self.calls, [])
+
     def test_bare_total_requires_matching_table_and_section(self):
         header = ('                      Marca      Valor\n'
                   'Item  Unid.  Especificações  Quant  Valor Total\n'

@@ -634,3 +634,17 @@ unidades, com preços unitários de R$ 38,93 e R$ 48,96 e totais de R$
 54.502,00 e R$ 68.544,00. A ata permanece em revisão documental pelo
 escopo da tabela e do cadastro de reserva. Os limites impressos de
 adesão não são usados como saldo. O teste usou apenas fontes públicas.
+
+### Quantidade registrada distribuída por localidade
+
+Na ata PNCP `00394452000103-1-014600/2026-000025`, do 5º Batalhão
+de Infantaria Aeromóvel, a tabela do item 49 apresenta seis parcelas
+na coluna de quantidade. A regra lê essa coluna pela posição do
+cabeçalho, exige um único item e fornecedor identificados no trecho
+e mantém casos com células ilegíveis ou limites ambíguos em revisão.
+
+A consulta ao PNCP em 11/12/2026 confirmou o resultado do fornecedor
+com 232 unidades, soma de 50, 8, 10, 50, 40 e 74, a R$ 47,90 por
+unidade e R$ 11.112,80 no total. O relatório guarda as seis parcelas
+e a página de origem. A ata permanece em revisão quanto ao escopo e
+à adesão por item. O ensaio não consultou nem gravou o D1.

@@ -78,6 +78,12 @@ REGISTERED_SECTION = re.compile(r'(?<![^\n\f]) *2\.1\. +O preço registrado', re
 RESERVE_SECTION = re.compile(r'(?<![^\n\f]) *2\.2\. +A listagem do cadastro de reserva', re.M | re.I)
 SUPPLIER_LABEL = re.compile(r'^ *CNPJ: *([\d./-]+) *$', re.M | re.I)
 WRAPPED_ROW_MARKER = re.compile(r'^ *\d{1,5}(?: {2,}| *$)|R\$')
+LOCALITY_QUANTITY_HEADER = re.compile(
+    r'^ *(?P<quantity>Quantidade) *\n'
+    r'^ *(?P<item>Item do TR) +Especificação +Marca +Unidade +Localidade +(?P<price>Valor Unitário) *$', re.M | re.I)
+LOCALITY_SUPPLIER = re.compile(
+    rf'(?<![^\n\f]) *Fornecedor: +(?P<name>[^\n]+?), +inscrita no CNPJ sob Nº +(?P<document>{CNPJ.pattern})',
+    re.I | re.M)
 BRAND_TOTAL_HEADER = re.compile(
     r'Marca +Valor *\n *Item +Unid\. +Especificações +Quant +Valor Total *\n *Modelo +Unitário', re.I)
 DOCUMENT_TOTAL = re.compile(
@@ -237,6 +243,47 @@ def fragmented_permission_evidence(text, purchase, base, fetch, stop):
     return evidence
 
 
+def locality_table_evidence(text, header, purchase, base, fetch, stop):
+    section = RESERVE_SECTION.search(text, header.end())
+    if (not section or '\f' in text[header.end():section.start()]
+        or LOCALITY_QUANTITY_HEADER.search(text, header.end(), section.start())):
+        return dict(status='locality_table_review_required', tableIssue='table_boundary_unconfirmed')
+    page_start = text.rfind('\f', 0, header.start()) + 1
+    suppliers = list(LOCALITY_SUPPLIER.finditer(text, page_start, header.start()))
+    if len(suppliers) != 1:
+        return dict(status='locality_table_review_required', tableIssue='supplier_not_identified')
+    supplier = suppliers[0]
+    quantity_column = header.start('quantity') - header.start()
+    price_column = header.start('price') - text.rfind('\n', header.start(), header.start('price')) - 1
+    item_column_end = header.end('item') - text.rfind('\n', header.start(), header.start('item')) - 1
+    lines = text[header.end():section.start()].splitlines()
+    quantities = [line[quantity_column:price_column].strip() for line in lines]
+    quantities = [value for value in quantities if value]
+    items = [line[:item_column_end].strip() for line in lines
+             if re.match(r'^ *\d', line[:item_column_end])]
+    prices = [line[price_column:].strip() for line in lines if line[price_column:].strip()]
+    if (not 2 <= len(quantities) <= 50 or not all(re.fullmatch(QUANTITY, value) for value in quantities)
+        or len(items) != 1 or not re.fullmatch(r'\d{1,5}', items[0])
+        or len(prices) != 1 or not (price_match := re.fullmatch(rf'R\$ *({MONEY})', prices[0]))):
+        return dict(status='locality_table_review_required', tableIssue='unrecognized_table_cells')
+    allocations = [int(value.replace('.', '')) for value in quantities]
+    price = Decimal(price_match[1].replace('.', '').replace(',', '.'))
+    item = int(items[0])
+    if not all(allocations) or price <= 0:
+        return dict(status='locality_table_review_required', tableIssue='inconsistent_values')
+    evidence = dict(item=item, itemPage=text.count('\f', 0, header.start()) + 1,
+                    allocationQuantities=allocations, registeredQuantity=sum(allocations), unitPrice=str(price))
+    if stop.is_set():
+        return dict(status='not_attempted_source_retry', **evidence)
+    document = re.sub(r'\D', '', supplier['document'])
+    results = fetch(f'{base}/{item}/resultados')
+    confirmed = isinstance(results, list) and exact_result(
+        results, item, sum(allocations), price, sum(allocations) * price,
+        purchase, {document}, supplier_name(supplier['name']))
+    return dict(status='locality_table_review_required',
+                homologation='matched' if confirmed else 'unconfirmed', **evidence)
+
+
 def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     if report['status'] != 'official_document_accessible':
         return dict(status=report['status'], errorCode=report.get('errorCode'))
@@ -284,6 +331,9 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
         permissions = fragmented_permission_evidence(text, purchase, base, fetch, stop)
         return dict(status='item_permission_review_required', itemPermissions=permissions,
                     adhesionPages=positive, documentSHA256=doc['sha256'])
+    if locality_header := LOCALITY_QUANTITY_HEADER.search(text):
+        result = locality_table_evidence(text, locality_header, purchase, base, fetch, stop)
+        return dict(**result, adhesionPages=positive, documentSHA256=doc['sha256'])
     structured=item_permission_rows(text)
     if any(match['permission'].lower()!='sim' for _,match,_ in structured):
         return dict(status='item_permission_review_required')
