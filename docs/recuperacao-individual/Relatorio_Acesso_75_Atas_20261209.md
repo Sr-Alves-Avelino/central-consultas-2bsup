@@ -146,3 +146,23 @@ conferir a tabela. A nova agrupou 17 linhas de campus e confirmou no
 PNCP os itens 29 e 30, com 589 e 250 unidades, respectivamente, a
 R$ 120,00 por unidade. A leitura parou antes do cadastro de reserva.
 O caso segue em revisão documental e o ensaio não acessou o D1.
+
+### Reprocessamento após a correção do endereço do PDF
+
+A listagem do PNCP também retorna o endereço no campo `URL`. A
+correção aceita esse campo e `url`, preserva a verificação de domínio
+e sinaliza valores conflitantes ou ausentes. Os dois relatórios de
+11/12/2026 foram comparados pelos identificadores PNCP da mesma fila
+de 507 atas.
+
+| Indicador | Antes | Após a correção |
+|---|---:|---:|
+| Casos classificados como domínio inválido | 410 | 0 |
+| Atas candidatas à revisão | 14 | 64 |
+| Itens conciliados nas candidatas | 24 | 93 |
+
+A rodada corrigida recuperou texto em 377 dos 410 casos antes
+bloqueados. Desses, 50 avançaram para candidatas à revisão. A falta
+de reconhecimento das linhas da tabela passou a ser o grupo mais
+frequente, com 191 atas. O D1 registrou 508 linhas lidas e zero
+gravações. [Relatório da rodada corrigida](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48800701940)
