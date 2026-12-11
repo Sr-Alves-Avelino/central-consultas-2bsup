@@ -1,3 +1,6 @@
+import hashlib
+import io
+import subprocess
 import tempfile
 import threading
 import unittest
@@ -32,5 +35,20 @@ class InvestigateDocumentTests(unittest.TestCase):
             self.assertEqual(row['errorCode'],'http_429')
             self.assertTrue(stop.is_set())
             self.assertEqual(investigate(ID,Path(temp),stop)['status'],'not_attempted_source_retry')
+
+    def test_extraction_timeout_preserves_pdf_fingerprint(self):
+        pdf = b'%PDF-1.7 test'
+        documents = [dict(tipoDocumentoId=11, url=URL, sequencialDocumento=1)]
+        with tempfile.TemporaryDirectory() as temp, patch(
+            'investigate_ata_documents.pncp', side_effect=[META, documents]
+        ), patch('investigate_ata_documents.urllib.request.urlopen', return_value=io.BytesIO(pdf)), patch(
+            'investigate_ata_documents.subprocess.run', side_effect=subprocess.TimeoutExpired('pdftotext', 45)
+        ):
+            row = investigate(ID, Path(temp), threading.Event())
+        self.assertEqual(row['errorCode'], 'pdf_text_extraction_timeout')
+        self.assertEqual(row['stage'], 'document_text_extraction')
+        evidence, = row['documents']
+        self.assertEqual(evidence['sha256'], hashlib.sha256(pdf).hexdigest())
+        self.assertFalse(evidence['textAccessible'])
 
 if __name__=='__main__':unittest.main()

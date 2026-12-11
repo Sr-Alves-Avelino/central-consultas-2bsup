@@ -101,6 +101,13 @@ GROUPED_VALUES = re.compile(
     rf'^.*? +(?P<quantity>{QUANTITY}) +R\$ *(?:(?P<price>{MONEY}) +R\$ *\n'
     rf'[^\n]*? +(?P<total>{MONEY})|R\$ *\n[^\n]*? +(?P<next_price>{MONEY}) +(?P<next_total>{MONEY})) *$',
     re.M)
+CAMPUS_HEADER = re.compile(
+    r'^ +VALOR +VALOR *\n^ +ITEM +DESCRIÇÃO +UNIDADE +QTD\. +CAMPUS *\n^ +UNITÁRIO +TOTAL *$',
+    re.I | re.M)
+CAMPUS_SUPPLIER = re.compile(
+    rf'^ +FORNECEDOR +(?P<name>[^\n]+)\n +CNPJ +(?P<document>{CNPJ.pattern}) *$', re.I | re.M)
+CAMPUS_ITEM = re.compile(r'(?<![^\n\f]) +(?P<item>\d{1,5})(?= {2,})[^\n\f]*')
+CAMPUS_VALUES = re.compile(rf' +UNIDADE +(?P<quantity>{QUANTITY}) +R\$ *(?P<price>{MONEY})(?= |$)')
 TABLE_LAYOUTS = (
     (WRAPPED_UNIT_PRICE_HEADER, WRAPPED_UNIT_PRICE_ROW),
     (re.compile(r'QT Total[^\n]*\n[^\n]*Unitário[^\n]*Valor', re.I), PRICE_BEFORE_QUANTITY),
@@ -349,9 +356,52 @@ def locality_table_evidence(text, header, purchase, base, fetch, stop):
                 homologation='matched' if confirmed else 'unconfirmed', **evidence)
 
 
+def campus_table_evidence(text, header, purchase, base, fetch, stop):
+    reserve = RESERVE_SECTION.search(text, header.end())
+    registered = list(REGISTERED_SECTION.finditer(text, 0, header.start()))
+    if not reserve or len(registered) != 1:
+        return dict(status='locality_table_review_required', tableIssue='table_boundary_unconfirmed')
+    suppliers = list(CAMPUS_SUPPLIER.finditer(text, registered[0].end(), header.start()))
+    if len(suppliers) != 1:
+        return dict(status='locality_table_review_required', tableIssue='supplier_not_identified')
+    supplier = suppliers[0]
+    groups = {}
+    table_rows = list(CAMPUS_ITEM.finditer(text, header.end(), reserve.start()))
+    if not 1 <= len(table_rows) <= 50:
+        return dict(status='locality_table_review_required', tableIssue='campus_row_count')
+    for row in table_rows:
+        columns = CAMPUS_VALUES.search(row[0])
+        if not columns:
+            return dict(status='locality_table_review_required', tableIssue='unrecognized_table_cells')
+        item = int(row['item'])
+        price = Decimal(columns['price'].replace('.', '').replace(',', '.'))
+        quantity = int(columns['quantity'].replace('.', ''))
+        page = text.count('\f', 0, row.start()) + 1
+        if quantity <= 0 or price <= 0:
+            return dict(status='document_values_review_required')
+        groups.setdefault(item, []).append((page, quantity, price))
+    if len(groups) > 20 or any(len({row[2] for row in rows}) != 1 for rows in groups.values()):
+        return dict(status='locality_table_review_required', tableIssue='campus_prices_or_item_count')
+    document = re.sub(r'\D', '', supplier['document'])
+    items = []
+    for item, rows in groups.items():
+        if stop.is_set():
+            return dict(status='not_attempted_source_retry')
+        price = rows[0][2]
+        quantity = sum(row[1] for row in rows)
+        results = fetch(f'{base}/{item}/resultados')
+        match = isinstance(results, list) and exact_result(
+            results, item, quantity, price, quantity * price, purchase, {document}, supplier_name(supplier['name']))
+        items.append(dict(item=item, itemPages=sorted({row[0] for row in rows}),
+                          allocationQuantities=[row[1] for row in rows], registeredQuantity=quantity,
+                          unitPrice=str(price), homologation='matched' if match else 'unconfirmed'))
+    return dict(status='locality_table_review_required', allocationItems=items)
+
+
 def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     if report['status'] != 'official_document_accessible':
-        return dict(status=report['status'], errorCode=report.get('errorCode'))
+        return dict(status=report['status'], errorCode=report.get('errorCode'),
+                    stage=report.get('stage'), retryAt=report.get('retryAt'))
     ident = report['pncp']
     metadata = json.loads((scratch / 'ata.json').read_text())
     day = date or today()
@@ -399,6 +449,9 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     if grouped_header := GROUPED_TABLE_HEADER.search(text):
         result = grouped_table_evidence(text, grouped_header, purchase, base, fetch, stop)
         return dict(**result, adhesionPages=positive, documentSHA256=doc['sha256'])
+    if campus_header := CAMPUS_HEADER.search(text):
+        result = campus_table_evidence(text, campus_header, purchase, base, fetch, stop)
+        return dict(**result, adhesionPages=positive, documentSHA256=doc['sha256'])
     if locality_header := LOCALITY_QUANTITY_HEADER.search(text):
         result = locality_table_evidence(text, locality_header, purchase, base, fetch, stop)
         return dict(**result, adhesionPages=positive, documentSHA256=doc['sha256'])
@@ -408,7 +461,9 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     rows = item_rows(text)
     numbers = {row[1] for row in rows}
     if not 1 <= len(rows) <= 20 or len(numbers) != len(rows):
-        return dict(status='item_table_review_required', recognizedRows=len(rows), adhesionPages=positive)
+        issue = 'no_recognized_rows' if not rows else 'row_limit_exceeded' if len(rows) > 20 else 'repeated_item_number'
+        return dict(status='item_table_review_required', recognizedRows=len(rows), tableIssue=issue,
+                    adhesionPages=positive, documentSHA256=doc['sha256'])
     evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'])
     if any(q <= 0 or price <= 0 or (total is not None and q * price != total)
            for _, _, q, price, total in rows):
@@ -490,6 +545,27 @@ def review_case(ident, destination, stop, reviewed):
     return dict(pncp=ident, documents=report.get('documents', []), **result)
 
 
+def review_worklist(cases):
+    groups = {}
+    for case in cases:
+        status = case['status']
+        if status in {'reviewed_case_reproduced', 'outside_scope', 'document_restricts_adhesion'}:
+            continue
+        reason = case.get('tableIssue') or case.get('errorCode') or status
+        stage = case.get('stage')
+        key = (status, reason, stage or '')
+        entry = {field: case[field] for field in ('pncp', 'item', 'itemPage', 'retryAt') if case.get(field) is not None}
+        hashes = sorted({doc['sha256'] for doc in case.get('documents', []) if doc.get('sha256')})
+        if hashes:
+            entry['documentHashes'] = hashes
+        groups.setdefault(key, []).append(entry)
+    return [
+        dict(status=status, reason=reason, stage=stage or None, count=len(entries),
+             cases=sorted(entries, key=lambda entry: entry['pncp']))
+        for (status, reason, stage), entries in sorted(groups.items(), key=lambda group: (-len(group[1]), group[0]))
+    ]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report',type=Path,required=True)
@@ -529,7 +605,8 @@ def main():
                        pendingRun=len(ids)-len(results)+counts['not_attempted_source_retry'],
                        remoteWrites=0, d1RowsRead=read, seconds=round(time.monotonic()-started,2),
                        statuses=dict(counts))
-        args.report.write_text(json.dumps({**summary, 'cases':sorted(results,key=lambda row:row['pncp'])},
+        args.report.write_text(json.dumps({**summary, 'reviewWorklist':review_worklist(results),
+                                          'cases':sorted(results,key=lambda row:row['pncp'])},
                                          ensure_ascii=False,indent=2))
         return summary
 

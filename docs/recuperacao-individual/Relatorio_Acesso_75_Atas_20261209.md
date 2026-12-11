@@ -121,3 +121,28 @@ artefatos do GitHub Actions. O relatório distingue candidatas com
 homologação conciliada de casos que ainda exigem revisão.
 O material de [validação na branch de desenvolvimento](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/blob/0470dcc/docs/recuperacao-individual/Validacao_20261210.md)
 identifica os formatos exercitados com atas reais.
+
+### Usar as pendências para aprimorar o leitor
+
+O relatório da triagem inclui `reviewWorklist`. Os grupos são ordenados
+pela frequência e mostram motivo, etapa, identidades PNCP e hashes de PDF
+disponíveis. A ausência de documento principal, texto insuficiente,
+falha do extrator e tempo excedido têm motivos próprios. Quando o PDF
+já foi obtido, o hash acompanha a falha de extração.
+
+A cada rodada, use os grupos recorrentes para escolher uma amostra de
+documentos oficiais. Confira se o problema está na fonte, no PDF ou na
+regra de leitura. Para cada correção no leitor, inclua um teste com o
+formato encontrado e um caso em que a evidência deve permanecer
+insuficiente. Compare a versão anterior com a nova em modo somente
+leitura e registre também as divergências que persistirem.
+
+Em 11/12/2026, o ensaio em 12 atas terminou em 24,29 s. Oito foram
+encaminhadas como candidatas, uma teve dados conciliados sem total
+impresso, duas ficaram em revisão de distribuição por localidade e
+uma em revisão da tabela de adesão. Na ata
+`10662072000158-1-000079/2026-000011`, a versão anterior não conseguia
+conferir a tabela. A nova agrupou 17 linhas de campus e confirmou no
+PNCP os itens 29 e 30, com 589 e 250 unidades, respectivamente, a
+R$ 120,00 por unidade. A leitura parou antes do cadastro de reserva.
+O caso segue em revisão documental e o ensaio não acessou o D1.
