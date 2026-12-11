@@ -470,3 +470,38 @@ e dez reexames. Na rodada anterior houve 20 etapas de descoberta e
 20 reexames. O cursor salvo avançou de 417 para 447 de 500 posições
 na página 4 de 04/12. O contador de verificações passou de 3.153
 para 3.183. A rodada não incluiu itens novos e a fila ficou em 418.
+
+### Leitura de colunas durante a rodada estendida
+
+Três dos 12 PDFs da amostra passaram a ter linhas reconhecidas após
+adicionar tabelas com preço antes da quantidade, colunas separadas
+para quantidade máxima e mínima, e quantidade decimal antes da
+descrição. Na amostra local, o reconhecimento passou de quatro para
+sete PDFs com pelo menos uma linha. A nova leitura preserva a precisão
+do preço e deixa a homologação decidir se quantidade, valor, fornecedor
+e contratação correspondem. Os 165 testes Python passaram, e o caso
+de controle com quatro itens da UNILA continuou reproduzível.
+
+A [simulação 48710774414](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48710774414)
+confirmou três atas ausentes, um item por ata e estabilidade na
+repetição. O diagnóstico leu 1.378 linhas no D1 e fez zero gravações.
+
+| Ata | UASG | Item | CATMAT | Preço unitário |
+| --- | --- | --- | --- | --- |
+| 215/2026, Hospital Naval Marcílio Dias | 765720 | 37 | 415887 | R$ 1,80 |
+| 157/2026, UNIVASF | 154421 | 6 | 258352 | R$ 825,00 |
+| 157/2026, IFSC | 158516 | 3 | 621104 | R$ 7.200,00 |
+
+A [rodada paga estendida 48710435471](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48710435471)
+usou a janela de 600 segundos com reserva de encerramento do coletor.
+Em 7 min 43 s de job, confirmou 205 etapas, com 153 de descoberta e
+52 reexames. O contador de verificações concluídas subiu de 3.183
+para 3.306. A fila subiu de 418 para 443. O PNCP mudou a contagem
+entre páginas de 04/12, então o dia ficou para reconsulta. A busca
+continuou em 03/12 e salvou o cursor na posição 95 de 145 da página 2.
+O total do catálogo permaneceu em 256.070 itens.
+
+A [conferência posterior 48711462200](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48711462200)
+confirmou página 2 de 03/12, dois dias concluídos, 12 atas e 30 itens
+incluídos no recorte e 443 pendências. As três candidatas continuaram
+ausentes e passaram novamente na simulação.
