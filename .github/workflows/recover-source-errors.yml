@@ -13,6 +13,10 @@ on:
         description: Retomar uma rodada paga do checkpoint de atas ausentes
         type: boolean
         default: false
+      extended:
+        description: Usar a janela de 10 minutos com até 500 etapas
+        type: boolean
+        default: false
 permissions:
   contents: read
 # Replace the old, pinned initial-load run. All catalogue writers stay serialized.
@@ -64,4 +68,6 @@ jobs:
       - run: python -m unittest discover -s tests -q
       - run: python tools/check_updates.py
       - name: Retomar somente o recorte inicial no perfil pago
-        run: python -u tools/refresh_federal.py --missing-only --require-checkpoint --plan paid --max-steps 40 --seconds 600 --apply
+        env:
+          MAX_STEPS: ${{ inputs.extended && '500' || '40' }}
+        run: python -u tools/refresh_federal.py --missing-only --require-checkpoint --plan paid --max-steps "$MAX_STEPS" --seconds 600 --apply
