@@ -71,6 +71,10 @@ WRAPPED_UNIT_PRICE_HEADER = re.compile(
 WRAPPED_UNIT_PRICE_ROW = re.compile(
     rf'^ *(?P<item>\d{{1,5}}) {{2,}}[^\n]+? {{2,}}[A-ZÀ-Ü][\wÀ-Ü./()-]* {{2,}}'
     rf'(?P<quantity>{QUANTITY}) {{2,}}R\$ *(?P<price>{MONEY}) *$', re.I)
+REGISTERED_SECTION = re.compile(r'(?<![^\n\f]) *2\.1\. +O preço registrado', re.M | re.I)
+RESERVE_SECTION = re.compile(r'(?<![^\n\f]) *2\.2\. +A listagem do cadastro de reserva', re.M | re.I)
+SUPPLIER_LABEL = re.compile(r'^ *CNPJ: *([\d./-]+) *$', re.M | re.I)
+WRAPPED_ROW_MARKER = re.compile(r'^ *\d{1,5}(?: {2,}| *$)|R\$')
 BRAND_TOTAL_HEADER = re.compile(
     r'Marca +Valor *\n *Item +Unid\. +Especificações +Quant +Valor Total *\n *Modelo +Unitário', re.I)
 DOCUMENT_TOTAL = re.compile(
@@ -155,6 +159,27 @@ def item_rows(text):
     return rows
 
 
+def wrapped_table_supplier(text, rows):
+    """Identify the signed supplier and reject unparsed priced or numbered lines."""
+    header = WRAPPED_UNIT_PRICE_HEADER.search(text)
+    if not header or WRAPPED_UNIT_PRICE_HEADER.search(text, header.end()):
+        return None
+    sections = list(REGISTERED_SECTION.finditer(text, 0, header.start()))
+    reserve = RESERVE_SECTION.search(text, header.end())
+    if len(sections) != 1 or not reserve:
+        return None
+    suppliers = SUPPLIER_LABEL.findall(text, sections[0].end(), header.start())
+    if len(suppliers) != 1 or not CNPJ.fullmatch(suppliers[0]):
+        return None
+    table = text[header.end():reserve.start()]
+    lines = [line for line in table.splitlines() if WRAPPED_ROW_MARKER.search(line)]
+    if len(lines) != len(rows) or not all(WRAPPED_UNIT_PRICE_ROW.fullmatch(line) for line in lines):
+        return None
+    if [int(line.split()[0]) for line in lines] != [row[1] for row in rows]:
+        return None
+    return re.sub(r'\D', '', suppliers[0])
+
+
 def exact_result(results, item, quantity, price, total, purchase, documents, text):
     matches = []
     for row in results:
@@ -234,8 +259,12 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
            for _, _, q, price, total in rows):
         return dict(status='document_values_review_required', **evidence)
     brand_table = BRAND_TOTAL_HEADER.search(text)
-    if len(rows) > 1 or WRAPPED_UNIT_PRICE_HEADER.search(text) or brand_table:
-        totals = DOCUMENT_TOTAL.findall(text)
+    wrapped_header = WRAPPED_UNIT_PRICE_HEADER.search(text)
+    totals = DOCUMENT_TOTAL.findall(text)
+    wrapped_supplier = wrapped_table_supplier(text, rows) if wrapped_header and not totals and not structured else None
+    if wrapped_supplier:
+        evidence['documentTotal'] = None
+    elif len(rows) > 1 or wrapped_header or brand_table:
         if brand_table and (section := MANAGING_BODY_SECTION.search(text, brand_table.end())):
             totals += BARE_TOTAL.findall(text, brand_table.end(), section.start())
         if (len(totals) != 1 or any(row[4] is None for row in rows)
@@ -245,6 +274,8 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
         evidence['documentTotal']=totals[0]
     documents = {re.sub(r'\D', '', match) for match in CNPJ.findall(text)}
     documents.update(cnpj for _,_,cnpj in structured)
+    if wrapped_supplier:
+        documents = {wrapped_supplier}
     supplier_by_item={int(match['item']):cnpj for _,match,cnpj in structured}
     purchase = ident.rsplit('-', 1)[0]
     cnpj, seq_year = purchase.split('-1-')
@@ -274,6 +305,8 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
         evidence.update(matched[0])
     else:
         evidence['matchedItems']=matched
+    if wrapped_supplier:
+        return dict(status='cross_checked_without_document_total', **evidence)
     manifest = reviewed.get(ident)
     if (manifest and manifest['ataDocument']['sha256'] == doc['sha256']
         and {item['number'] for item in manifest['items']} == numbers

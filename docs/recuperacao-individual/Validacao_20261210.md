@@ -602,3 +602,18 @@ verificações passou de 3.560 para 3.774. O checkpoint de 03/12 avançou
 da posição 236 para 485 de 500 na página 3. A fila passou de 472 para
 507 pendências e houve 118 etapas com necessidade de revisão documental.
 O catálogo permaneceu com 256.073 itens e a rotina das 03h não foi alterada.
+
+### Conferência da tabela da UnB sem total impresso
+
+A ata PNCP `00038174000143-1-000409/2026-000001`, da Universidade de
+Brasília, agora passa pela conferência com o PNCP mesmo sem total
+impresso. A regra exige o cabeçalho reconhecido entre as seções 2.1 e
+2.2, um único CNPJ de fornecedor identificado na seção e leitura de todas
+as linhas numeradas ou com preço nesse trecho. A homologação é cruzada
+com esse CNPJ e com a quantidade e o preço de cada item.
+
+A consulta real de 11/12/2026 confirmou os cinco itens e respectivos
+códigos de catálogo: 1 (619752), 6 (601778), 7 (448716), 10 (472341) e
+11 (612405). A ata fica sinalizada como conferida sem total documental.
+O resultado serve à revisão e não autoriza publicação. D1 não foi
+consultado nem gravado durante esse teste.

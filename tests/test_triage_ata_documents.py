@@ -170,6 +170,29 @@ class TriageDocumentTests(unittest.TestCase):
         self.assertEqual(result['recognizedRows'], 1)
         self.assertEqual(self.calls, [])
 
+    def test_wrapped_table_cross_checks_signed_supplier_without_document_total(self):
+        prefix = ('2.1. O preço registrado consta na tabela.\n'
+                  'Casa Mix Ltda.\nCNPJ: 37.429.301/0001-45\n'
+                  '                    Valor\n'
+                  'do  Especificação  Marca/Modelo  Unidade  Quantidade\n'
+                  '                    Unitário\n'
+                  'TR\n'
+                  '3    Microondas    Marca    Peça    40    R$ 550,00\n')
+        suffix = '\f2.2. A listagem do cadastro de reserva consta no anexo.\n' + ADHESION
+        result = self.classify(prefix + suffix)
+        self.assertEqual(result['status'], 'cross_checked_without_document_total')
+        self.assertEqual(result['item'], 3)
+        self.assertIsNone(result['documentTotal'])
+        for extra in ('4    Item com preço ilegível\n', 'Outro item    R$ 1,00\n'):
+            with self.subTest(extra=extra):
+                self.calls.clear()
+                result = self.classify(prefix + extra + suffix)
+                self.assertEqual(result['status'], 'item_table_review_required')
+                self.assertEqual(self.calls, [])
+        self.result.update(niFornecedor='59566602000153', nomeRazaoSocialFornecedor='Outro fornecedor')
+        result = self.classify(prefix + suffix + '\nOutro fornecedor 59.566.602/0001-53')
+        self.assertEqual(result['status'], 'homologation_review_required')
+
     def test_maximum_column_is_used_instead_of_the_minimum(self):
         table = ('Especificação    Marca    Unidade Quant. Quant.    Valor\n'
                  'Item                                 máxima mínima    unitário\n'
