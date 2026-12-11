@@ -135,6 +135,123 @@ class TriageDocumentTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
         self.assertTrue(self.calls[0].endswith('/2/resultados'))
 
+    def test_large_table_reports_value_difference_before_request_limit(self):
+        heading = 'Item  Especificação  Quantidade  Valor Unitário  Valor total\n'
+        rows = ''.join(f'{n}    Produto    2    R$ 15,00    R$ 30,00\n' for n in range(1, 22))
+        result = self.classify(ADHESION + '\n' + heading + rows + 'TOTAL DO FORNECEDOR:    R$ 600,00')
+        self.assertEqual(result['tableIssue'], 'unreconciled_document_total')
+        self.assertEqual((result['recognizedRows'], result['calculatedTotal'],
+                          result['documentTotalDifference']), (21, '630.00', '30.00'))
+        self.assertEqual(self.calls, [])
+        result = self.classify(ADHESION + '\n' + heading + rows + 'Total:    R$ 630,00')
+        self.assertEqual(result['tableIssue'], 'row_limit_exceeded')
+        self.assertEqual(self.calls, [])
+
+    def test_total_difference_checks_only_the_unique_coinciding_item(self):
+        heading = 'Item  Especificação  Quantidade  Valor Unitário  Valor total\n'
+        rows = ('3    Produto    2    R$ 15,00    R$ 30,00\n'
+                '4    Produto    2    R$ 20,00    R$ 40,00\n')
+        self.fetch = lambda path: self.calls.append(path) or dict(
+            numeroItem=3, temResultado=False, situacaoCompraItemNome='Fracassado')
+        result = self.classify(ADHESION + '\n' + heading + rows + 'Total:    R$ 40,00')
+        self.assertEqual(result['status'], 'item_table_review_required')
+        self.assertEqual(result['recognizedRows'], 2)
+        self.assertEqual(result['discrepancyItem'], dict(item=3, itemPage=1, status='item_reported',
+                                                        hasResult=False, situation='Fracassado'))
+        self.assertEqual(len(self.calls), 1)
+        self.assertTrue(self.calls[0].endswith('/3'))
+
+    def test_catmat_grid_uses_its_header_on_each_page(self):
+        header = 'ITEM  CATMAT   DESCRIÇÃO   UNIDADE   QTD   R$ UNIT   R$ TOTAL\n'
+        first = '3     123456   Microondas  UNIDADE    40   R$        R$\n'
+        prices = '                                          550,00    22.000,00\n'
+        other = '4     123457   Televisor   UNIDADE    20   R$        R$\n'
+        table = (header + first + prices + '\f' + '  ' + header + '  ' + other
+                 + '  ' + prices.replace('22.000,00', '11.000,00')
+                 + '3       ÓRGÃO(S) GERENCIADOR E PARTICIPANTE(S)')
+        self.assertEqual([(r[0], r[1], r[2]) for r in item_rows(table)], [(1, 3, 40), (2, 4, 20)])
+        self.assertEqual(item_rows(table.replace('11.000,00', '11.001,00')), [])
+
+    def test_direct_grid_ignores_number_at_start_of_description_continuation(self):
+        table = ('Ite    Descrição/Especificação     Und   Qtd  Valor   Valor Total\n'
+                 ' m                                            Unitário  (R$)\n'
+                 '3 Microondas   UND    40    550,00    22.000,00\n'
+                 '    150 MM, largura externa\n'
+                 '2.2 A listagem do cadastro de reserva consta no anexo.')
+        row, = item_rows(table)
+        self.assertEqual((row[1], row[2]), (3, 40))
+        self.assertEqual(item_rows(table.replace('550,00', '551,00')), [])
+
+    def test_decimal_quantity_in_global_value_table(self):
+        table = ('Item  Descrição  Unidade de  Quantidade  Valor Unitário  Valor Global\n'
+                 '3    Microondas    UN    40.00    550,0000    22.000,0000')
+        row, = item_rows(table)
+        self.assertEqual((row[1], row[2], str(row[3])), (3, 40, '550.0000'))
+        self.assertEqual(self.classify(ADHESION + '\n' + table)['tableIssue'],
+                         'unreconciled_document_total')
+        self.assertEqual(self.calls, [])
+
+    def test_split_maximum_table_rejects_wrong_subtotal(self):
+        table = ('                        Quantidade  Quantidade  Valor  Valor\n'
+                 '     Especificação  Unidade\n'
+                 '                        máxima  mínima  Unitário  Total\n'
+                 '    3    Microondas    UN    40    -\n'
+                 '                                      550,00    22.000,00\n'
+                 'TOTAL    R$ 22.000,00\n'
+                 '3. ÓRGÃO(S) GERENCIADOR E PARTICIPANTE(S)')
+        row, = item_rows(table)
+        self.assertEqual((row[1], row[2], str(row[4])), (3, 40, '22000.00'))
+        self.assertEqual(item_rows(table.replace('550,00', '551,00')), [])
+
+    def test_grid_links_wrapped_prices_and_quantity(self):
+        table = ('Item      Material           Unidade Marca    Qnt\n'
+                 '                                                   Unitário    Total\n'
+                 '                                                   R$          R$\n'
+                 ' 3        Microondas         Und     X        40\n'
+                 '                                                   550,00      22.000,00\n'
+                 '2.2. Não há listagem de cadastro de reserva.')
+        row, = item_rows(table)
+        self.assertEqual((row[1], row[2], str(row[3]), str(row[4])), (3, 40, '550.00', '22000.00'))
+        self.assertEqual(item_rows(table.replace('40\n', '41\n')), [])
+
+    def test_maximum_and_minimum_are_not_interchanged(self):
+        table = ('2.1.\u200bO preço registrado consta na tabela.\n'
+                 'CASA MIX LTDA\nCNPJ: 37.429.301/0001-45\n'
+                 'Especificação  Unidade  Quantidade  Quantidade  Valor  Prazo garantia ou\n'
+                 'X                       Máxima      Mínima      Unitário        validade\n'
+                 '03    Microondas    Unidade    40    1    550,00    12 meses\n'
+                 '2.2.\u200bA listagem do cadastro de reserva consta no anexo.\n')
+        result = self.classify(ADHESION + '\n' + table)
+        self.assertEqual(result['status'], 'cross_checked_without_document_total')
+        self.assertIsNone(result['documentTotal'])
+        self.calls.clear()
+        result = self.classify(ADHESION + '\n' + table.replace('40    1', '40    41'))
+        self.assertEqual(result['tableIssue'], 'maximum_term_evidence_incomplete')
+        self.assertEqual(self.calls, [])
+
+    def test_wrapped_table_pairs_number_and_values_before_reserve(self):
+        table = ('2.1. O preço registrado consta na tabela.\n'
+                 'CASA MIX LTDA\nCNPJ: 37.429.301/0001-45\n'
+                 'Especificação    Unidade de Qtd    Valor unit    Valor total\n'
+                 '                  medida    total   R$           R$\n'
+                 '        Microondas    Und    40    R$ 550,00 R$ 22.000,00\n'
+                 '    3    descrição continua\n'
+                 'TOTAL DA ATA……    R$ 22.000,00\n'
+                 '2.2. A listagem do cadastro de reserva consta no anexo.\n'
+                 '4    Reserva    Und    1    R$ 1,00 R$ 1,00')
+        result = self.classify(ADHESION + '\n' + table)
+        self.assertEqual((result['status'], result['item'], result['documentTotal']),
+                         ('cross_checked_candidate', 3, '22.000,00'))
+        for invalid in (
+            table.replace('    3    descrição', '    4    segundo número\n    3    descrição'),
+            table.replace('Und    40    R$', 'Und    0,40    R$'),
+            table.replace('……    R$ 22.000,00', '……    R$ 22.001,00'),
+        ):
+            self.calls.clear()
+            result = self.classify(ADHESION + '\n' + invalid)
+            self.assertEqual(result['status'], 'item_table_review_required')
+            self.assertEqual(self.calls, [])
+
     def test_grouped_table_reconciles_split_values_and_excludes_reserve_annex(self):
         table = ('2.1. O preço registrado consta da tabela.\n'
                  'CNPJ: 37.429.301/0001-45 - CASA MIX LTDA\n'

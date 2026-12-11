@@ -146,3 +146,112 @@ conferir a tabela. A nova agrupou 17 linhas de campus e confirmou no
 PNCP os itens 29 e 30, com 589 e 250 unidades, respectivamente, a
 R$ 120,00 por unidade. A leitura parou antes do cadastro de reserva.
 O caso segue em revisão documental e o ensaio não acessou o D1.
+
+### Reprocessamento após a correção do endereço do PDF
+
+A listagem do PNCP também retorna o endereço no campo `URL`. A
+correção aceita esse campo e `url`, preserva a verificação de domínio
+e sinaliza valores conflitantes ou ausentes. Os dois relatórios de
+11/12/2026 foram comparados pelos identificadores PNCP da mesma fila
+de 507 atas.
+
+| Indicador | Antes | Após a correção |
+|---|---:|---:|
+| Casos classificados como domínio inválido | 410 | 0 |
+| Atas candidatas à revisão | 14 | 64 |
+| Itens conciliados nas candidatas | 24 | 93 |
+
+A rodada corrigida recuperou texto em 377 dos 410 casos antes
+bloqueados. Desses, 50 avançaram para candidatas à revisão. A falta
+de reconhecimento das linhas da tabela passou a ser o grupo mais
+frequente, com 191 atas. O D1 registrou 508 linhas lidas e zero
+gravações. [Relatório da rodada corrigida](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48800701940)
+
+### Tabelas com o número e os valores em linhas distintas
+
+Uma regra comum trata dois cabeçalhos encontrados na fila. Ela
+delimita a seção da tabela registrada, exige um CNPJ de fornecedor
+e associa o número do item à linha de valores somente quando a
+proximidade é inequívoca na mesma página. Antes de cruzar com o PNCP,
+confere cada subtotal e a soma com o total impresso. A leitura termina
+antes do cadastro de reserva ou da seção de órgão gerenciador.
+
+Em uma amostra de 16 atas anteriormente sem linhas reconhecidas, dois
+casos passaram a candidatas à revisão em 21,96 s. São os itens 108
+da ata `00394452000103-1-014037/2026-000037` e 20 da ata
+`00394452000103-1-022501/2026-000004`. As outras 14 permaneceram
+em revisão de tabela. A consulta foi somente a fontes públicas.
+
+### Meta de aproveitamento e tabelas com quantidades máxima e mínima
+
+Use a mesma fila de 507 atas para comparar resultados. A meta de 90%
+corresponde a 457 atas com evidência suficiente para encaminhamento ou
+motivo documental confirmado para encerrar a análise. Conte candidatas,
+casos encerrados e casos parcialmente conciliados em separado. Um PDF
+acessível ou uma linha reconhecida ainda não basta.
+
+O leitor passou a distinguir as colunas máxima, mínima, preço e prazo
+de garantia nesse formato. A quantidade máxima só é conciliada quando
+há resultado oficial com a mesma quantidade, preço e fornecedor. A
+ausência de total impresso continua registrada como pendência.
+
+No teste público, a ata `00394452000103-1-020043/2026-000001` teve
+os itens 1 e 2 conciliados sem total impresso e sem código de catálogo
+verificável. Na ata `10637926000146-1-000300/2026-000002`, o item 5
+foi extraído e a homologação ficou pendente. Uma segunda amostra de
+16 atas da mesma fila, sem sobreposição com a primeira, permaneceu
+inteiramente em revisão de tabela. A meta ainda não foi demonstrada.
+
+### Releitura da fila fixa de 176 atas
+
+A lista de comparação é o grupo `no_recognized_rows` da
+[execução 48809411664](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48809411664).
+Os PDFs públicos foram baixados com verificação dos hashes do relatório.
+A mesma cópia de cada PDF foi lida com o commit `35582cb` e com o leitor
+atual. A planilha `leitura-176-atas-48809411664.csv` registra a extração
+por identificador PNCP. São 28 atas com linhas reconhecidas, somando
+108 linhas extraídas, e 148 ainda sem leitura. Extrair linhas ainda
+não comprova a lista integral da ata.
+
+As regras novas tratam quantidades decimais e colunas de quantidade
+e preço distribuídas por linhas. Os cruzamentos exigem evidência
+adicional para encaminhar um caso como candidato. Na reconsulta
+pública dos 28 casos com linhas mais um caso de regressão, 28
+permaneceram em revisão de tabela e um em revisão de homologação.
+A extração de texto não inclui a tabela de alguns PDFs que têm imagens
+no corpo do documento. Em um teste com imagens da ata
+`10723648000140-1-000115/2026-000007`, o OCR leu campos de valores
+estimados e ofertados, com erros de pontuação monetária. Esses dados
+não foram aceitos como valores registrados da ata.
+
+Na releitura seguinte, o leitor passou a reconhecer cabeçalhos com
+CATMAT repetidos por página e a distinguir o número do item de números
+no início da descrição continuada. A cobertura de extração aumentou
+de 28 para 34 das 176 atas, e de 108 para 184 linhas. As seis novas atas
+foram reconsultadas nas fontes públicas. Cinco ficaram sem total
+documental conciliável e uma tinha 67 linhas, acima do limite atual de
+conferência integral. Nenhuma inclusão foi simulada ou gravada.
+
+### Diagnóstico da ata com 67 linhas
+
+Na ata `00394452000103-1-021515/2026-000024`, a soma dos 67 subtotais
+é R$ 9.684,36 e o total impresso é R$ 9.599,26. A diferença de R$ 85,10
+coincide com a linha do item 225. O PNCP informa “Fracassado” e
+`temResultado=false` para esse item. Os itens vizinhos 223 e 228 têm
+resultado homologado. A ata exige revisão para resolver a divergência
+entre a lista impressa e a situação oficial do item.
+
+O relatório agora reconhece a expressão “TOTAL DO FORNECEDOR” e
+compara os totais antes de aplicar o limite de consultas. Uma tabela
+com diferença recebe os valores declarado, calculado e a diferença,
+sem disparar consultas de homologação em massa. O limite continua
+valendo para tabelas extensas com total conciliado.
+
+A triagem passou a consultar um único item quando seu subtotal coincide
+exatamente com a diferença positiva entre a soma e o total declarado.
+Se houver várias linhas com o mesmo subtotal, nenhuma é selecionada.
+O diagnóstico preserva as páginas, valores e a pendência mesmo quando
+essa consulta falha. Na reconsulta da ata com 67 linhas, o relatório
+identificou o item 225 na página 8 e registrou a situação “Fracassado”
+e a ausência de resultado. A coincidência permanece evidência para
+revisão documental.
