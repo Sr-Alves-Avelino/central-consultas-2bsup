@@ -103,6 +103,7 @@ def main():
     selection.add_argument('--unila-single-item',action='store_true')
     selection.add_argument('--triage-single-item',action='store_true')
     selection.add_argument('--unila-269',action='store_true')
+    selection.add_argument('--unila-268',action='store_true')
     selection.add_argument('--layout-single-item',action='store_true')
     args=parser.parse_args();manifest=json.loads(args.manifest.read_text());ident=manifest['pncp']
     config=json.loads((ROOT/'wrangler.json').read_text());binding=next(d for d in config['d1_databases'] if d['binding']=='DB')
@@ -110,8 +111,18 @@ def main():
     expected=None
     publication_window=None
     units=None
-    if args.trt4_single_item or args.unila_single_item or args.triage_single_item or args.unila_269 or args.layout_single_item:
-        if args.unila_269:
+    if args.trt4_single_item or args.unila_single_item or args.triage_single_item or args.unila_269 or args.layout_single_item or args.unila_268:
+        if args.unila_268:
+            authorized='11806275000133-1-000048/2026-000001'
+            supplier='35257760000163'
+            values=((1,424933,'892'),(61,409642,'4.11'),(74,408267,'3.98'),
+                    (77,408275,'4.8'),(78,630773,'96.82'),(81,408287,'21.5'),
+                    (82,408288,'76.5'),(83,420833,'18.5'),(84,425783,'23.45'),
+                    (86,633231,'19.59'),(87,633232,'10.38'))
+            units=[(5,'Kit com 80 peças'),(100,'Caixa com 100 lamínulas'),
+                   (150,'Unidade'),(150,'Unidade'),(50,'Unidade'),(30,'Unidade'),
+                   (30,'Unidade'),(20,'Unidade'),(20,'Unidade'),(50,'Unidade'),(50,'Unidade')]
+        elif args.unila_269:
             authorized='11806275000133-1-000048/2026-000002'
             supplier='24997187000108'
             values=((2,424933,'900'),(3,424933,'898.74'),(22,602662,'350'),(24,486664,'1000'))
