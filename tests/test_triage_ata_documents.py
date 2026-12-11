@@ -135,6 +135,29 @@ class TriageDocumentTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
         self.assertTrue(self.calls[0].endswith('/2/resultados'))
 
+    def test_wrapped_table_pairs_number_and_values_before_reserve(self):
+        table = ('2.1. O preço registrado consta na tabela.\n'
+                 'CASA MIX LTDA\nCNPJ: 37.429.301/0001-45\n'
+                 'Especificação    Unidade de Qtd    Valor unit    Valor total\n'
+                 '                  medida    total   R$           R$\n'
+                 '        Microondas    Und    40    R$ 550,00 R$ 22.000,00\n'
+                 '    3    descrição continua\n'
+                 'TOTAL DA ATA……    R$ 22.000,00\n'
+                 '2.2. A listagem do cadastro de reserva consta no anexo.\n'
+                 '4    Reserva    Und    1    R$ 1,00 R$ 1,00')
+        result = self.classify(ADHESION + '\n' + table)
+        self.assertEqual((result['status'], result['item'], result['documentTotal']),
+                         ('cross_checked_candidate', 3, '22.000,00'))
+        for invalid in (
+            table.replace('    3    descrição', '    4    segundo número\n    3    descrição'),
+            table.replace('Und    40    R$', 'Und    0,40    R$'),
+            table.replace('……    R$ 22.000,00', '……    R$ 22.001,00'),
+        ):
+            self.calls.clear()
+            result = self.classify(ADHESION + '\n' + invalid)
+            self.assertEqual(result['status'], 'item_table_review_required')
+            self.assertEqual(self.calls, [])
+
     def test_grouped_table_reconciles_split_values_and_excludes_reserve_annex(self):
         table = ('2.1. O preço registrado consta da tabela.\n'
                  'CNPJ: 37.429.301/0001-45 - CASA MIX LTDA\n'

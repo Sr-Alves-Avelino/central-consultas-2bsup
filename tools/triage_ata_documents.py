@@ -108,6 +108,13 @@ CAMPUS_SUPPLIER = re.compile(
     rf'^ +FORNECEDOR +(?P<name>[^\n]+)\n +CNPJ +(?P<document>{CNPJ.pattern}) *$', re.I | re.M)
 CAMPUS_ITEM = re.compile(r'(?<![^\n\f]) +(?P<item>\d{1,5})(?= {2,})[^\n\f]*')
 CAMPUS_VALUES = re.compile(rf' +UNIDADE +(?P<quantity>{QUANTITY}) +R\$ *(?P<price>{MONEY})(?= |$)')
+WRAPPED_TOTAL_HEADER = re.compile(
+    r'Item Descrição do item +Unidade +Quantidade +Valor Total *\n +Modelo +Unitário'
+    r'|Especificação +Unidade de Qtd +Valor unit +Valor total *\n +medida +total +R\$ +R\$',
+    re.I)
+WRAPPED_TOTAL_SECTION = re.compile(r'(?<![^\n\f]) *\u200b*2\.1\.? +O preço registrado', re.I)
+WRAPPED_TOTAL_ITEM = re.compile(r'^ *(\d{1,5})(?= {2,}|$)')
+WRAPPED_TOTAL_VALUES = re.compile(rf'(?<!\S)({QUANTITY}) +R\$ *({MONEY}) +R\$ *({MONEY}) *$')
 TABLE_LAYOUTS = (
     (WRAPPED_UNIT_PRICE_HEADER, WRAPPED_UNIT_PRICE_ROW),
     (re.compile(r'QT Total[^\n]*\n[^\n]*Unitário[^\n]*Valor', re.I), PRICE_BEFORE_QUANTITY),
@@ -218,6 +225,43 @@ def wrapped_table_supplier(text, rows):
     if [int(line.split()[0]) for line in lines] != [row[1] for row in rows]:
         return None
     return re.sub(r'\D', '', suppliers[0])
+
+
+def wrapped_total_rows(text, header):
+    """Pair nearby item numbers and values within the registered table."""
+    boundaries = [match.start() for pattern in (RESERVE_SECTION, MANAGING_BODY_SECTION)
+                  if (match := pattern.search(text, header.end()))]
+    if not boundaries:
+        return None
+    end = min(boundaries)
+    sections = list(WRAPPED_TOTAL_SECTION.finditer(text, 0, header.start()))
+    if len(sections) != 1 or WRAPPED_TOTAL_HEADER.search(text, header.end(), end):
+        return None
+    suppliers = SUPPLIER_LABEL.findall(text, sections[0].end(), header.start())
+    table = text[header.end():end]
+    totals = list(ATA_TOTAL.finditer(table)) + list(BARE_TOTAL.finditer(table))
+    if len(suppliers) != 1 or not CNPJ.fullmatch(suppliers[0]) or len(totals) != 1:
+        return None
+    total = totals[0]
+    if 'R$' in table[total.end():]:
+        return None
+    rows = []
+    first_page = text.count('\f', 0, header.end()) + 1
+    for page, content in enumerate(table[:total.start()].split('\f'), first_page):
+        lines = content.splitlines()
+        numbers = [(index, match) for index, line in enumerate(lines) if (match := WRAPPED_TOTAL_ITEM.match(line))]
+        prices = [(index, WRAPPED_TOTAL_VALUES.search(line)) for index, line in enumerate(lines) if 'R$' in line]
+        if len(numbers) != len(prices):
+            return None
+        for (item_line, item), (price_line, values) in zip(numbers, prices):
+            if values is None or abs(item_line - price_line) > 2:
+                return None
+            if sum(abs(other_line - price_line) <= 2 for other_line, _ in numbers) != 1:
+                return None
+            quantity = Decimal(values[1].replace('.', ''))
+            price, subtotal = (Decimal(value.replace('.', '').replace(',', '.')) for value in values.groups()[1:])
+            rows.append((page, int(item[1]), quantity, price, subtotal))
+    return rows, total[1], re.sub(r'\D', '', suppliers[0])
 
 
 def exact_result(results, item, quantity, price, total, purchase, documents, text):
@@ -458,7 +502,13 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     structured=item_permission_rows(text)
     if any(match['permission'].lower()!='sim' for _,match,_ in structured):
         return dict(status='item_permission_review_required')
-    rows = item_rows(text)
+    wrapped_total = None
+    if not structured and (header := WRAPPED_TOTAL_HEADER.search(text)):
+        wrapped_total = wrapped_total_rows(text, header)
+        if wrapped_total is None:
+            return dict(status='item_table_review_required', tableIssue='wrapped_table_evidence_incomplete',
+                        adhesionPages=positive, documentSHA256=doc['sha256'])
+    rows = wrapped_total[0] if wrapped_total else item_rows(text)
     numbers = {row[1] for row in rows}
     if not 1 <= len(rows) <= 20 or len(numbers) != len(rows):
         issue = 'no_recognized_rows' if not rows else 'row_limit_exceeded' if len(rows) > 20 else 'repeated_item_number'
@@ -470,11 +520,11 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
         return dict(status='document_values_review_required', **evidence)
     brand_table = BRAND_TOTAL_HEADER.search(text)
     wrapped_header = WRAPPED_UNIT_PRICE_HEADER.search(text)
-    totals = DOCUMENT_TOTAL.findall(text)
+    totals = [wrapped_total[1]] if wrapped_total else DOCUMENT_TOTAL.findall(text)
     wrapped_supplier = wrapped_table_supplier(text, rows) if wrapped_header and not totals and not structured else None
     if wrapped_supplier:
         evidence['documentTotal'] = None
-    elif len(rows) > 1 or wrapped_header or brand_table:
+    elif len(rows) > 1 or wrapped_header or brand_table or wrapped_total:
         if brand_table and (section := MANAGING_BODY_SECTION.search(text, brand_table.end())):
             totals += BARE_TOTAL.findall(text, brand_table.end(), section.start())
         if (len(totals) != 1 or any(row[4] is None for row in rows)
@@ -484,7 +534,9 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
         evidence['documentTotal']=totals[0]
     documents = {re.sub(r'\D', '', match) for match in CNPJ.findall(text)}
     documents.update(cnpj for _,_,cnpj in structured)
-    if wrapped_supplier:
+    if wrapped_total:
+        documents = {wrapped_total[2]}
+    elif wrapped_supplier:
         documents = {wrapped_supplier}
     supplier_by_item={int(match['item']):cnpj for _,match,cnpj in structured}
     matched = []

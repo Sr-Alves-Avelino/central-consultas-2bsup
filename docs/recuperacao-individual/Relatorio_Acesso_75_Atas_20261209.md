@@ -166,3 +166,18 @@ bloqueados. Desses, 50 avançaram para candidatas à revisão. A falta
 de reconhecimento das linhas da tabela passou a ser o grupo mais
 frequente, com 191 atas. O D1 registrou 508 linhas lidas e zero
 gravações. [Relatório da rodada corrigida](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48800701940)
+
+### Tabelas com o número e os valores em linhas distintas
+
+Uma regra comum trata dois cabeçalhos encontrados na fila. Ela
+delimita a seção da tabela registrada, exige um CNPJ de fornecedor
+e associa o número do item à linha de valores somente quando a
+proximidade é inequívoca na mesma página. Antes de cruzar com o PNCP,
+confere cada subtotal e a soma com o total impresso. A leitura termina
+antes do cadastro de reserva ou da seção de órgão gerenciador.
+
+Em uma amostra de 16 atas anteriormente sem linhas reconhecidas, dois
+casos passaram a candidatas à revisão em 21,96 s. São os itens 108
+da ata `00394452000103-1-014037/2026-000037` e 20 da ata
+`00394452000103-1-022501/2026-000004`. As outras 14 permaneceram
+em revisão de tabela. A consulta foi somente a fontes públicas.
