@@ -373,3 +373,32 @@ consulta posterior confirmou os itens 2 (CATMAT 424933, R$ 900,00),
 24 (CATMAT 486664, R$ 1.000,00). O D1 mediu 42 linhas gravadas,
 incluindo os controles do lote. A nova preparação retornou delta
 zero. Os 158 testes Python passaram.
+
+### Novos formatos de tabela
+
+A extração passou a preservar preços com até quatro casas decimais, ler
+linhas com marca entre quantidade e preço e reconhecer o número do item
+na linha seguinte quando há uma única associação e o total coincide com
+o total da ata. O formato com coluna Aceita adesão associa o CNPJ ao
+item, inclusive quando os dois últimos dígitos aparecem na linha
+seguinte. Uma linha com negativa explícita continua em revisão.
+
+O teste em leitura reuniu os 12 casos anteriores e outros 24
+identificadores distribuídos regularmente na categoria de revisão de
+tabela. Foram 36 atas examinadas em 6 min 40 s. Cinco ficaram com
+cruzamento comercial e 31 continuaram em revisão de tabela. A ata de
+11 itens da UNILA, PNCP 11806275000133-1-000048/2026-000001, ficou
+pendente de revisão integral. Os 161 testes Python passaram.
+
+A [simulação com conferência no D1](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48678027702)
+confirmou quatro atas ausentes, um item por ata, e nenhuma duplicidade
+na repetição. Foram 1.384 linhas lidas em 25,37 s, com zero gravações
+remotas. O checkpoint permanecia na página 4 de 04/12, com sete atas,
+15 itens incluídos e 422 pendências.
+
+| Ata | UASG | Item | CATMAT | Valor unitário |
+| --- | --- | --- | --- | --- |
+| 684/2026, Hospital de Guarnição de Marabá | 160168 | 2 | 471777 | R$ 5,32 |
+| 784/2026, Hospital de Guarnição de Marabá | 160168 | 8 | 422392 | R$ 165,00 |
+| 526/2026, Instituto Nacional de Cardiologia | 250059 | 16 | 272796 | R$ 6,48 |
+| 28216/2026, UFTM | 153035 | 6 | 483860 | R$ 63,89 |
