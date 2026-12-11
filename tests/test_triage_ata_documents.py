@@ -135,6 +135,18 @@ class TriageDocumentTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
         self.assertTrue(self.calls[0].endswith('/2/resultados'))
 
+    def test_large_table_reports_value_difference_before_request_limit(self):
+        heading = 'Item  Especificação  Quantidade  Valor Unitário  Valor total\n'
+        rows = ''.join(f'{n}    Produto    2    R$ 15,00    R$ 30,00\n' for n in range(1, 22))
+        result = self.classify(ADHESION + '\n' + heading + rows + 'TOTAL DO FORNECEDOR:    R$ 600,00')
+        self.assertEqual(result['tableIssue'], 'unreconciled_document_total')
+        self.assertEqual((result['recognizedRows'], result['calculatedTotal'],
+                          result['documentTotalDifference']), (21, '630.00', '30.00'))
+        self.assertEqual(self.calls, [])
+        result = self.classify(ADHESION + '\n' + heading + rows + 'Total:    R$ 630,00')
+        self.assertEqual(result['tableIssue'], 'row_limit_exceeded')
+        self.assertEqual(self.calls, [])
+
     def test_catmat_grid_uses_its_header_on_each_page(self):
         header = 'ITEM  CATMAT   DESCRIÇÃO   UNIDADE   QTD   R$ UNIT   R$ TOTAL\n'
         first = '3     123456   Microondas  UNIDADE    40   R$        R$\n'

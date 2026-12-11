@@ -88,7 +88,7 @@ LOCALITY_SUPPLIER = re.compile(
 BRAND_TOTAL_HEADER = re.compile(
     r'Marca +Valor *\n *Item +Unid\. +Especificações +Quant +Valor Total *\n *Modelo +Unitário', re.I)
 DOCUMENT_TOTAL = re.compile(
-    rf'^ *(?:Total:|Total da ata[ .…:]*|Valor total do fornecedor[ :.]*) *R\$ *({MONEY}) *$', re.M | re.I)
+    rf'^ *(?:Total:|Total da ata[ .…:]*|(?:Valor )?total do fornecedor[ :.]*) *R\$ *({MONEY}) *$', re.M | re.I)
 MANAGING_BODY_SECTION = re.compile(r'^ *3\. *ÓRGÃO\(S\) GERENCIADOR', re.M | re.I)
 BARE_TOTAL = re.compile(rf'^ *TOTAL {{2,}}R\$ *({MONEY}) *$', re.M | re.I)
 GROUPED_TABLE_HEADER = re.compile(
@@ -760,8 +760,8 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
         return dict(status='item_table_review_required', tableIssue='maximum_term_evidence_incomplete',
                     adhesionPages=positive, documentSHA256=doc['sha256'])
     numbers = {row[1] for row in rows}
-    if not 1 <= len(rows) <= 20 or len(numbers) != len(rows):
-        issue = 'no_recognized_rows' if not rows else 'row_limit_exceeded' if len(rows) > 20 else 'repeated_item_number'
+    if not rows or len(numbers) != len(rows):
+        issue = 'no_recognized_rows' if not rows else 'repeated_item_number'
         return dict(status='item_table_review_required', recognizedRows=len(rows), tableIssue=issue,
                     adhesionPages=positive, documentSHA256=doc['sha256'])
     evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'])
@@ -780,11 +780,20 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
         bare_total_header = brand_table or SPLIT_MAXIMUM_HEADER.search(text)
         if bare_total_header and (section := MANAGING_BODY_SECTION.search(text, bare_total_header.end())):
             totals += BARE_TOTAL.findall(text, bare_total_header.end(), section.start())
-        if (len(totals) != 1 or any(row[4] is None for row in rows)
-            or sum(row[4] for row in rows) != Decimal(totals[0].replace('.', '').replace(',', '.'))):
+        line_totals = [row[4] for row in rows]
+        if len(totals) != 1 or any(total is None for total in line_totals):
             return dict(status='item_table_review_required', recognizedRows=len(rows),
                         tableIssue='unreconciled_document_total', **evidence)
-        evidence['documentTotal']=totals[0]
+        evidence['documentTotal'] = totals[0]
+        declared_total = Decimal(totals[0].replace('.', '').replace(',', '.'))
+        calculated_total = sum(line_totals)
+        if calculated_total != declared_total:
+            return dict(status='item_table_review_required', recognizedRows=len(rows),
+                        tableIssue='unreconciled_document_total', calculatedTotal=str(calculated_total),
+                        documentTotalDifference=str(calculated_total - declared_total), **evidence)
+    if len(rows) > 20:
+        return dict(status='item_table_review_required', recognizedRows=len(rows),
+                    tableIssue='row_limit_exceeded', **evidence)
     documents = {re.sub(r'\D', '', match) for match in CNPJ.findall(text)}
     documents.update(cnpj for _,_,cnpj in structured)
     if wrapped_total:

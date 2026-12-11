@@ -231,3 +231,18 @@ de 28 para 34 das 176 atas, e de 108 para 184 linhas. As seis novas atas
 foram reconsultadas nas fontes públicas. Cinco ficaram sem total
 documental conciliável e uma tinha 67 linhas, acima do limite atual de
 conferência integral. Nenhuma inclusão foi simulada ou gravada.
+
+### Diagnóstico da ata com 67 linhas
+
+Na ata `00394452000103-1-021515/2026-000024`, a soma dos 67 subtotais
+é R$ 9.684,36 e o total impresso é R$ 9.599,26. A diferença de R$ 85,10
+coincide com a linha do item 225. O PNCP informa “Fracassado” e
+`temResultado=false` para esse item. Os itens vizinhos 223 e 228 têm
+resultado homologado. A ata exige revisão para resolver a divergência
+entre a lista impressa e a situação oficial do item.
+
+O relatório agora reconhece a expressão “TOTAL DO FORNECEDOR” e
+compara os totais antes de aplicar o limite de consultas. Uma tabela
+com diferença recebe os valores declarado, calculado e a diferença,
+sem disparar consultas de homologação em massa. O limite continua
+valendo para tabelas extensas com total conciliado.
