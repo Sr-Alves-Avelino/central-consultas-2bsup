@@ -1,0 +1,31 @@
+{
+  "pncp": "00394452000103-1-022501/2026-000007",
+  "uasg": "160168",
+  "ata": "784/2026",
+  "purchase": "84",
+  "purchaseYear": "2026",
+  "supplierDocument": "05895525000156",
+  "supplierName": "OBJETIVA PRODUTOS E SERVICOS P/ LABORATORIOS LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/7/arquivos/1",
+    "sha256": "b6f357096782ff4fd0e1035e6fd65454cb92deec5b7488b0c2baca5d6f91c43d"
+  },
+  "expectedTotal": "990.00",
+  "items": [
+    {
+      "number": 8,
+      "quantity": "6",
+      "price": "165.00",
+      "total": "990.00",
+      "unit": "Unidade",
+      "description": "Reagente para diagnóstico clínico 4, tipo plasma controle. Tipo de análise: tempo de protrombina e TTPA. Composição básica: para testes de coagulação na terapia anticoagulante. Características adicionais: controle normal ou patológico.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de",
+        "appliesTo": "A cláusula de adesão se aplica à ata assinada, cuja tabela na página 2 registra apenas o item 8."
+      }
+    }
+  ]
+}
