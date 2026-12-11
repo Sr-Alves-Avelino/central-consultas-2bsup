@@ -90,6 +90,16 @@ DOCUMENT_TOTAL = re.compile(
     rf'^ *(?:Total:|Total da ata[ .…:]*|Valor total do fornecedor[ :.]*) *R\$ *({MONEY}) *$', re.M | re.I)
 MANAGING_BODY_SECTION = re.compile(r'^ *3\. *ÓRGÃO\(S\) GERENCIADOR', re.M | re.I)
 BARE_TOTAL = re.compile(rf'^ *TOTAL {{2,}}R\$ *({MONEY}) *$', re.M | re.I)
+GROUPED_TABLE_HEADER = re.compile(
+    r'Descrição/identificação +Marca/ Fabricante +Unid +Qtd +Valor +Valor Total *\n'
+    r' *unitário *\n *Modelo/Versão', re.I)
+GROUPED_SUPPLIER = re.compile(rf'^ *CNPJ: *(?P<document>{CNPJ.pattern}) +- +(?P<name>[^\n]+)$', re.M)
+GROUPED_TOTAL = re.compile(rf'^ *Valor Total do Fornecedor +({MONEY}) *$', re.M | re.I)
+GROUPED_ITEM = re.compile(r'(?<![^\n\f]) {4,7}(\d{1,5})(?: +[^\n]*)?$', re.M)
+GROUPED_VALUES = re.compile(
+    rf'^.*? +(?P<quantity>{QUANTITY}) +R\$ *(?:(?P<price>{MONEY}) +R\$ *\n'
+    rf'[^\n]*? +(?P<total>{MONEY})|R\$ *\n[^\n]*? +(?P<next_price>{MONEY}) +(?P<next_total>{MONEY})) *$',
+    re.M)
 TABLE_LAYOUTS = (
     (WRAPPED_UNIT_PRICE_HEADER, WRAPPED_UNIT_PRICE_ROW),
     (re.compile(r'QT Total[^\n]*\n[^\n]*Unitário[^\n]*Valor', re.I), PRICE_BEFORE_QUANTITY),
@@ -243,6 +253,47 @@ def fragmented_permission_evidence(text, purchase, base, fetch, stop):
     return evidence
 
 
+def grouped_table_evidence(text, header, purchase, base, fetch, stop):
+    reserve = RESERVE_SECTION.search(text, header.end())
+    registered = list(REGISTERED_SECTION.finditer(text, 0, header.start()))
+    if not reserve or len(registered) != 1:
+        return dict(status='item_table_review_required', tableIssue='grouped_table_boundary_unconfirmed')
+    suppliers = list(GROUPED_SUPPLIER.finditer(text, registered[0].end(), header.start()))
+    totals = list(GROUPED_TOTAL.finditer(text, header.end(), reserve.start()))
+    if len(suppliers) != 1 or len(totals) != 1:
+        return dict(status='item_table_review_required', tableIssue='grouped_supplier_or_total_unconfirmed')
+    supplier, total = suppliers[0], totals[0]
+    values = list(GROUPED_VALUES.finditer(text, header.end(), total.start()))
+    items = list(GROUPED_ITEM.finditer(text, header.end(), total.start()))
+    if not 1 <= len(values) == len(items) <= 20 or len({item[1] for item in items}) != len(items):
+        return dict(status='item_table_review_required', tableIssue='grouped_item_boundaries_unconfirmed')
+    rows = []
+    for index, (value, item) in enumerate(zip(values, items)):
+        next_start = values[index + 1].start() if index + 1 < len(values) else total.start()
+        if not value.end() < item.start() < next_start:
+            return dict(status='item_table_review_required', tableIssue='grouped_item_boundaries_unconfirmed')
+        quantity = int(value['quantity'].replace('.', ''))
+        price = Decimal((value['price'] or value['next_price']).replace('.', '').replace(',', '.'))
+        line_total = Decimal((value['total'] or value['next_total']).replace('.', '').replace(',', '.'))
+        if quantity <= 0 or price <= 0 or quantity * price != line_total:
+            return dict(status='document_values_review_required')
+        rows.append((int(item[1]), text.count('\f', 0, item.start()) + 1, quantity, price, line_total))
+    if sum(row[4] for row in rows) != Decimal(total[1].replace('.', '').replace(',', '.')):
+        return dict(status='item_table_review_required', tableIssue='unreconciled_document_total')
+    document = re.sub(r'\D', '', supplier['document'])
+    matched = []
+    for item, page, quantity, price, line_total in rows:
+        if stop.is_set():
+            return dict(status='not_attempted_source_retry')
+        results = fetch(f'{base}/{item}/resultados')
+        if not isinstance(results, list) or not exact_result(
+            results, item, quantity, price, line_total, purchase, {document}, supplier_name(supplier['name'])
+        ):
+            return dict(status='homologation_review_required', item=item, itemPage=page)
+        matched.append(dict(item=item, itemPage=page, registeredQuantity=quantity, unitPrice=str(price)))
+    return dict(status='cross_checked_candidate', matchedItems=matched, documentTotal=total[1])
+
+
 def locality_table_evidence(text, header, purchase, base, fetch, stop):
     section = RESERVE_SECTION.search(text, header.end())
     if (not section or '\f' in text[header.end():section.start()]
@@ -331,6 +382,9 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
         permissions = fragmented_permission_evidence(text, purchase, base, fetch, stop)
         return dict(status='item_permission_review_required', itemPermissions=permissions,
                     adhesionPages=positive, documentSHA256=doc['sha256'])
+    if grouped_header := GROUPED_TABLE_HEADER.search(text):
+        result = grouped_table_evidence(text, grouped_header, purchase, base, fetch, stop)
+        return dict(**result, adhesionPages=positive, documentSHA256=doc['sha256'])
     if locality_header := LOCALITY_QUANTITY_HEADER.search(text):
         result = locality_table_evidence(text, locality_header, purchase, base, fetch, stop)
         return dict(**result, adhesionPages=positive, documentSHA256=doc['sha256'])

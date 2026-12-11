@@ -135,6 +135,29 @@ class TriageDocumentTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
         self.assertTrue(self.calls[0].endswith('/2/resultados'))
 
+    def test_grouped_table_reconciles_split_values_and_excludes_reserve_annex(self):
+        table = ('2.1. O preço registrado consta da tabela.\n'
+                 'CNPJ: 37.429.301/0001-45 - CASA MIX LTDA\n'
+                 'Descrição/identificação  Marca/ Fabricante  Unid  Qtd  Valor  Valor Total\n'
+                 '                    unitário\n'
+                 '             Modelo/Versão\n'
+                 'Microondas    40    R$    R$\n'
+                 '                 550,00    22.000,00\n'
+                 '\f    3   descrição continua\n'
+                 'Valor Total do Fornecedor 22.000,00\n'
+                 '2.2. A listagem do cadastro de reserva consta no anexo.\n'
+                 '    4   fornecedor reserva')
+        result = self.classify(ADHESION + '\n' + table)
+        self.assertEqual(result['status'], 'cross_checked_candidate')
+        self.assertEqual(result['matchedItems'][0]['itemPage'], 2)
+        self.assertEqual(result['matchedItems'][0]['item'], 3)
+        self.assertEqual(len(self.calls), 1)
+        self.calls.clear()
+        result = self.classify(ADHESION + '\n' + table.replace(
+            'Fornecedor 22.000,00', 'Fornecedor 23.000,00'))
+        self.assertEqual(result['tableIssue'], 'unreconciled_document_total')
+        self.assertEqual(self.calls, [])
+
     def test_locality_table_reconciles_separate_allocations(self):
         supplier = 'Fornecedor: CASA MIX LTDA, inscrita no CNPJ sob Nº 37.429.301/0001-45'
         header = 'Item do TR  Especificação  Marca  Unidade  Localidade'

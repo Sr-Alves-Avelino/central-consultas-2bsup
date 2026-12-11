@@ -648,3 +648,17 @@ com 232 unidades, soma de 50, 8, 10, 50, 40 e 74, a R$ 47,90 por
 unidade e R$ 11.112,80 no total. O relatório guarda as seis parcelas
 e a página de origem. A ata permanece em revisão quanto ao escopo e
 à adesão por item. O ensaio não consultou nem gravou o D1.
+
+### Tabela agrupada em várias páginas
+
+Na ata PNCP `00394452000103-1-021891/2026-000002`, os valores
+aparecem no início do bloco de descrição e o número do item aparece
+mais abaixo, às vezes na página seguinte. A nova regra exige um
+número único em cada bloco de valores, confere quantidade vezes preço
+e reconcilia o total do fornecedor antes de consultar o PNCP. A leitura
+termina antes do cadastro de reserva.
+
+A consulta de 11/12/2026 confirmou o fornecedor, as quantidades e os
+preços dos nove itens 8, 9, 10, 11, 12, 13, 17, 26 e 27. A soma foi
+R$ 222.847,50. A triagem registrou a cláusula geral na página 11 e
+manteve o caso como candidato à revisão. O ensaio não acessou o D1.
