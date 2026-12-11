@@ -115,6 +115,13 @@ WRAPPED_TOTAL_HEADER = re.compile(
 WRAPPED_TOTAL_SECTION = re.compile(r'(?<![^\n\f]) *\u200b*2\.1\.? +O preço registrado', re.I)
 WRAPPED_TOTAL_ITEM = re.compile(r'^ *(\d{1,5})(?= {2,}|$)')
 WRAPPED_TOTAL_VALUES = re.compile(rf'(?<!\S)({QUANTITY}) +R\$ *({MONEY}) +R\$ *({MONEY}) *$')
+MAXIMUM_TERM_HEADER = re.compile(
+    r'Unidade +Quantidade +Quantidade +Valor +Prazo[^\n]*\n'
+    r'[^\n]*Máxima +Mínima +Unitário[^\n]*\n(?: +validade *\n)?', re.I)
+MAXIMUM_TERM_ROW = re.compile(
+    rf'^ *(?P<item>\d{{1,5}}) {{2,}}[^\n]+? {{2,}}(?P<maximum>{QUANTITY}) {{2,}}'
+    rf'(?P<minimum>{QUANTITY}|-) {{2,}}(?:R\$ *)?(?P<price>{MONEY}) {{2,}}'
+    r'(?:-|\d+ +(?:dias|meses|anos)) *$', re.I)
 TABLE_LAYOUTS = (
     (WRAPPED_UNIT_PRICE_HEADER, WRAPPED_UNIT_PRICE_ROW),
     (re.compile(r'QT Total[^\n]*\n[^\n]*Unitário[^\n]*Valor', re.I), PRICE_BEFORE_QUANTITY),
@@ -262,6 +269,36 @@ def wrapped_total_rows(text, header):
             price, subtotal = (Decimal(value.replace('.', '').replace(',', '.')) for value in values.groups()[1:])
             rows.append((page, int(item[1]), quantity, price, subtotal))
     return rows, total[1], re.sub(r'\D', '', suppliers[0])
+
+
+def maximum_term_rows(text):
+    """Read the maximum only when the PNCP can independently confirm it."""
+    text = re.sub(r'(2\.[12]\.)\u200b', r'\1 ', text).replace('\u200b', '')
+    header = MAXIMUM_TERM_HEADER.search(text)
+    if not header:
+        return None
+    bound = RESERVE_SECTION.search(text, header.end())
+    registered = list(WRAPPED_TOTAL_SECTION.finditer(text, 0, header.start()))
+    if not bound or len(registered) != 1 or MAXIMUM_TERM_HEADER.search(text, header.end(), bound.start()):
+        return None
+    suppliers = set(CNPJ.findall(text, registered[0].end(), header.start()))
+    if len(suppliers) != 1:
+        return None
+    rows = []
+    first_page = text.count('\f', 0, header.end()) + 1
+    for page, content in enumerate(text[header.end():bound.start()].split('\f'), first_page):
+        for line in content.splitlines():
+            if not WRAPPED_TOTAL_ITEM.match(line) and 'R$' not in line:
+                continue
+            match = MAXIMUM_TERM_ROW.fullmatch(line)
+            if not match:
+                return None
+            quantity = Decimal(match['maximum'].replace('.', ''))
+            if match['minimum'] != '-' and Decimal(match['minimum'].replace('.', '')) > quantity:
+                return None
+            price = Decimal(match['price'].replace('.', '').replace(',', '.'))
+            rows.append((page, int(match['item']), quantity, price, None))
+    return rows, re.sub(r'\D', '', suppliers.pop())
 
 
 def exact_result(results, item, quantity, price, total, purchase, documents, text):
@@ -508,7 +545,14 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
         if wrapped_total is None:
             return dict(status='item_table_review_required', tableIssue='wrapped_table_evidence_incomplete',
                         adhesionPages=positive, documentSHA256=doc['sha256'])
-    rows = wrapped_total[0] if wrapped_total else item_rows(text)
+    maximum_term = None
+    if not structured and MAXIMUM_TERM_HEADER.search(text.replace('\u200b', '')):
+        maximum_term = maximum_term_rows(text)
+        if maximum_term is None:
+            return dict(status='item_table_review_required', tableIssue='maximum_term_evidence_incomplete',
+                        adhesionPages=positive, documentSHA256=doc['sha256'])
+    document_rows = wrapped_total or maximum_term
+    rows = document_rows[0] if document_rows else item_rows(text)
     numbers = {row[1] for row in rows}
     if not 1 <= len(rows) <= 20 or len(numbers) != len(rows):
         issue = 'no_recognized_rows' if not rows else 'row_limit_exceeded' if len(rows) > 20 else 'repeated_item_number'
@@ -522,7 +566,7 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     wrapped_header = WRAPPED_UNIT_PRICE_HEADER.search(text)
     totals = [wrapped_total[1]] if wrapped_total else DOCUMENT_TOTAL.findall(text)
     wrapped_supplier = wrapped_table_supplier(text, rows) if wrapped_header and not totals and not structured else None
-    if wrapped_supplier:
+    if wrapped_supplier or maximum_term:
         evidence['documentTotal'] = None
     elif len(rows) > 1 or wrapped_header or brand_table or wrapped_total:
         if brand_table and (section := MANAGING_BODY_SECTION.search(text, brand_table.end())):
@@ -536,6 +580,8 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     documents.update(cnpj for _,_,cnpj in structured)
     if wrapped_total:
         documents = {wrapped_total[2]}
+    elif maximum_term:
+        documents = {maximum_term[1]}
     elif wrapped_supplier:
         documents = {wrapped_supplier}
     supplier_by_item={int(match['item']):cnpj for _,match,cnpj in structured}
@@ -563,7 +609,7 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
         evidence.update(matched[0])
     else:
         evidence['matchedItems']=matched
-    if wrapped_supplier:
+    if wrapped_supplier or maximum_term:
         return dict(status='cross_checked_without_document_total', **evidence)
     manifest = reviewed.get(ident)
     if (manifest and manifest['ataDocument']['sha256'] == doc['sha256']

@@ -181,3 +181,23 @@ casos passaram a candidatas à revisão em 21,96 s. São os itens 108
 da ata `00394452000103-1-014037/2026-000037` e 20 da ata
 `00394452000103-1-022501/2026-000004`. As outras 14 permaneceram
 em revisão de tabela. A consulta foi somente a fontes públicas.
+
+### Meta de aproveitamento e tabelas com quantidades máxima e mínima
+
+Use a mesma fila de 507 atas para comparar resultados. A meta de 90%
+corresponde a 457 atas com evidência suficiente para encaminhamento ou
+motivo documental confirmado para encerrar a análise. Conte candidatas,
+casos encerrados e casos parcialmente conciliados em separado. Um PDF
+acessível ou uma linha reconhecida ainda não basta.
+
+O leitor passou a distinguir as colunas máxima, mínima, preço e prazo
+de garantia nesse formato. A quantidade máxima só é conciliada quando
+há resultado oficial com a mesma quantidade, preço e fornecedor. A
+ausência de total impresso continua registrada como pendência.
+
+No teste público, a ata `00394452000103-1-020043/2026-000001` teve
+os itens 1 e 2 conciliados sem total impresso e sem código de catálogo
+verificável. Na ata `10637926000146-1-000300/2026-000002`, o item 5
+foi extraído e a homologação ficou pendente. Uma segunda amostra de
+16 atas da mesma fila, sem sobreposição com a primeira, permaneceu
+inteiramente em revisão de tabela. A meta ainda não foi demonstrada.

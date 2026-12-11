@@ -135,6 +135,21 @@ class TriageDocumentTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
         self.assertTrue(self.calls[0].endswith('/2/resultados'))
 
+    def test_maximum_and_minimum_are_not_interchanged(self):
+        table = ('2.1.\u200bO preço registrado consta na tabela.\n'
+                 'CASA MIX LTDA\nCNPJ: 37.429.301/0001-45\n'
+                 'Especificação  Unidade  Quantidade  Quantidade  Valor  Prazo garantia ou\n'
+                 'X                       Máxima      Mínima      Unitário        validade\n'
+                 '03    Microondas    Unidade    40    1    550,00    12 meses\n'
+                 '2.2.\u200bA listagem do cadastro de reserva consta no anexo.\n')
+        result = self.classify(ADHESION + '\n' + table)
+        self.assertEqual(result['status'], 'cross_checked_without_document_total')
+        self.assertIsNone(result['documentTotal'])
+        self.calls.clear()
+        result = self.classify(ADHESION + '\n' + table.replace('40    1', '40    41'))
+        self.assertEqual(result['tableIssue'], 'maximum_term_evidence_incomplete')
+        self.assertEqual(self.calls, [])
+
     def test_wrapped_table_pairs_number_and_values_before_reserve(self):
         table = ('2.1. O preço registrado consta na tabela.\n'
                  'CASA MIX LTDA\nCNPJ: 37.429.301/0001-45\n'
