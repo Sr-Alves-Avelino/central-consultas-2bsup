@@ -45,6 +45,21 @@ class ReloadPilotTests(unittest.TestCase):
         self.assertEqual(result['insertedItems'],1)
         self.assertEqual(result['verifiedRows'],[expected])
 
+    def test_guarded_resume_compares_prices_numerically_without_reinsertion(self):
+        self.collect(max_steps=1)
+        item = self.compras('2.1_consultarARPItem_Id', {'numeroControlePncpAta': NEW_ID})['resultado'][0]
+        expected = dict(item=int(item['numeroItem']), code=item['codigoItem'],
+                        price=str(item["valorUnitario"]) + ("0" if "." in str(item["valorUnitario"]) else ".00"))
+        prepared = prepare_ata(self.client, NEW_ID, self.fetch, self.compras)
+        first = apply_prepared(self.client, NEW_ID, prepared, plan='paid', expected=[expected])
+        self.assertEqual(first['insertedItems'], 1)
+        prepared = prepare_ata(self.client, NEW_ID, self.fetch, self.compras)
+        resumed = apply_prepared(self.client, NEW_ID, prepared, plan='paid', expected=[expected])
+        self.assertEqual((resumed['status'], resumed['insertedItems']), ('already_current', 0))
+        with self.assertRaisesRegex(RuntimeError, 'Conferência do item reprovada'):
+            apply_prepared(self.client, NEW_ID, prepared, plan='paid', expected=[dict(expected, price='0')])
+        self.assertEqual(self.client.rows('SELECT count(*) n FROM items')[0]['n'], 1)
+
     def test_uncertain_ledger_prevents_any_pilot_mutation(self):
         self.collect(max_steps=1)
         self.client.batch([query('UPDATE federal_refresh_batches SET rows_written=NULL')])

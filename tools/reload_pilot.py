@@ -48,12 +48,28 @@ def prepare_with_fallback(client,ident,fetch=pncp,compras=None,publication_windo
         return writes,delta,changed
 
 
+def verify_pilot_rows(client, ident, count, expected=None):
+    rows = client.rows('SELECT i.item,i.code,i.price FROM items i JOIN atas a ON a.id=i.ata_id WHERE a.pncp=? ORDER BY i.item', ident)
+    if len(rows) != count:
+        raise RuntimeError('Conferência de quantidade reprovada; não repetir.')
+    if expected:
+        def item_values(entries):
+            return [(row['item'], row['code'], Decimal(row['price'])) for row in entries]
+
+        if item_values(rows) != item_values(expected):
+            raise RuntimeError('Conferência do item reprovada; não repetir.')
+    return rows
+
+
 def apply_prepared(client,ident,prepared,plan='free',expected=None):
     client=Meter(client);check(client)
     meta=metadata(client);state=load(client,NEW_STATE)
     if not meta.get('initialLoadComplete') or not state:raise ValueError('Carga inicial ou estado do bloco ausente.')
     writes,delta,changed=prepared
     before=client.rows('SELECT count(*) n FROM items WHERE ata_id=(SELECT id FROM atas WHERE pncp=?)',ident)[0]['n']
+    if expected and before and delta == 0 and not changed:
+        rows = verify_pilot_rows(client, ident, len(expected), expected)
+        return dict(status='already_current', pncp=ident, items=before, insertedItems=0, verifiedRows=rows)
     if expected and (before!=0 or delta!=len(expected) or not changed):
         raise ValueError('Piloto individual exige a inclusão dos itens autorizados em ata ainda ausente.')
     if before and not changed:return dict(status='already_current',pncp=ident,items=before,insertedItems=0)
@@ -87,10 +103,7 @@ def apply_prepared(client,ident,prepared,plan='free',expected=None):
     if len(json.dumps(writes).encode())>480000:raise ValueError('Piloto excede transação segura.')
     result=client.batch(writes);cost=measured(result);reads=client.reads
     client.batch([query('UPDATE federal_refresh_batches SET rows_written=?,rows_read=? WHERE cycle=? AND step=0 AND rows_written IS NULL',cost+10,reads+100,cycle)])
-    rows=client.rows('SELECT i.item,i.code,i.price FROM items i JOIN atas a ON a.id=i.ata_id WHERE a.pncp=? ORDER BY i.item',ident)
-    if len(rows)!=before+delta:raise RuntimeError('Conferência posterior de quantidade reprovada; não repetir.')
-    if expected and rows!=expected:
-        raise RuntimeError('Conferência posterior do item reprovada; não repetir.')
+    rows = verify_pilot_rows(client, ident, before + delta, expected)
     return dict(status='published_and_verified',pncp=ident,items=len(rows),insertedItems=delta,rowsWritten=cost,verifiedRows=rows)
 
 
