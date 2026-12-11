@@ -36,6 +36,27 @@ class InvestigateDocumentTests(unittest.TestCase):
             self.assertTrue(stop.is_set())
             self.assertEqual(investigate(ID,Path(temp),stop)['status'],'not_attempted_source_retry')
 
+    def test_uppercase_url_from_official_document_list_is_used(self):
+        docs = [dict(tipoDocumentoId=11, URL=URL, sequencialDocumento=1)]
+        with tempfile.TemporaryDirectory() as temp, patch(
+            'investigate_ata_documents.pncp', side_effect=[META, docs]
+        ), patch('investigate_ata_documents.urllib.request.urlopen', return_value=io.BytesIO(b'invalid')) as download:
+            row = investigate(ID, Path(temp), threading.Event())
+        download.assert_called_once_with(URL, timeout=35)
+        self.assertEqual(row['errorCode'], 'document_not_pdf')
+
+    def test_missing_or_conflicting_urls_are_distinguished(self):
+        for fields, code in (({}, 'document_url_missing'),
+                             ({'url': URL, 'URL': URL + '2'}, 'document_url_conflict')):
+            with self.subTest(code=code):
+                docs = [dict(tipoDocumentoId=11, sequencialDocumento=1, **fields)]
+                with tempfile.TemporaryDirectory() as temp, patch(
+                    'investigate_ata_documents.pncp', side_effect=[META, docs]
+                ), patch('investigate_ata_documents.urllib.request.urlopen') as download:
+                    row = investigate(ID, Path(temp), threading.Event())
+                self.assertEqual(row['errorCode'], code)
+                download.assert_not_called()
+
     def test_extraction_timeout_preserves_pdf_fingerprint(self):
         pdf = b'%PDF-1.7 test'
         documents = [dict(tipoDocumentoId=11, url=URL, sequencialDocumento=1)]

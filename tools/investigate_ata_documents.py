@@ -47,7 +47,15 @@ def investigate(ident, destination, stop):
         if len(primary)>10:raise SourceError('Mais de dez documentos principais; revisão individual necessária.',code='document_versions_need_review')
         for doc in primary:
             stage='document_download'
-            url=doc.get('url','');parsed=urllib.parse.urlparse(url)
+            lower_url = doc.get('url')
+            upper_url = doc.get('URL')
+            if lower_url and upper_url and lower_url != upper_url:
+                raise SourceError('A listagem informa dois endereços diferentes para o documento.',
+                                  code='document_url_conflict')
+            url = lower_url or upper_url
+            if not isinstance(url, str) or not url:
+                raise SourceError('A listagem não informa o endereço do documento.', code='document_url_missing')
+            parsed = urllib.parse.urlparse(url)
             if parsed.scheme!='https' or parsed.hostname not in ('pncp.gov.br','www.pncp.gov.br'):
                 raise SourceError('URL do documento fora do PNCP.',code='document_host_invalid')
             with urllib.request.urlopen(url,timeout=35) as response:content=response.read(15_000_001)
