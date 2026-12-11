@@ -122,7 +122,43 @@ MAXIMUM_TERM_ROW = re.compile(
     rf'^ *(?P<item>\d{{1,5}}) {{2,}}[^\n]+? {{2,}}(?P<maximum>{QUANTITY}) {{2,}}'
     rf'(?P<minimum>{QUANTITY}|-) {{2,}}(?:R\$ *)?(?P<price>{MONEY}) {{2,}}'
     r'(?:-|\d+ +(?:dias|meses|anos)) *$', re.I)
+DECIMAL_GLOBAL_HEADER = re.compile(
+    r'Item +Descrição +Unidade de +Quantidade +Valor Unitário +Valor Global', re.I)
+DECIMAL_GLOBAL_ROW = re.compile(
+    rf'^ *(?P<item>\d{{1,5}}) {{2,}}.*? {{2,}}(?P<decimal_quantity>\d+\.\d{{2}}) {{2,}}'
+    rf'(?P<price>{MONEY}) {{2,}}(?P<total>{MONEY}) *$')
+SPLIT_MAXIMUM_HEADER = re.compile(
+    r'Quantidade +Quantidade +Valor +Valor *\n[^\n]*Especificação +Unidade *\n'
+    r' *máxima +mínima +Unitário +Total', re.I)
+SPLIT_MAXIMUM_CELLS = re.compile(
+    rf'^ *(?P<item>\d{{1,5}}) {{2,}}.*?(?<!\S)(?P<quantity>{QUANTITY}) {{2,}}'
+    rf'(?P<minimum>{QUANTITY}|-) *$')
+SPLIT_MAXIMUM_PRICES = re.compile(rf'(?<!\S)({MONEY}) {{2,}}({MONEY}) *$')
+MATERIAL_GRID_HEADER = re.compile(
+    r'(?:^ *Item +Material +Unidade +Marca +(?P<quantity>Qnt) *\n'
+    r'(?P<unit_padding> +)Unitário +Total *$'
+    r'|^ *(?:Item +Especificação +Und|Ite +Descrição/Especificação +Und) +(?P<quantity2>Qtd)'
+    r' +[^\n]*Valor Total *\n(?P<unit_label>[^\n]*Unitário[^\n]*)$'
+    r'|^ *Especificação +Unidade +(?P<quantity3>Quant\.) +Valor +Valor Total *\n'
+    r'(?P<unit_label3>[^\n]*Unitário[^\n]*)$'
+    r'|^ +Marca/ +(?P<quantity4>Quantidade) +Valor *\n'
+    r' +do +Descrição +Unidade +Valor Total *\n'
+    r'(?P<unit_label4>[^\n]*Máxima +Unitário) *\n +TR *$'
+    r'|(?<![^\n\f]) *ITEM +CATMAT +DESCRIÇÃO +UNIDADE +(?P<quantity5>QTD)'
+    r'(?P<unit_label5> +R\$ UNIT) +R\$ TOTAL *$)', re.I | re.M)
+END_REGISTERED_TABLE = re.compile(r'(?m)(?<![^\n\f]) *2\.2\.? +(?:A listagem do|Não há listagem de) cadastro', re.I)
+GRID_NUMBER = re.compile(r'^ {0,7}(\d{1,5})(?= +[^\d ]| {2,}|$)')
+GRID_MONEY = re.compile(r'(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d+),\d{1,4}(?![\d.,])')
+GRID_QUANTITY = re.compile(rf'(?<!\S)({QUANTITY})(?![\d.,])(?= |$)')
+MINIMUM_MAXIMUM_HEADER = re.compile(
+    r'Especificação +Marca +Modelo +Unidade +Quantidade +Quantidade +Valor *\n'
+    r' *Mínima +Máxima +Unitário', re.I)
+MINIMUM_MAXIMUM_CELLS = re.compile(
+    rf'(?<!\S)(?P<minimum>{QUANTITY}|-) {{2,}}(?P<quantity>{QUANTITY})'
+    rf'(?: {{2,}}(?:R\$ *)?(?P<price>{MONEY}))? *$')
+MINIMUM_MAXIMUM_WRAPPED_PRICE = re.compile(rf'(?<!\S)({MONEY}) *$')
 TABLE_LAYOUTS = (
+    (DECIMAL_GLOBAL_HEADER, DECIMAL_GLOBAL_ROW),
     (WRAPPED_UNIT_PRICE_HEADER, WRAPPED_UNIT_PRICE_ROW),
     (re.compile(r'QT Total[^\n]*\n[^\n]*Unitário[^\n]*Valor', re.I), PRICE_BEFORE_QUANTITY),
     (re.compile(r'Quant\. +Quant\. *Valor[^\n]*\n(?: *Item *\n)?[^\n]*máxima +mínima +unitário', re.I),
@@ -172,7 +208,117 @@ def item_permission_rows(text):
     return rows
 
 
+def split_maximum_rows(text):
+    """Recover a price pair only from a unique neighbouring line."""
+    header = SPLIT_MAXIMUM_HEADER.search(text)
+    if not header:
+        return []
+    section = MANAGING_BODY_SECTION.search(text, header.end())
+    reserve = RESERVE_SECTION.search(text, header.end())
+    totals_end = min((m.start() for m in (section, reserve) if m), default=len(text))
+    table = text[header.end():totals_end]
+    first_page = text.count('\f', 0, header.end()) + 1
+    rows = []
+    for page, content in enumerate(table.split('\f'), first_page):
+        lines = content.splitlines()
+        amounts = [(i, match) for i, line in enumerate(lines) if (match := SPLIT_MAXIMUM_PRICES.search(line))]
+        numbered = [(i, match) for i, line in enumerate(lines) if (match := SPLIT_MAXIMUM_CELLS.fullmatch(line))]
+        if len(amounts) != len(numbered) or len(numbered) != sum(bool(GRID_NUMBER.match(line)) for line in lines):
+            return []
+        for (item_line, item), (price_line, amount) in zip(numbered, amounts):
+            if abs(item_line-price_line) != 1 or sum(abs(i-price_line) == 1 for i, _ in numbered) != 1:
+                return []
+            quantity = Decimal(item['quantity'].replace('.', ''))
+            price, total = (Decimal(value.replace('.', '').replace(',', '.')) for value in amount.groups())
+            if (quantity <= 0 or price <= 0 or quantity * price != total or
+                (item['minimum'] != '-' and Decimal(item['minimum'].replace('.', '')) > quantity)):
+                return []
+            rows.append((page, int(item['item']), quantity, price, total))
+    return rows
+
+
+def material_grid_rows(text, header):
+    """Recover wrapped amounts by their position in the quantity and price grid."""
+    boundary = END_REGISTERED_TABLE.search(text, header.end())
+    if header['quantity5']:
+        boundary = re.compile(r'(?<![^\n\f]) *3\.? +ÓRGÃO\(S\) GERENCIADOR', re.I).search(text, header.end())
+    if not boundary:
+        return []
+    quantity_group = next(name for name in ('quantity', 'quantity2', 'quantity3', 'quantity4', 'quantity5') if header[name])
+    q_column = header.start(quantity_group) - header.start()
+    unit_column = (len(header['unit_padding']) if header['unit_padding'] else
+                   (header['unit_label'] or header['unit_label3'] or header['unit_label4'] or 'unitário').lower().index('unitário'))
+    if header['unit_label5']:
+        unit_column = header.start('unit_label5') - header.start() + len(header['unit_label5']) - len('R$ UNIT')
+    table = text[header.end():boundary.start()]
+    first_page = text.count('\f', 0, header.end()) + 1
+    rows = []
+    for page, content in enumerate(table.split('\f'), first_page):
+        lines = content.splitlines()
+        markers = [(i, m) for i, line in enumerate(lines) if (m := GRID_NUMBER.match(line))]
+        lines = [line if not re.match(r'^ *TOTAL\b', line, re.I) else '' for line in lines]
+        for index, marker in markers:
+            amounts = []
+            quantities = set()
+            for i in range(max(0, index - 2), min(len(lines), index + 3)):
+                distances = sorted(abs(i-j) for j,_ in markers)
+                if abs(i-index) != distances[0] or (len(distances) > 1 and distances[0] == distances[1]):
+                    continue
+                monetary = list(GRID_MONEY.finditer(lines[i], unit_column - 4))
+                for amount in monetary:
+                    amounts.append((amount.end(), Decimal(amount[0].replace('.', '').replace(',', '.'))))
+                left_of_price = lines[i].split('R$', 1)[0]
+                end = min(unit_column + 2, monetary[0].start() if monetary else len(left_of_price))
+                quantities.update(Decimal(m[1].replace('.', '')) for m in
+                                  GRID_QUANTITY.finditer(left_of_price, max(0, q_column - 8))
+                                  if m.end() <= end)
+            if len(amounts) != 2:
+                return []
+            price, total = (amount for _, amount in sorted(amounts))
+            compatible = {value for value in quantities if value > 0 and value * price == total}
+            if price <= 0 or len(compatible) != 1:
+                return []
+            quantity = compatible.pop()
+            rows.append((page, int(marker[1]), quantity, price, total))
+    return rows
+
+
+def minimum_maximum_rows(text, header):
+    boundary = RESERVE_SECTION.search(text, header.end())
+    if not boundary:
+        return []
+    first_page = text.count('\f', 0, header.end()) + 1
+    rows = []
+    for page, content in enumerate(text[header.end():boundary.start()].split('\f'), first_page):
+        lines = content.splitlines()
+        items = [(i, m) for i, line in enumerate(lines) if (m := GRID_NUMBER.match(line))]
+        for index, item in items:
+            cells = MINIMUM_MAXIMUM_CELLS.search(lines[index][item.end():])
+            if not cells:
+                return []
+            value = cells['price']
+            if not value and index + 1 < len(lines) and not GRID_NUMBER.match(lines[index + 1]):
+                next_price = MINIMUM_MAXIMUM_WRAPPED_PRICE.search(lines[index + 1], cells.end())
+                if next_price:
+                    value = next_price[1]
+            if not value:
+                return []
+            quantity = Decimal(cells['quantity'].replace('.', ''))
+            price = Decimal(value.replace('.', '').replace(',', '.'))
+            minimum = cells['minimum']
+            if quantity <= 0 or price <= 0 or (minimum != '-' and Decimal(minimum.replace('.', '')) > quantity):
+                return []
+            rows.append((page, int(item[1]), quantity, price, None))
+    return rows
+
+
 def item_rows(text):
+    if header := MINIMUM_MAXIMUM_HEADER.search(text):
+        return minimum_maximum_rows(text, header)
+    if header := MATERIAL_GRID_HEADER.search(text):
+        return material_grid_rows(text, header)
+    if SPLIT_MAXIMUM_HEADER.search(text):
+        return split_maximum_rows(text)
     rows = []
     structured=item_permission_rows(text)
     layouts = [pattern for heading,pattern in TABLE_LAYOUTS if heading.search(text)]
@@ -545,14 +691,13 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
         if wrapped_total is None:
             return dict(status='item_table_review_required', tableIssue='wrapped_table_evidence_incomplete',
                         adhesionPages=positive, documentSHA256=doc['sha256'])
-    maximum_term = None
-    if not structured and MAXIMUM_TERM_HEADER.search(text.replace('\u200b', '')):
-        maximum_term = maximum_term_rows(text)
-        if maximum_term is None:
-            return dict(status='item_table_review_required', tableIssue='maximum_term_evidence_incomplete',
-                        adhesionPages=positive, documentSHA256=doc['sha256'])
+    maximum_term_header = not structured and MAXIMUM_TERM_HEADER.search(text.replace('\u200b', ''))
+    maximum_term = maximum_term_rows(text) if maximum_term_header else None
     document_rows = wrapped_total or maximum_term
     rows = document_rows[0] if document_rows else item_rows(text)
+    if maximum_term_header and maximum_term is None and not rows:
+        return dict(status='item_table_review_required', tableIssue='maximum_term_evidence_incomplete',
+                    adhesionPages=positive, documentSHA256=doc['sha256'])
     numbers = {row[1] for row in rows}
     if not 1 <= len(rows) <= 20 or len(numbers) != len(rows):
         issue = 'no_recognized_rows' if not rows else 'row_limit_exceeded' if len(rows) > 20 else 'repeated_item_number'
@@ -568,9 +713,12 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     wrapped_supplier = wrapped_table_supplier(text, rows) if wrapped_header and not totals and not structured else None
     if wrapped_supplier or maximum_term:
         evidence['documentTotal'] = None
-    elif len(rows) > 1 or wrapped_header or brand_table or wrapped_total:
-        if brand_table and (section := MANAGING_BODY_SECTION.search(text, brand_table.end())):
-            totals += BARE_TOTAL.findall(text, brand_table.end(), section.start())
+    elif (len(rows) > 1 or wrapped_header or brand_table or wrapped_total or maximum_term_header
+          or any(pattern.search(text) for pattern in (SPLIT_MAXIMUM_HEADER, MATERIAL_GRID_HEADER,
+                                                      MINIMUM_MAXIMUM_HEADER, DECIMAL_GLOBAL_HEADER))):
+        bare_total_header = brand_table or SPLIT_MAXIMUM_HEADER.search(text)
+        if bare_total_header and (section := MANAGING_BODY_SECTION.search(text, bare_total_header.end())):
+            totals += BARE_TOTAL.findall(text, bare_total_header.end(), section.start())
         if (len(totals) != 1 or any(row[4] is None for row in rows)
             or sum(row[4] for row in rows) != Decimal(totals[0].replace('.', '').replace(',', '.'))):
             return dict(status='item_table_review_required', recognizedRows=len(rows),

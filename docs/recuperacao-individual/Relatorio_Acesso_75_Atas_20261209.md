@@ -201,3 +201,25 @@ verificável. Na ata `10637926000146-1-000300/2026-000002`, o item 5
 foi extraído e a homologação ficou pendente. Uma segunda amostra de
 16 atas da mesma fila, sem sobreposição com a primeira, permaneceu
 inteiramente em revisão de tabela. A meta ainda não foi demonstrada.
+
+### Releitura da fila fixa de 176 atas
+
+A lista de comparação é o grupo `no_recognized_rows` da
+[execução 48809411664](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48809411664).
+Os PDFs públicos foram baixados com verificação dos hashes do relatório.
+A mesma cópia de cada PDF foi lida com o commit `35582cb` e com o leitor
+atual. A planilha `leitura-176-atas-48809411664.csv` registra a extração
+por identificador PNCP. São 28 atas com linhas reconhecidas, somando
+108 linhas extraídas, e 148 ainda sem leitura. Extrair linhas ainda
+não comprova a lista integral da ata.
+
+As regras novas tratam quantidades decimais e colunas de quantidade
+e preço distribuídas por linhas. Os cruzamentos exigem evidência
+adicional para encaminhar um caso como candidato. Na reconsulta
+pública dos 28 casos com linhas mais um caso de regressão, 28
+permaneceram em revisão de tabela e um em revisão de homologação.
+A extração de texto não inclui a tabela de alguns PDFs que têm imagens
+no corpo do documento. Em um teste com imagens da ata
+`10723648000140-1-000115/2026-000007`, o OCR leu campos de valores
+estimados e ofertados, com erros de pontuação monetária. Esses dados
+não foram aceitos como valores registrados da ata.

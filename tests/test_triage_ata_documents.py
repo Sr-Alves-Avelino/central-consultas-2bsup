@@ -135,6 +135,38 @@ class TriageDocumentTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
         self.assertTrue(self.calls[0].endswith('/2/resultados'))
 
+    def test_decimal_quantity_in_global_value_table(self):
+        table = ('Item  Descrição  Unidade de  Quantidade  Valor Unitário  Valor Global\n'
+                 '3    Microondas    UN    40.00    550,0000    22.000,0000')
+        row, = item_rows(table)
+        self.assertEqual((row[1], row[2], str(row[3])), (3, 40, '550.0000'))
+        self.assertEqual(self.classify(ADHESION + '\n' + table)['tableIssue'],
+                         'unreconciled_document_total')
+        self.assertEqual(self.calls, [])
+
+    def test_split_maximum_table_rejects_wrong_subtotal(self):
+        table = ('                        Quantidade  Quantidade  Valor  Valor\n'
+                 '     Especificação  Unidade\n'
+                 '                        máxima  mínima  Unitário  Total\n'
+                 '    3    Microondas    UN    40    -\n'
+                 '                                      550,00    22.000,00\n'
+                 'TOTAL    R$ 22.000,00\n'
+                 '3. ÓRGÃO(S) GERENCIADOR E PARTICIPANTE(S)')
+        row, = item_rows(table)
+        self.assertEqual((row[1], row[2], str(row[4])), (3, 40, '22000.00'))
+        self.assertEqual(item_rows(table.replace('550,00', '551,00')), [])
+
+    def test_grid_links_wrapped_prices_and_quantity(self):
+        table = ('Item      Material           Unidade Marca    Qnt\n'
+                 '                                                   Unitário    Total\n'
+                 '                                                   R$          R$\n'
+                 ' 3        Microondas         Und     X        40\n'
+                 '                                                   550,00      22.000,00\n'
+                 '2.2. Não há listagem de cadastro de reserva.')
+        row, = item_rows(table)
+        self.assertEqual((row[1], row[2], str(row[3]), str(row[4])), (3, 40, '550.00', '22000.00'))
+        self.assertEqual(item_rows(table.replace('40\n', '41\n')), [])
+
     def test_maximum_and_minimum_are_not_interchanged(self):
         table = ('2.1.\u200bO preço registrado consta na tabela.\n'
                  'CASA MIX LTDA\nCNPJ: 37.429.301/0001-45\n'
