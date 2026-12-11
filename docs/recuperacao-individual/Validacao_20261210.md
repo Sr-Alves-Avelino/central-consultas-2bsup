@@ -426,3 +426,9 @@ confirmou que a ata estava ausente no D1, simulou os 11 itens e
 confirmou a estabilidade dos registros na repetição, sem duplicidades.
 Houve zero gravações remotas. O checkpoint permanecia na página 4
 de 04/12, com 11 atas, 19 itens incluídos e 418 atas pendentes.
+
+O [piloto pago autorizado 48688676436](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/48688676436)
+incluiu e conferiu os 11 itens da ata 268/2026 da UNILA em uma transação.
+O D1 retornou os 11 números de item, CATMAT e preços esperados. Foram
+77 linhas gravadas na transação, incluindo os controles. A reconsulta
+de preparo retornou delta zero e os 161 testes Python passaram.
