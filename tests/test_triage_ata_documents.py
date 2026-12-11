@@ -1,0 +1,282 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import threading
+import unittest
+
+from triage_ata_documents import classify, item_permission_rows, item_rows
+
+IDENT = '11806275000133-1-000068/2026-000002'
+PURCHASE = IDENT.rsplit('-', 1)[0]
+SUPPLIER = '37429301000145'
+TABLE = 'Item  Especificação  Quantidade  Valor Unitário  Valor total\n3    Microondas    40    R$ 550,00    R$ 22.000,00\n'
+ADHESION = 'Poderão aderir à ata de registro de preços na condição de não participantes.'
+
+
+class TriageDocumentTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.scratch = Path(temp.name)
+        self.report = dict(pncp=IDENT, status='official_document_accessible',
+                           documents=[dict(sequence=1, sha256='hash', textAccessible=True)])
+        metadata = dict(numeroControlePNCP=IDENT, orgaoEntidade={'esferaId':'F'},
+                        possibilidadeAdesao=True, dataPublicacaoPncp='2026-12-04',
+                        dataVigenciaInicio='2026-12-07', dataVigenciaFim='2027-12-07')
+        (self.scratch/'ata.json').write_text(json.dumps(metadata))
+        self.result = dict(numeroItem=3, numeroControlePNCPCompra=PURCHASE,
+                           niFornecedor=SUPPLIER, nomeRazaoSocialFornecedor='CASA MIX LTDA',
+                           situacaoCompraItemResultadoId=1, quantidadeHomologada='40',
+                           valorUnitarioHomologado='550', valorTotalHomologado='22000')
+        self.calls = []
+
+    def fetch(self, path):
+        self.calls.append(path)
+        if path.endswith('/resultados'):
+            return [self.result]
+        return dict(numeroItem=3, temResultado=True, catalogo={'id':1}, catalogoCodigoItem='402161')
+
+    def classify(self, text):
+        (self.scratch/'document-1.txt').write_text(text)
+        return classify(self.report, self.scratch, threading.Event(), {}, self.fetch, '2026-12-10')
+
+    def test_matching_item_proposes_review_with_page_and_hash(self):
+        r = self.classify('Casa Mix Ltda. 37.429.301/0001-45\n'+ADHESION+'\f'+TABLE)
+        self.assertEqual(r['status'], 'cross_checked_candidate')
+        self.assertEqual((r['itemPage'], r['adhesionPages'], r['pncpCatalogueCode']), (2, [1], 402161))
+
+    def test_quantity_grouped_in_thousands_and_no_total(self):
+        table = 'Item  Descrição  Unid.  Quant. Total  Preço unit.\n1      Computador      Equipamento      1.291      7.905,00\n'
+        row, = item_rows(table)
+        self.assertEqual(row[1:3], (1, 1291))
+        self.assertIsNone(row[4])
+
+    def test_continuation_page_without_header_prevents_single_item_classification(self):
+        continuation = '4    Outro item    2    R$ 15,00    R$ 30,00'
+        r = self.classify(ADHESION+'\f'+TABLE+'\f'+continuation)
+        self.assertEqual(r['status'], 'item_table_review_required')
+        self.assertEqual(r['recognizedRows'], 2)
+        self.assertFalse(self.calls)
+
+    def test_continuation_with_totals_cross_checks_all_rows(self):
+        continuation = '4    Outro item    2    R$ 15,00    R$ 30,00\nTotal:    R$ 22.030,00'
+        original = self.fetch
+        def fetch(path):
+            if '/itens/4' not in path:
+                return original(path)
+            if path.endswith('/resultados'):
+                return [dict(self.result,numeroItem=4,quantidadeHomologada='2',
+                             valorUnitarioHomologado='15',valorTotalHomologado='30')]
+            return dict(numeroItem=4,temResultado=True)
+        self.fetch = fetch
+        result = self.classify('Casa Mix Ltda. 37.429.301/0001-45\n'+ADHESION+'\f'+TABLE+'\f'+continuation)
+        self.assertEqual(result['status'],'cross_checked_candidate')
+        self.assertEqual([(r['item'],r['itemPage']) for r in result['matchedItems']],[(3,2),(4,3)])
+
+    def test_split_description_uses_only_the_next_numbered_line_with_matching_document_total(self):
+        table = ('Especificação     Quantidade      Valor unit     Valor total\n'
+                 '     Medalha    1000    R$ 5,32    R$ 5.320,00\n'
+                 '02     transparente diâmetro 60 mm\n'
+                 'TOTAL DA ATA…………    R$ 5.320,00')
+        row, = item_rows(table)
+        self.assertEqual(row[1:3],(2,1000))
+        self.assertEqual(item_rows(table.replace('ATA…………    R$ 5.320,00','ATA…………    R$ 6.000,00')),[])
+
+    def test_four_decimal_prices_preserve_precision(self):
+        table = 'Item     Valor unitário    Valor global\n16    Ampola    500    R$ 6,4800    R$ 3.240,0000'
+        row, = item_rows(table)
+        self.assertEqual(str(row[3]),'6.4800')
+
+    def test_item_permission_column_and_split_supplier_document(self):
+        table = ('CNPJ      Fornecedor      Item      Quantidade      Valor      Valor       Aceita\n'
+                 '                                                unitário     total       adesão\n'
+                 '37.429.301/0001-    Casa Mix Ltda    00003    Microondas    40    550,0000    22.000,00    80    0    Não\n'
+                 '45                   de mercadorias')
+        _,match,document = item_permission_rows(table)[0]
+        self.assertEqual((int(match['item']),document),(3,SUPPLIER))
+        self.assertEqual(self.classify(ADHESION+'\f'+table)['status'],'item_permission_review_required')
+        self.assertEqual(self.calls,[])
+
+    def test_quantity_after_price_with_split_column_header(self):
+        table = ('Valor    QT Total\nTR  Descrição    UF    Unitário   Valor (R$)\n'
+                 '37    Alimento    UND   R$ 1,80   15480     R$ 27.864,00')
+        row, = item_rows(table)
+        self.assertEqual(row[1:3],(37,15480))
+        self.assertEqual(str(row[3]),'1.80')
+
+    def test_fragmented_permission_column_reports_each_flag_and_requires_review(self):
+        table = ('Quantid     limte Aceit\n'
+                 'Qtd.\n'
+                 'ade     Valor     adesão    a\n'
+                 'Item      Especificação      Valor total    limte\n'
+                 'Registra     unitário    informa adesã\n'
+                 'adesão\n'
+                 'da     da na    o\n'
+                 'compra\n'
+                 '02    1400    38,93    54.502,00    2800    2800    Sim\n'
+                 '06    1400    48,96    68.544,00    2800    2800    Não')
+        result = self.classify(ADHESION + '\f' + table)
+        self.assertEqual(result['status'], 'item_permission_review_required')
+        self.assertEqual(result['itemPermissions'], [
+            dict(item=2, itemPage=2, acceptsAdhesion=True, registeredQuantity=1400,
+                 unitPrice='38.93', lineTotal='54502.00', homologation='supplier_not_identified'),
+            dict(item=6, itemPage=2, acceptsAdhesion=False, registeredQuantity=1400,
+                 unitPrice='48.96', lineTotal='68544.00', homologation='supplier_not_identified'),
+        ])
+        self.assertEqual(self.calls, [])
+
+        self.result.update(numeroItem=2, quantidadeHomologada='1400',
+                           valorUnitarioHomologado='38.93', valorTotalHomologado='54502')
+        signed = 'FORNECEDOR: CASA MIX LTDA\nCNPJ: 37.429.301/0001-45\n'
+        result = self.classify(ADHESION + '\f' + signed + table.replace('68.544,00', '68.544,01'))
+        self.assertEqual(result['status'], 'item_permission_review_required')
+        self.assertEqual([r['homologation'] for r in result['itemPermissions']],
+                         ['matched', 'document_values_inconsistent'])
+        self.assertEqual(len(self.calls), 1)
+        self.assertTrue(self.calls[0].endswith('/2/resultados'))
+
+    def test_grouped_table_reconciles_split_values_and_excludes_reserve_annex(self):
+        table = ('2.1. O preço registrado consta da tabela.\n'
+                 'CNPJ: 37.429.301/0001-45 - CASA MIX LTDA\n'
+                 'Descrição/identificação  Marca/ Fabricante  Unid  Qtd  Valor  Valor Total\n'
+                 '                    unitário\n'
+                 '             Modelo/Versão\n'
+                 'Microondas    40    R$    R$\n'
+                 '                 550,00    22.000,00\n'
+                 '\f    3   descrição continua\n'
+                 'Valor Total do Fornecedor 22.000,00\n'
+                 '2.2. A listagem do cadastro de reserva consta no anexo.\n'
+                 '    4   fornecedor reserva')
+        result = self.classify(ADHESION + '\n' + table)
+        self.assertEqual(result['status'], 'cross_checked_candidate')
+        self.assertEqual(result['matchedItems'][0]['itemPage'], 2)
+        self.assertEqual(result['matchedItems'][0]['item'], 3)
+        self.assertEqual(len(self.calls), 1)
+        self.calls.clear()
+        result = self.classify(ADHESION + '\n' + table.replace(
+            'Fornecedor 22.000,00', 'Fornecedor 23.000,00'))
+        self.assertEqual(result['tableIssue'], 'unreconciled_document_total')
+        self.assertEqual(self.calls, [])
+
+    def test_locality_table_reconciles_separate_allocations(self):
+        supplier = 'Fornecedor: CASA MIX LTDA, inscrita no CNPJ sob Nº 37.429.301/0001-45'
+        header = 'Item do TR  Especificação  Marca  Unidade  Localidade'
+        quantity_column = len(header) + 2
+        price_column = quantity_column + 13
+        description = '3           Microondas  Marca  Peça  Local A'
+        table = (' ' * quantity_column + 'Quantidade\n'
+                 + header.ljust(price_column) + 'Valor Unitário\n'
+                 + description.ljust(quantity_column) + '15'.ljust(13) + 'R$ 550,00\n'
+                 + '     Local B'.ljust(quantity_column) + '25\n')
+        reserve = '2.2. A listagem do cadastro de reserva consta no anexo.'
+        prefix = ADHESION + '\f' + supplier + '\n'
+        result = self.classify(prefix + table + reserve)
+        self.assertEqual(result['status'], 'locality_table_review_required')
+        self.assertEqual(result['allocationQuantities'], [15, 25])
+        self.assertEqual(result['registeredQuantity'], 40)
+        self.assertEqual(result['homologation'], 'matched')
+        for invalid in (table.replace('25\n', '1O\n'),
+                        table + '4           Outro item\n'):
+            self.calls.clear()
+            result = self.classify(prefix + invalid + reserve)
+            self.assertEqual(result['tableIssue'], 'unrecognized_table_cells')
+            self.assertEqual(self.calls, [])
+        self.calls.clear()
+        result = self.classify(prefix + table + '\f' + reserve)
+        self.assertEqual(result['tableIssue'], 'table_boundary_unconfirmed')
+        self.assertEqual(self.calls, [])
+
+    def test_bare_total_requires_matching_table_and_section(self):
+        header = ('                      Marca      Valor\n'
+                  'Item  Unid.  Especificações  Quant  Valor Total\n'
+                  '                      Modelo     Unitário')
+        row = '3    UND Microondas    40    MARCA    R$ 550,00    R$ 22.000,00'
+        total = 'TOTAL    R$ 22.000,00'
+        section = '3. ÓRGÃO(S) GERENCIADOR E PARTICIPANTE(S)'
+        document = 'Casa Mix Ltda. 37.429.301/0001-45\n' + ADHESION + '\n' + header
+        table = document + '\f' + row + '\n' + total + '\n' + section
+        result = self.classify(table)
+        self.assertEqual(result['status'], 'cross_checked_candidate')
+        self.assertEqual(result['documentTotal'], '22.000,00')
+        for invalid in (table.replace(total, 'TOTAL    R$ 23.000,00'),
+                        table.replace(section, ''),
+                        table.replace(total, total + '\n' + total)):
+            with self.subTest(invalid=invalid):
+                self.calls.clear()
+                result = self.classify(invalid)
+                self.assertEqual(result['tableIssue'], 'unreconciled_document_total')
+                self.assertEqual(self.calls, [])
+
+    def test_wrapped_unit_price_header_extracts_rows_for_review(self):
+        table = ('                                        Valor\n'
+                 'do  Especificação  Marca/Modelo  Unidade  Quantidade\n'
+                 '                                        Unitário\n'
+                 'TR\n'
+                 '1    CABO HDMI 10 METROS    PIX    Peça    187    R$ 37,08\n'
+                 '     CABO USB MACHO/MACHO 2\n'
+                 '10                          IT BLUE    Peça    95    R$ 10,79\n'
+                 '     METROS')
+        self.assertEqual([(row[1], row[2], str(row[3])) for row in item_rows(table)],
+                         [(1, 187, '37.08'), (10, 95, '10.79')])
+        result = self.classify(ADHESION + '\n' + table)
+        self.assertEqual(result['recognizedRows'], 2)
+        self.assertEqual(result['tableIssue'], 'unreconciled_document_total')
+        self.assertEqual(self.calls, [])
+
+    def test_wrapped_unit_price_header_requires_total_even_with_one_recognized_row(self):
+        table = ('                    Valor\n'
+                 'do  Especificação  Marca/Modelo  Unidade  Quantidade\n'
+                 '                    Unitário\n'
+                 '3    Microondas    Marca    Peça    40    R$ 550,00')
+        result = self.classify(ADHESION + '\n' + table)
+        self.assertEqual(result['status'], 'item_table_review_required')
+        self.assertEqual(result['recognizedRows'], 1)
+        self.assertEqual(self.calls, [])
+
+    def test_wrapped_table_cross_checks_signed_supplier_without_document_total(self):
+        prefix = ('2.1. O preço registrado consta na tabela.\n'
+                  'Casa Mix Ltda.\nCNPJ: 37.429.301/0001-45\n'
+                  '                    Valor\n'
+                  'do  Especificação  Marca/Modelo  Unidade  Quantidade\n'
+                  '                    Unitário\n'
+                  'TR\n'
+                  '3    Microondas    Marca    Peça    40    R$ 550,00\n')
+        suffix = '\f2.2. A listagem do cadastro de reserva consta no anexo.\n' + ADHESION
+        result = self.classify(prefix + suffix)
+        self.assertEqual(result['status'], 'cross_checked_without_document_total')
+        self.assertEqual(result['item'], 3)
+        self.assertIsNone(result['documentTotal'])
+        for extra in ('4    Item com preço ilegível\n', 'Outro item    R$ 1,00\n'):
+            with self.subTest(extra=extra):
+                self.calls.clear()
+                result = self.classify(prefix + extra + suffix)
+                self.assertEqual(result['status'], 'item_table_review_required')
+                self.assertEqual(self.calls, [])
+        self.result.update(niFornecedor='59566602000153', nomeRazaoSocialFornecedor='Outro fornecedor')
+        result = self.classify(prefix + suffix + '\nOutro fornecedor 59.566.602/0001-53')
+        self.assertEqual(result['status'], 'homologation_review_required')
+
+    def test_maximum_column_is_used_instead_of_the_minimum(self):
+        table = ('Especificação    Marca    Unidade Quant. Quant.    Valor\n'
+                 'Item                                 máxima mínima    unitário\n'
+                 '06    Lupa digital    Marca    UND     20       01    R$ 825,00')
+        row, = item_rows(table)
+        self.assertEqual(row[1:3],(6,20))
+        self.assertIsNone(row[4])
+
+    def test_decimal_quantity_at_start_of_row_keeps_decimal_point(self):
+        table = ('Preço Unitário       Preço\nITEM    UNID.    QTD.       ESPECIFICAÇÃO\n'
+                 '3    UNIDADE    14.0                        7.200,00           100.800,00')
+        row, = item_rows(table)
+        self.assertEqual(row[1:3],(3,14))
+        self.assertEqual(str(row[3]),'7200.00')
+
+    def test_denial_overrides_general_permission(self):
+        r = self.classify(ADHESION+'\nNão será admitida a adesão.\f'+TABLE)
+        self.assertEqual(r['status'], 'permission_conflict_or_restriction')
+        self.assertEqual(self.calls, [])
+
+    def test_wrong_supplier_or_value_stays_in_review(self):
+        self.result['valorUnitarioHomologado'] = '500'
+        r = self.classify('Casa Mix Ltda. 37.429.301/0001-45\n'+ADHESION+'\f'+TABLE)
+        self.assertEqual(r['status'], 'homologation_review_required')
