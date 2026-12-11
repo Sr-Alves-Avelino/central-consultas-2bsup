@@ -18,6 +18,10 @@ on:
         description: Incluir somente os quatro itens autorizados da ata 269/2026 da UNILA
         type: boolean
         default: false
+      layouts:
+        description: Incluir somente os quatro itens autorizados dos novos formatos
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -36,34 +40,40 @@ jobs:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -q
       - name: Conciliar somente eventual lote de controle interrompido
-        if: inputs.trt4 != true && inputs.unila != true && inputs.triage != true && inputs.unila_269 != true
+        if: inputs.trt4 != true && inputs.unila != true && inputs.triage != true && inputs.unila_269 != true && inputs.layouts != true
         run: python tools/reconcile_federal_accounting.py --apply
       - name: Conferir pontos salvos
         run: python tools/check_updates.py
       - name: Validar e carregar apenas a ata piloto
-        if: inputs.trt4 != true && inputs.unila != true && inputs.triage != true && inputs.unila_269 != true
+        if: inputs.trt4 != true && inputs.unila != true && inputs.triage != true && inputs.unila_269 != true && inputs.layouts != true
         run: python -u tools/reload_pilot.py --manifest docs/recuperacao-individual/ifba-ata-6-2026-manifest.json --apply
       - name: Aplicar somente o item autorizado do TRT4
-        if: inputs.trt4 == true && inputs.unila != true && inputs.triage != true && inputs.unila_269 != true
+        if: inputs.trt4 == true && inputs.unila != true && inputs.triage != true && inputs.unila_269 != true && inputs.layouts != true
         run: >-
           python -u tools/reload_pilot.py
           --manifest docs/recuperacao-individual/trt4-ata-8-2026-manifest.json
           --trt4-single-item --apply
       - name: Aplicar somente o item autorizado da UNILA
-        if: inputs.unila == true && inputs.trt4 != true && inputs.triage != true && inputs.unila_269 != true
+        if: inputs.unila == true && inputs.trt4 != true && inputs.triage != true && inputs.unila_269 != true && inputs.layouts != true
         run: >-
           python -u tools/reload_pilot.py
           --manifest docs/recuperacao-individual/unila-ata-235-2026-manifest.json
           --unila-single-item --apply
       - name: Aplicar os três itens autorizados da triagem
-        if: inputs.triage == true && inputs.trt4 != true && inputs.unila != true && inputs.unila_269 != true
+        if: inputs.triage == true && inputs.trt4 != true && inputs.unila != true && inputs.unila_269 != true && inputs.layouts != true
         run: |
           for manifest in hospital-florianopolis-ata-124-2026 unila-ata-294-2026 unila-ata-234-2026; do
             python -u tools/reload_pilot.py --manifest "docs/recuperacao-individual/${manifest}-manifest.json" --triage-single-item --apply
           done
       - name: Aplicar os quatro itens autorizados da ata 269/2026
-        if: inputs.unila_269 == true && inputs.trt4 != true && inputs.unila != true && inputs.triage != true
+        if: inputs.unila_269 == true && inputs.trt4 != true && inputs.unila != true && inputs.triage != true && inputs.layouts != true
         run: >-
           python -u tools/reload_pilot.py
           --manifest docs/recuperacao-individual/unila-ata-269-2026-manifest.json
           --unila-269 --apply
+      - name: Aplicar os quatro itens autorizados dos novos formatos
+        if: inputs.layouts == true && inputs.trt4 != true && inputs.unila != true && inputs.triage != true && inputs.unila_269 != true
+        run: |
+          for manifest in maraba-ata-684-2026 maraba-ata-784-2026 inc-ata-526-2026 uftm-ata-28216-2026; do
+            python -u tools/reload_pilot.py --manifest "docs/recuperacao-individual/${manifest}-manifest.json" --layout-single-item --apply
+          done
