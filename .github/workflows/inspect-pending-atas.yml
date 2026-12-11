@@ -25,8 +25,8 @@ on:
         description: Triar os PDFs de toda a fila de atas novas em modo somente leitura
         type: boolean
         default: false
-      second_reviewed_batch:
-        description: Simular segundo lote de candidatas com revisão documental
+      consolidated_batch:
+        description: Simular lote consolidado de candidatas com revisão documental
         type: boolean
         default: false
       layout:
@@ -59,9 +59,9 @@ jobs:
         run: |
           if [[ ${{ github.event_name == 'schedule' || inputs.document_triage == true }} == true ]]; then
             python -u tools/triage_ata_documents.py --report pending-atas-diagnosis.json
-          elif [[ ${{ inputs.second_reviewed_batch == true }} == true ]]; then
+          elif [[ ${{ inputs.consolidated_batch == true }} == true ]]; then
             python -u tools/inspect_pending_atas.py --queue new_atas --sample \
-              --sample-list docs/recuperacao-individual/amostra-segundo-lote-20261211.json
+              --sample-list docs/recuperacao-individual/amostra-lote-consolidado-20261211.json
           elif [[ ${{ inputs.layout == true }} == true ]]; then
             python -u tools/inspect_pending_atas.py --queue new_atas --sample \
               --sample-list docs/recuperacao-individual/amostra-formatos-20261210.json

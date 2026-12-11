@@ -1,0 +1,31 @@
+{
+  "pncp": "00394452000103-1-020265/2026-000001",
+  "uasg": "160445",
+  "ata": "115/2026",
+  "purchase": "120",
+  "purchaseYear": "2026",
+  "supplierDocument": "61853683000114",
+  "supplierName": "BOAZ SAUDE E SEGURANCA LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20265/atas/1/arquivos/1",
+    "sha256": "e0d26361bdd8d8896d47330278e14a8b01de6d2c3e8c0821bdc328224703df5d"
+  },
+  "expectedTotal": "3355.00",
+  "items": [
+    {
+      "number": 79,
+      "quantity": "550",
+      "price": "6.10",
+      "total": "3355.00",
+      "unit": "Unidade",
+      "description": "Repelente à base de DEET, concentração até 20%, spray.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 abrange o item 79, único item registrado na tabela da página 1."
+      }
+    }
+  ]
+}

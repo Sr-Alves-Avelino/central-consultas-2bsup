@@ -1,0 +1,31 @@
+{
+  "pncp": "00394452000103-1-021988/2026-000003",
+  "uasg": "160488",
+  "ata": "96/2026",
+  "purchase": "29",
+  "purchaseYear": "2026",
+  "supplierDocument": "00855154000165",
+  "supplierName": "SUPER SUICA DISTRIBUIDORA E COMERCIO LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21988/atas/3/arquivos/1",
+    "sha256": "312592280a49b8dde5854e98aeda290dc90f7bfdae56b77abb2fb071564953f5"
+  },
+  "expectedTotal": "585468.59",
+  "items": [
+    {
+      "number": 231,
+      "quantity": "97741",
+      "price": "5.99",
+      "total": "585468.59",
+      "unit": "Quilograma",
+      "description": "Pão francês tradicional, pré-assado e congelado.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 abrange o item 231, único item registrado na tabela da página 1."
+      }
+    }
+  ]
+}

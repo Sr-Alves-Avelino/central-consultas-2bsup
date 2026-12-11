@@ -1,0 +1,31 @@
+{
+  "pncp": "00394452000103-1-022501/2026-000008",
+  "uasg": "160168",
+  "ata": "884/2026",
+  "purchase": "84",
+  "purchaseYear": "2026",
+  "supplierDocument": "02566043000164",
+  "supplierName": "AARO COMERCIO, DISTRIBUICAO E SERVICOS LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/8/arquivos/1",
+    "sha256": "d0757cec983ecac6919e4c65de578c79a3df1a5baf82a99c79c8930731466cb4"
+  },
+  "expectedTotal": "1500.00",
+  "items": [
+    {
+      "number": 24,
+      "quantity": "10000",
+      "price": "0.15",
+      "total": "1500.00",
+      "unit": "Sachê",
+      "description": "Gaze em sachê embebida em álcool isopropílico a 70%.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 abrange o item 24, único item registrado na tabela da página 2."
+      }
+    }
+  ]
+}

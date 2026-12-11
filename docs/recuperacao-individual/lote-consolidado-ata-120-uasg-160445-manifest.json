@@ -1,0 +1,31 @@
+{
+  "pncp": "00394452000103-1-020265/2026-000004",
+  "uasg": "160445",
+  "ata": "120/2026",
+  "purchase": "120",
+  "purchaseYear": "2026",
+  "supplierDocument": "30809055000108",
+  "supplierName": "DORNELLES DISTRIBUIDORA LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20265/atas/4/arquivos/1",
+    "sha256": "80fa425c09bd0063da858c26e71444fb4bcac6346c52884abf4fbc08cfce0edf"
+  },
+  "expectedTotal": "3640.00",
+  "items": [
+    {
+      "number": 49,
+      "quantity": "56",
+      "price": "65.00",
+      "total": "3640.00",
+      "unit": "Pacote com 100 unidades",
+      "description": "Saco plástico branco leitoso de 200 L, com simbologia de substância infectante.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 abrange o item 49, único item registrado na tabela da página 1."
+      }
+    }
+  ]
+}

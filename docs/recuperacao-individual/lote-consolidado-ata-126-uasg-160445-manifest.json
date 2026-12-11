@@ -1,0 +1,31 @@
+{
+  "pncp": "00394452000103-1-020265/2026-000009",
+  "uasg": "160445",
+  "ata": "126/2026",
+  "purchase": "120",
+  "purchaseYear": "2026",
+  "supplierDocument": "40225662000184",
+  "supplierName": "MBM STORE LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20265/atas/9/arquivos/1",
+    "sha256": "ff9706fedfbab3664c3436be9a2b98e71da0844d27b2eff70c7d7c6afe1dc268"
+  },
+  "expectedTotal": "2362.50",
+  "items": [
+    {
+      "number": 36,
+      "quantity": "2250",
+      "price": "1.05",
+      "total": "2362.50",
+      "unit": "Unidade",
+      "description": "Palha de aço carbono nº 1, abrasividade média.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 abrange o item 36, único item registrado na tabela da página 1."
+      }
+    }
+  ]
+}

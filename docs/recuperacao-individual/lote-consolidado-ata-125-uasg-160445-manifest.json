@@ -1,0 +1,31 @@
+{
+  "pncp": "00394452000103-1-020265/2026-000008",
+  "uasg": "160445",
+  "ata": "125/2026",
+  "purchase": "120",
+  "purchaseYear": "2026",
+  "supplierDocument": "14221429000113",
+  "supplierName": "LUIZ MINIOLI NETTO LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20265/atas/8/arquivos/1",
+    "sha256": "67908181ca46b8034831a6cd5bcc288e93a8c6f725f11695ca4924a8865d02f1"
+  },
+  "expectedTotal": "2691.00",
+  "items": [
+    {
+      "number": 5,
+      "quantity": "195",
+      "price": "13.80",
+      "total": "2691.00",
+      "unit": "Unidade",
+      "description": "Balde plástico de 20 L com alça metálica.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 abrange o item 5, único item registrado na tabela da página 1."
+      }
+    }
+  ]
+}

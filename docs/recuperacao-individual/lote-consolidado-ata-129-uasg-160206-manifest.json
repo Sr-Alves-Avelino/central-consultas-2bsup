@@ -1,0 +1,31 @@
+{
+  "pncp": "00394452000103-1-021912/2026-000006",
+  "uasg": "160206",
+  "ata": "129/2026",
+  "purchase": "73",
+  "purchaseYear": "2026",
+  "supplierDocument": "04995470000193",
+  "supplierName": "MODULO INFO LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21912/atas/6/arquivos/1",
+    "sha256": "29610c6a9563f61684b641701df37c10b78dc076910580db33be686bbf9e9554"
+  },
+  "expectedTotal": "1381.32",
+  "items": [
+    {
+      "number": 5,
+      "quantity": "3",
+      "price": "460.44",
+      "total": "1381.32",
+      "unit": "Unidade",
+      "description": "Toner preto compatível com impressora Lexmark MB2236ADW, rendimento aproximado de 1.200 impressões.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 abrange o item 5, único item registrado na tabela da página 2."
+      }
+    }
+  ]
+}
