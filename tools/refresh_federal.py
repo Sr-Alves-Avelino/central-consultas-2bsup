@@ -567,7 +567,10 @@ def main():
     selection.add_argument('--pending-only',action='store_true')
     selection.add_argument('--missing-only',action='store_true')
     parser.add_argument('--github-output',action='store_true')
+    parser.add_argument('--require-checkpoint', action='store_true')
     args=parser.parse_args()
+    if args.require_checkpoint and not args.missing_only:
+        parser.error('--require-checkpoint exige --missing-only')
     if args.missing_only:
         from discovery_control import discovery_control
         control=discovery_control()
@@ -581,6 +584,8 @@ def main():
     config=json.loads((ROOT/'wrangler.json').read_text())
     binding=next(d for d in config['d1_databases'] if d['binding']=='DB')
     client=D1(config['account_id'],binding['database_id'],os.environ.get('CLOUDFLARE_API_TOKEN',''))
+    if args.require_checkpoint and not load(client, NEW_STATE):
+        raise SystemExit('Checkpoint da carga histórica ausente. Retomada interrompida.')
     runner=run_new_atas if args.missing_only else recover_pending if args.pending_only else run_recent_first if args.recent_first else run
     result=runner(client,plan=args.plan,max_steps=args.max_steps,seconds=args.seconds)
     print(canonical(result))
