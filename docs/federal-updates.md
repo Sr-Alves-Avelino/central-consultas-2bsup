@@ -37,7 +37,10 @@ retomam esse trabalho. A fila inicial pode manter o cron regular aguardando.
 Veja [a previsão para 07h30 e os atrasos possíveis](apresentacao-2026-12-09.md).
 Essa condição
 é restrita ao identificador exato da execução atual e não aplica o perfil pago
-a execuções futuras. O cron diário sempre usa `free`. Nenhuma assinatura é
+ao restante das execuções. No cron diário, apenas a etapa de consolidação
+histórica de 10/10 a 09/12 usa `paid`, por até 600 segundos ou 500 etapas.
+Ela exige o checkpoint já salvo. Atas próprias, reconciliação federal e
+GCALC mantêm o perfil padrão `free` no cron. Nenhuma assinatura é
 contratada, renovada ou cancelada pelo código. Não há publicação da interface
 envolvida: a API atual já lê os registros e os metadados que a rotina grava.
 
