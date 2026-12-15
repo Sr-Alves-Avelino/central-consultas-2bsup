@@ -29,7 +29,7 @@ jobs:
       - name: Validar e carregar apenas a ata piloto
         run: python -u tools/reload_pilot.py --manifest docs/recuperacao-individual/ifba-ata-6-2026-manifest.json --apply
   december-batch:
-    if: github.ref == 'refs/heads/ops/lote-documental-autorizado-20261215' && inputs.triage == true && inputs.layouts == true
+    if: github.ref == 'refs/heads/ops/lote-documental-autorizado-20261215'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
