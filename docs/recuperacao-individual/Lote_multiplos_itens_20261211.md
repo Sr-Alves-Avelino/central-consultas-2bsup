@@ -38,3 +38,17 @@ confirmou três atas ausentes do D1, quatro itens aptos e nenhuma
 duplicidade na repetição. O total registrado é R$ 56.362,22.
 Foram previstos 31 comandos SQL e lidas 1.528 linhas, sem gravações.
 O lote segue reservado para consolidação e autorização posterior.
+
+## Inclusão autorizada em 15/12/2026
+
+O D1 recebeu os quatro itens revisados em três atas. A conferência
+confirmou os itens 19 e 23 de Marabá 384/2026, o item 3 da UFERSA
+148/2026 e o item 4 da UFERSA 149/2026. A reconsulta das duas atas da
+UFERSA retornou zero itens novos. Marabá já estava gravada na primeira
+execução e foi confirmada sem nova gravação na retomada.
+
+O D1 armazena 199,90 como 199.9. A conferência posterior agora compara
+o valor decimal. A execução ficou registrada na branch operacional.
+
+[Primeira gravação](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/49622018652)
+· [Retomada e conferência no D1](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/49622294204)
