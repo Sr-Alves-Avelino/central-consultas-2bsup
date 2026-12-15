@@ -132,3 +132,17 @@ e a validação de TypeScript/build passaram.
 
 Após o teste, o GCALC foi retomado na execução 48215678043. O encadeamento
 pago único foi atualizado para esse identificador. O cron das 3h permanece.
+
+## Retomada da fila histórica
+
+Enquanto ainda há dias ou páginas para descobrir, uma reconsulta
+intercalada de pendência é seguida por três etapas de descoberta. O
+contador é salvo no mesmo checkpoint do cursor. Casos com código
+`document_item_review_required` ficam na fila documental e voltam à
+reconsulta quando houver manifesto de revisão integral da ata no
+repositório. As demais pendências seguem o tempo de reconsulta já salvo.
+
+Se a varredura terminar e a fila tiver apenas casos esperando revisão
+documental, o coletor informa `document_review_required`. A carga
+continua incompleta e os registros da fila ficam preservados. Os logs
+informam posição, tamanho da página e se a etapa foi um reexame.

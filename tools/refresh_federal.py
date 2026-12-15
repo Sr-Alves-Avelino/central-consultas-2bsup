@@ -28,6 +28,7 @@ JOURNAL='''CREATE TABLE IF NOT EXISTS federal_refresh_batches(
 PENDING='federal-retry:'
 NEW_STATE='new-atas-20261010-20261209-v1'
 NEW_PENDING='new-ata-retry:'
+NEW_DISCOVERY_STEPS_PER_RECHECK=3
 NEW_START='2026-10-10'
 NEW_END='2026-12-09'
 
@@ -362,6 +363,25 @@ def filter_new_candidates(client,state):
     state['queueMeta']={ident:state['queueMeta'][ident] for ident in state['queue']}
 
 
+def reviewed_new_ata_ids():
+    ids = []
+    for path in (ROOT/'docs/recuperacao-individual').glob('*-manifest.json'):
+        manifest = json.loads(path.read_text())
+        if manifest.get('reviewedCompleteItemList') is True:
+            ids.append(manifest['pncp'])
+    return canonical(ids)
+
+
+def next_new_pending(client, prefix, reviewed_ids, due_only):
+    return client.rows("""SELECT id,payload FROM snapshots
+        WHERE id>=? AND id<?
+          AND (?=0 OR json_extract(payload,'$.retryAt')<=?)
+          AND (COALESCE(json_extract(payload,'$.errorCode'),'')!='document_item_review_required'
+               OR json_extract(payload,'$.pncp') IN (SELECT value FROM json_each(?)))
+        ORDER BY json_extract(payload,'$.retryAt'),id LIMIT 1""",
+        prefix, prefix+'\uffff', int(due_only), now(), reviewed_ids)
+
+
 def run_new_atas(client, **kwargs):
     return run(client,state_key=NEW_STATE,pending_prefix=NEW_PENDING,missing_only=True,verify_saved=False,**kwargs)
 
@@ -406,6 +426,7 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
     # Reserve daily capacity for own atas and GCALC instead of starving them.
     budget=12000 if plan=='free' else 5000000
     completed_steps=0
+    reviewed_ids = reviewed_new_ata_ids() if missing_only else '[]'
     while completed_steps<max_steps:
         if s['status']=='complete':return dict(status='complete',checked=s['checked'],coverageCurrent=False,**({'blockComplete':True,**new_block_summary(s)} if missing_only else {}))
         if time.monotonic()+150>=deadline:return dict(status='paused',reason='time')
@@ -425,10 +446,10 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                 time.sleep(min(delay,30));continue
         next_s=copy.deepcopy(s)
         writes=[];ident=None;pending_id=None;repairing=False
-        # Revisit due inclusion failures before more discovery, preserving the scan
-        # cursor. This lets corrected classifications leave the queue immediately.
-        due=(client.rows("SELECT id,payload FROM snapshots WHERE id>=? AND id<? AND json_extract(payload,'$.retryAt')<=? ORDER BY json_extract(payload,'$.retryAt'),id LIMIT 1",pending_prefix,pending_prefix+'\uffff',now())
-             if missing_only and s['phase']!='pending' else [])
+        # Persist the quota with the cursor so short rounds do not starve discovery.
+        due = (next_new_pending(client, pending_prefix, reviewed_ids, due_only=True)
+               if missing_only and s['phase'] != 'pending' and not s.get('discoveryStepsBeforeRetry', 0)
+               else [])
         try:
             if due:
                 entry=json.loads(due[0]['payload'])
@@ -445,12 +466,16 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                 if row:ident=row[0]['pncp'];next_s['verifyCursor']=row[0]['id']
                 else:next_s['phase']='pending'
             elif s['phase']=='pending':
-                row=client.rows("SELECT id,payload FROM snapshots WHERE id>=? AND id<? ORDER BY json_extract(payload,'$.retryAt'),id LIMIT 1",pending_prefix,pending_prefix+'\uffff')
+                row = (next_new_pending(client, pending_prefix, reviewed_ids, due_only=False) if missing_only else
+                       client.rows("SELECT id,payload FROM snapshots WHERE id>=? AND id<? ORDER BY json_extract(payload,'$.retryAt'),id LIMIT 1",pending_prefix,pending_prefix+'\uffff'))
                 if row:
                     entry=json.loads(row[0]['payload'])
                     if dt.datetime.fromisoformat(entry['retryAt'])>dt.datetime.now(dt.timezone.utc):
                         return dict(status='paused',reason='pending_atas',retryAt=entry['retryAt'])
                     ident=entry['pncp'];pending_id=row[0]['id']
+                elif missing_only and client.rows('SELECT id FROM snapshots WHERE id>=? AND id<? LIMIT 1',
+                                                  pending_prefix, pending_prefix+'\uffff'):
+                    return dict(status='paused', reason='document_review_required')
                 else:next_s.update(status='complete',completedAt=now())
             else:raise ValueError('Fase federal desconhecida')
             if ident:
@@ -506,6 +531,9 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                 exists=bool(client.rows('SELECT id FROM snapshots WHERE id=?',w['params'][0]))
                 pending+=(0 if exists else 1) if w['sql'].startswith('INSERT') else (-1 if exists else 0)
         next_s.update(step=s['step']+1,pending=pending,lastAttemptAt=now())
+        if missing_only and s['phase'] != 'pending':
+            next_s['discoveryStepsBeforeRetry'] = (NEW_DISCOVERY_STEPS_PER_RECHECK if repairing
+                                                 else max(0, s.get('discoveryStepsBeforeRetry', 0) - 1))
         global_pending=(client.rows("SELECT count(*) n FROM snapshots WHERE (id>=? AND id<?) OR (id>=? AND id<?)",PENDING,PENDING+'\uffff','federal-recent-retry:','federal-recent-retry:\uffff')[0]['n']
             +pending-pending_before) if pending_only else pending
         public_update=(dict(count=next_s['count'],revision=next_s['catalogRevision'],pending=global_pending,lastAttemptAt=now()) if pending_only else coverage(next_s,pending))
@@ -520,6 +548,7 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
         client.reads=0;s=next_s
         completed_steps+=1
         print(canonical(dict(status=s['status'],phase=s['phase'],day=s['day'],page=s['page'],
+            cursorIndex=s['index'],cursorSize=len(s['queue']),recheckedPending=repairing,
             checked=s['checked'],changed=s['changed'],items=s['count'],pending=pending,error=s.get('error'),errorCode=s.get('errorCode'),stage=s.get('errorStage'))),flush=True)
     return dict(status=s['status'],reason='max_steps',checked=s['checked'],coverageCurrent=False)
 
