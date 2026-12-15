@@ -1,0 +1,31 @@
+{
+  "pncp": "00394452000103-1-021891/2026-000003",
+  "uasg": "160495",
+  "ata": "284/2026",
+  "purchase": "171",
+  "purchaseYear": "2026",
+  "supplierDocument": "05847630000110",
+  "supplierName": "SOMA/SP PRODUTOS HOSPITALARES LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21891/atas/3/arquivos/1",
+    "sha256": "14e164944027d2d66bdf3fce851f45aca57646fdf5242626aa0d903ef8155621"
+  },
+  "expectedTotal": "4862.00",
+  "items": [
+    {
+      "number": 19,
+      "quantity": "22100",
+      "price": "0.22",
+      "total": "4862.00",
+      "unit": "Unidade",
+      "description": "Envelope autoselante descartável para esterilização em autoclave a vapor, 150 × 150 mm.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 3,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de",
+        "appliesTo": "A cláusula 4.1 aplica-se ao item 19 da tabela na página 2."
+      }
+    }
+  ]
+}

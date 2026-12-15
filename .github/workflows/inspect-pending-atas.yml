@@ -57,7 +57,10 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          if [[ ${{ github.event_name == 'schedule' || inputs.document_triage == true }} == true ]]; then
+          if [[ "$GITHUB_REF" == refs/heads/audit/proximo-lote-dezembro-20261215 ]]; then
+            python -u tools/inspect_pending_atas.py --queue new_atas --sample \
+              --sample-list docs/recuperacao-individual/amostra-proximo-lote-20261215.json
+          elif [[ ${{ github.event_name == 'schedule' || inputs.document_triage == true }} == true ]]; then
             python -u tools/triage_ata_documents.py --report pending-atas-diagnosis.json
           elif [[ ${{ inputs.multi_reviewed_batch == true }} == true ]]; then
             python -u tools/inspect_pending_atas.py --queue new_atas --sample \

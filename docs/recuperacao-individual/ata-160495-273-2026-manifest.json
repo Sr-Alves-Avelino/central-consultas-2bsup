@@ -1,0 +1,59 @@
+{
+  "pncp": "00394452000103-1-019410/2026-000022",
+  "uasg": "160495",
+  "ata": "273/2026",
+  "purchase": "144",
+  "purchaseYear": "2026",
+  "supplierDocument": "28123417000160",
+  "supplierName": "PARTNER FARMA DISTRIBUIDORA DE MEDICAMENTOS LTDA.",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/19410/atas/22/arquivos/1",
+    "sha256": "75d4c981c930599c9a3f61b24c453a342b56778429394df72e15b908a5248680"
+  },
+  "expectedTotal": "86666.72",
+  "items": [
+    {
+      "number": 17,
+      "quantity": "36",
+      "price": "255.77",
+      "total": "9207.72",
+      "unit": "Frasco-ampola",
+      "description": "Azacitidina 100 mg, frasco-ampola.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 3,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de",
+        "appliesTo": "A cláusula 4.1 aplica-se ao item 17 da tabela na página 2."
+      }
+    },
+    {
+      "number": 33,
+      "quantity": "100",
+      "price": "315.59",
+      "total": "31559.00",
+      "unit": "Frasco-ampola",
+      "description": "Carmustina 100 mg, frasco-ampola.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 3,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de",
+        "appliesTo": "A cláusula 4.1 aplica-se ao item 33 da tabela na página 2."
+      }
+    },
+    {
+      "number": 67,
+      "quantity": "1020",
+      "price": "45",
+      "total": "45900",
+      "unit": "Comprimido",
+      "description": "Everolimo 10 mg, comprimido.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 3,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de",
+        "appliesTo": "A cláusula 4.1 aplica-se ao item 67 da tabela na página 2."
+      }
+    }
+  ]
+}

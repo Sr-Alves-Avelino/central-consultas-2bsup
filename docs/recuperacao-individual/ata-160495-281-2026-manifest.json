@@ -1,0 +1,45 @@
+{
+  "pncp": "00394452000103-1-021891/2026-000004",
+  "uasg": "160495",
+  "ata": "281/2026",
+  "purchase": "171",
+  "purchaseYear": "2026",
+  "supplierDocument": "48791685000168",
+  "supplierName": "C.B.S. MEDICO CIENTIFICA LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21891/atas/4/arquivos/1",
+    "sha256": "617d44da63a60618c21e9ef936e3c1fa5b9831d6c633727934eee75dec2a23cc"
+  },
+  "expectedTotal": "36960.00",
+  "items": [
+    {
+      "number": 28,
+      "quantity": "8000",
+      "price": "1.64",
+      "total": "13120.00",
+      "unit": "Unidade",
+      "description": "Embalagem em tecido não tecido SMS para esterilização, 90 × 90 cm.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 4,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de",
+        "appliesTo": "A cláusula 4.1 aplica-se ao item 28 da tabela na página 2."
+      }
+    },
+    {
+      "number": 29,
+      "quantity": "8000",
+      "price": "2.98",
+      "total": "23840.00",
+      "unit": "Unidade",
+      "description": "Embalagem em tecido não tecido SMS para esterilização, 120 × 120 cm, 60 g.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 4,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de",
+        "appliesTo": "A cláusula 4.1 aplica-se ao item 29 da tabela na página 3."
+      }
+    }
+  ]
+}
