@@ -7,6 +7,7 @@ import os
 from check_updates import check
 from d1_import import D1, ROOT
 from refresh_federal import NEW_END, NEW_START
+from refresh_own import load
 from reload_pilot import apply_prepared, prepare_with_fallback
 
 BATCH = {
@@ -38,6 +39,37 @@ BATCH = {
 PUBLICATION_WINDOW = (NEW_START, NEW_END)
 
 
+def stored_items(client, ident):
+    return client.rows("""SELECT i.item,i.code,i.price,s.document
+      FROM items i JOIN atas a ON a.id=i.ata_id JOIN suppliers s ON s.id=i.supplier_id
+      WHERE a.pncp=? ORDER BY i.item,s.document""", ident)
+
+
+def verify_stored(client, ident, stored, evidence):
+    raw = evidence['rawRows']
+    actual = [(int(row['item']), int(row['code']), Decimal(str(row['price'])), row['document'])
+              for row in stored]
+    expected = [(row['numeroItem'], row['codigoItem'], Decimal(row['valorUnitario']),
+                 row['niFornecedor']) for row in raw]
+    if actual != expected:
+        raise ValueError(f'Itens, preços, fornecedores ou códigos divergentes no D1: {ident}')
+    item_evidence = load(client, 'new-ata-item-evidence:' + ident) or {}
+    quantities = [(row['item'], row['document'], Decimal(row['registeredQuantity']),
+                   row['unit'], row['adhesion'] is True) for row in item_evidence.get('items', [])]
+    expected_quantities = [(row['numeroItem'], row['niFornecedor'], Decimal(row['quantidadeRegistrada']),
+                            row['unidadeMedida'].strip(), True) for row in raw]
+    if (item_evidence.get('pncp') != ident
+            or item_evidence.get('source') != 'PNCP/ata documental revisada'
+            or quantities != expected_quantities):
+        raise ValueError(f'Quantidade, unidade ou permissão de adesão divergente no D1: {ident}')
+    reviewed = load(client, 'reviewed-recovery:' + ident) or {}
+    if (reviewed.get('ataDocument') != evidence['ataDocument']
+            or reviewed.get('rawRows') != raw):
+        raise ValueError(f'Evidência documental ou cláusula de adesão divergente no D1: {ident}')
+    return dict(pncp=ident, verifiedItems=len(raw),
+                itemsWithoutCode=sum(row['codigoItem'] == 0 for row in raw))
+
+
 def prepare_batch(client):
     batch = []
     for name, (ident, supplier, items) in BATCH.items():
@@ -61,27 +93,24 @@ def prepare_batch(client):
                   for row in evidence[0]['rawRows']]
         if actual != target:
             raise ValueError(f'Evidência oficial divergiu do lote autorizado: {ident}')
-        stored = client.rows('''SELECT i.item,i.code,i.price,s.document
-          FROM items i JOIN atas a ON a.id=i.ata_id JOIN suppliers s ON s.id=i.supplier_id
-          WHERE a.pncp=? ORDER BY i.item''', ident)
+        stored = stored_items(client, ident)
         if stored:
-            rows = [(int(row['item']), int(row['code']), Decimal(str(row['price'])), row['document'])
-                    for row in stored]
-            wanted = [(number, code, Decimal(price), supplier)
-                      for number, code, price, _, _ in items]
-            if rows != wanted or delta or changed:
-                raise ValueError(f'D1 divergiu para {ident}: {stored}')
-            print(json.dumps(dict(status='already_verified', pncp=ident, verifiedRows=stored)), flush=True)
+            verified = verify_stored(client, ident, stored, evidence[0])
+            if delta or changed:
+                raise ValueError(f'As fontes atuais propõem alteração para uma ata já gravada: {ident}')
+            print(json.dumps(dict(status='already_verified', **verified)), flush=True)
             continue
         if delta != len(expected) or not changed:
             raise ValueError(f'Consulta atual divergiu do lote autorizado: {ident}')
-        batch.append((ident, prepared, expected))
+        batch.append((ident, prepared, expected, evidence[0]))
     return batch
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--apply', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--apply', action='store_true')
+    mode.add_argument('--verify-existing', action='store_true')
     args = parser.parse_args()
     config = json.loads((ROOT / 'wrangler.json').read_text())
     database = next(entry for entry in config['d1_databases'] if entry['binding'] == 'DB')
@@ -89,13 +118,16 @@ def main():
     check(client)
     batch = prepare_batch(client)
     print(json.dumps(dict(status='validated_preview', atas=len(batch),
-                          items=sum(len(expected) for _, _, expected in batch), remoteWrites=0)),
+                          items=sum(len(expected) for _, _, expected, _ in batch), remoteWrites=0)),
           flush=True)
+    if args.verify_existing and batch:
+        raise ValueError('A conferência encontrou itens do lote ainda ausentes no D1.')
     if not args.apply:
         return
-    for ident, prepared, expected in batch:
+    for ident, prepared, expected, evidence in batch:
         result = apply_prepared(client, ident, prepared, 'paid', expected=expected)
-        print(json.dumps(result, ensure_ascii=False), flush=True)
+        verified = verify_stored(client, ident, stored_items(client, ident), evidence)
+        print(json.dumps({**result, **verified}, ensure_ascii=False), flush=True)
         _, delta, changed = prepare_with_fallback(client, ident, publication_window=PUBLICATION_WINDOW)
         if delta or changed:
             raise RuntimeError(f'Reconsulta divergiu para {ident}. Confira o D1 antes de repetir.')

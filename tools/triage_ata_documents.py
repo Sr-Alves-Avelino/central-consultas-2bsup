@@ -394,7 +394,14 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     rows = item_rows(text)
     numbers = {row[1] for row in rows}
     if not 1 <= len(rows) <= 20 or len(numbers) != len(rows):
-        return dict(status='item_table_review_required', recognizedRows=len(rows), adhesionPages=positive)
+        if not rows:
+            issue = 'no_item_rows_recognized'
+        elif len(numbers) != len(rows):
+            issue = 'repeated_item_numbers'
+        else:
+            issue = 'table_exceeds_supported_item_count'
+        return dict(status='item_table_review_required', tableIssue=issue,
+                    recognizedRows=len(rows), adhesionPages=positive, documentSHA256=doc['sha256'])
     evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'])
     if any(q <= 0 or price <= 0 or (total is not None and q * price != total)
            for _, _, q, price, total in rows):
@@ -514,7 +521,8 @@ def main():
         summary = dict(total=len(ids), examined=len(results)-counts['not_attempted_source_retry'],
                        pendingRun=len(ids)-len(results)+counts['not_attempted_source_retry'],
                        remoteWrites=0, d1RowsRead=read, seconds=round(time.monotonic()-started,2),
-                       statuses=dict(counts))
+                       statuses=dict(counts),
+                       tableIssues=dict(Counter(row['tableIssue'] for row in results if 'tableIssue' in row)))
         args.report.write_text(json.dumps({**summary, 'cases':sorted(results,key=lambda row:row['pncp'])},
                                          ensure_ascii=False,indent=2))
         return summary
