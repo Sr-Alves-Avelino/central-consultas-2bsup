@@ -35,7 +35,8 @@ def reviewed_documents(manifest, prefix, ata):
 
 def supplier_name(value):
     letters=unicodedata.normalize('NFD',value.upper())
-    return ' '.join(''.join(c for c in letters if not unicodedata.combining(c)).split())
+    name = ' '.join(''.join(c for c in letters if not unicodedata.combining(c)).split())
+    return name.removesuffix('.') if name.endswith(' LTDA.') else name
 
 
 def verified_catalogue_code(item):
