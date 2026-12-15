@@ -181,6 +181,51 @@ class ConsolidateNewAtasTests(unittest.TestCase):
         self.assertEqual(load(self.client,NEW_STATE)['includedAtas'],1)
 
 
+    def test_document_backlog_does_not_block_discovery(self):
+        self.collect(max_steps=1)
+        self.client.batch([
+            query('INSERT INTO snapshots(id,payload,checked_at) VALUES(?,?,?)', NEW_PENDING + ident,
+                  json.dumps(dict(pncp=ident, errorCode='document_item_review_required',
+                                  retryAt='2020-01-01T00:00:00+00:00')), '2020-01-01')
+            for ident in (f'12345678000199-1-{n:06d}/2026-000001' for n in range(100, 594))
+        ])
+        self.calls.clear()
+        self.collect(max_steps=1)
+        state = load(self.client, NEW_STATE)
+        self.assertEqual((state['index'], state['includedAtas'], state['pending']), (1, 1, 494))
+        self.assertTrue(all('/compras/2026/2/atas/' in path for path, _ in self.calls))
+
+    def test_document_pending_is_held_then_retried_with_reviewed_manifest(self):
+        self.collect(max_steps=1)
+        state = load(self.client, NEW_STATE)
+        state.update(phase='pending', scanComplete=True)
+        from refresh_own import snapshot
+        self.client.batch([snapshot(NEW_STATE, state, '2020-01-01'),
+                           snapshot(NEW_PENDING + NEW_ID, dict(
+                               pncp=NEW_ID, errorCode='document_item_review_required',
+                               retryAt='2020-01-01T00:00:00+00:00'), '2020-01-01')])
+        self.calls.clear()
+        self.assertEqual(self.collect()['reason'], 'document_review_required')
+        self.assertEqual(self.calls, [])
+        self.assertIsNotNone(load(self.client, NEW_PENDING + NEW_ID))
+        with patch('refresh_federal.reviewed_new_ata_ids', return_value=json.dumps([NEW_ID])):
+            self.assertTrue(self.collect()['blockComplete'])
+        self.assertIsNone(load(self.client, NEW_PENDING + NEW_ID))
+
+    def test_discovery_quota_is_preserved_across_rounds(self):
+        self.collect(max_steps=1)
+        payload = json.dumps(dict(pncp=ID, retryAt='2020-01-01T00:00:00+00:00'))
+        self.client.batch([query('INSERT INTO snapshots(id,payload,checked_at) VALUES(?,?,?)',
+                                 NEW_PENDING + ID, payload, '2020-01-01')])
+        self.collect(max_steps=1)
+        self.assertEqual(load(self.client, NEW_STATE)['discoveryStepsBeforeRetry'], 3)
+        self.client.batch([query('INSERT INTO snapshots(id,payload,checked_at) VALUES(?,?,?)',
+                                 NEW_PENDING + ID, payload, '2020-01-01')])
+        for quota in (2, 1, 0):
+            self.collect(max_steps=1)
+            self.assertEqual(load(self.client, NEW_STATE)['discoveryStepsBeforeRetry'], quota)
+            self.assertIsNotNone(load(self.client, NEW_PENDING + ID))
+
     def test_unstable_day_is_deferred_without_claiming_it_complete(self):
         self.collect(max_steps=1)
         state=load(self.client,NEW_STATE)
