@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   pilot:
-    if: inputs.december_batch != true && inputs.apply_december_batch != true
+    if: github.ref != 'refs/heads/ops/lote-documental-autorizado-20261215'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -29,7 +29,7 @@ jobs:
       - name: Validar e carregar apenas a ata piloto
         run: python -u tools/reload_pilot.py --manifest docs/recuperacao-individual/ifba-ata-6-2026-manifest.json --apply
   december-batch:
-    if: inputs.december_batch == true
+    if: github.ref == 'refs/heads/ops/lote-documental-autorizado-20261215' && inputs.triage == true && inputs.layouts == true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -40,9 +40,5 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -q
-      - name: Revalidar o lote autorizado
-        if: inputs.apply_december_batch != true
-        run: python -u tools/reload_reviewed_batch_20261215.py
-      - name: Revalidar, incluir e conferir o lote autorizado
-        if: inputs.apply_december_batch == true
+      - name: Revalidar, incluir e conferir as três atas autorizadas
         run: python -u tools/reload_reviewed_batch_20261215.py --apply
