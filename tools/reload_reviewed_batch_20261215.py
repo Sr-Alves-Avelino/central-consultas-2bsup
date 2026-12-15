@@ -48,7 +48,21 @@ def prepare_batch(client):
                    Decimal(row['quantidadeRegistrada']), row['unidadeMedida'],
                    row['niFornecedor'], row['aceitaAdesao'] is True)
                   for row in evidence[0]['rawRows']]
-        if actual != target or delta != len(expected) or not changed:
+        if actual != target:
+            raise ValueError(f'Evidência oficial divergiu do lote autorizado: {ident}')
+        stored = client.rows('''SELECT i.item,i.code,i.price,s.document
+          FROM items i JOIN atas a ON a.id=i.ata_id JOIN suppliers s ON s.id=i.supplier_id
+          WHERE a.pncp=? ORDER BY i.item''', ident)
+        if stored:
+            rows = [(int(row['item']), int(row['code']), Decimal(str(row['price'])), row['document'])
+                    for row in stored]
+            wanted = [(number, code, Decimal(price), supplier)
+                      for number, code, price, _, _ in items]
+            if rows != wanted or delta or changed:
+                raise ValueError(f'D1 divergiu para {ident}: {stored}')
+            print(json.dumps(dict(status='already_verified', pncp=ident, verifiedRows=stored)), flush=True)
+            continue
+        if delta != len(expected) or not changed:
             raise ValueError(f'Consulta atual divergiu do lote autorizado: {ident}')
         batch.append((ident, prepared, expected))
     return batch

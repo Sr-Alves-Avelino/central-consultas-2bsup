@@ -89,8 +89,11 @@ def apply_prepared(client,ident,prepared,plan='free',expected=None):
     client.batch([query('UPDATE federal_refresh_batches SET rows_written=?,rows_read=? WHERE cycle=? AND step=0 AND rows_written IS NULL',cost+10,reads+100,cycle)])
     rows=client.rows('SELECT i.item,i.code,i.price FROM items i JOIN atas a ON a.id=i.ata_id WHERE a.pncp=? ORDER BY i.item',ident)
     if len(rows)!=before+delta:raise RuntimeError('Conferência posterior de quantidade reprovada; não repetir.')
-    if expected and rows!=expected:
-        raise RuntimeError('Conferência posterior do item reprovada; não repetir.')
+    if expected:
+        def comparable(values):
+            return [(int(row['item']), int(row['code']), Decimal(str(row['price']))) for row in values]
+        if comparable(rows)!=comparable(expected):
+            raise RuntimeError(f'Conferência posterior reprovada para {ident}: {rows}.')
     return dict(status='published_and_verified',pncp=ident,items=len(rows),insertedItems=delta,rowsWritten=cost,verifiedRows=rows)
 
 
