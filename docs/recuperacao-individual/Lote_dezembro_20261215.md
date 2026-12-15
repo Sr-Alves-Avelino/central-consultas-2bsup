@@ -26,3 +26,12 @@ dez PDFs recuperados seguem em revisão documental.
 
 [Triagem](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/49432382233)
 · [Simulação final](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/49623674899)
+
+## Inclusão em produção
+
+A execução autorizada gravou e conferiu os nove itens das cinco atas no
+D1 em 15/12/2026. Cinco itens ficaram com código interno zero conforme a
+regra de CATMAT opcional. As cinco reconsultas retornaram zero itens
+novos. As transações principais reportaram 147 linhas gravadas.
+
+[Execução de produção](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/49641141701)
