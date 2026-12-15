@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
+import hashlib
 from decimal import Decimal, InvalidOperation
 import json
 import os
@@ -21,6 +22,11 @@ from refresh_federal import NEW_END, NEW_PENDING, NEW_START, pncp
 from refresh_own import ID, SourceError, today
 
 DOCS = ROOT / 'docs/recuperacao-individual'
+READER_VERSION = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+REUSABLE_TABLE_ISSUES = {
+    'no_item_rows_recognized', 'repeated_item_numbers',
+    'table_exceeds_supported_item_count', 'unreconciled_document_total',
+}
 POSITIVE = re.compile(
     r'poderão aderir à ata de registro de preços na condição de não participantes'
     r'|poderá utilizar-se desta ata de registro de preços qualquer órgão ou entidade que não tenha participado',
@@ -100,6 +106,14 @@ GROUPED_VALUES = re.compile(
     rf'^.*? +(?P<quantity>{QUANTITY}) +R\$ *(?:(?P<price>{MONEY}) +R\$ *\n'
     rf'[^\n]*? +(?P<total>{MONEY})|R\$ *\n[^\n]*? +(?P<next_price>{MONEY}) +(?P<next_total>{MONEY})) *$',
     re.M)
+REQUESTING_UNIT_HEADER = re.compile(
+    r'^ +UNIDADE +(?P<quantity>QUANTIDADE) +VALOR +VALOR *\n'
+    r'^ +(?P<item>ITEM) +DESCRIÇÃO +DE *\n'
+    r'^ +REQUISITANTE +TOTAL +UNITÁRIO +TOTAL *\n'
+    r'^ +FORNECIMENTO *$', re.M | re.I)
+REQUESTING_UNIT_PRICES = re.compile(rf'R\$ +({MONEY}) +R\$ +({MONEY}) *$', re.M)
+
+
 TABLE_LAYOUTS = (
     (WRAPPED_UNIT_PRICE_HEADER, WRAPPED_UNIT_PRICE_ROW),
     (re.compile(r'QT Total[^\n]*\n[^\n]*Unitário[^\n]*Valor', re.I), PRICE_BEFORE_QUANTITY),
@@ -175,6 +189,41 @@ def item_rows(text):
         total = (Decimal(match['total'].replace('.', '').replace(',', '.'))
                  if fields.get('total') else None)
         rows.append((page,item,quantity,price,total))
+    return rows
+
+
+def requesting_unit_rows(text, header):
+    """Read each signed row across page breaks, stopping before reserve tables."""
+    end = RESERVE_SECTION.search(text, header.end())
+    if not end:
+        return []
+    table = text[header.end():end.start()]
+    item_column = header.start('item') - text.rfind('\n', 0, header.start('item')) - 1
+    quantity_column = header.start('quantity') - header.start()
+    items = list(re.finditer(rf'(?<![^\n\f]) {{{item_column},{item_column + 3}}}(\d{{1,5}})(?= {{2,}}| *$)',
+                            table, re.M))
+    rows = []
+    for index, item in enumerate(items):
+        finish = items[index + 1].start() if index + 1 < len(items) else len(table)
+        segment = table[item.end():finish]
+        prices = list(REQUESTING_UNIT_PRICES.finditer(segment))
+        if len(prices) != 1 or segment.count('R$') != 2:
+            return []
+        price, total = (Decimal(value.replace('.', '').replace(',', '.')) for value in prices[0].groups())
+        if price <= 0 or total <= 0 or total % price:
+            return []
+        quantity = total // price
+        # The calculated quantity must also appear in the printed quantity column.
+        lines = (' ' * (item.end() - item.start()) + segment[:prices[0].start()]).splitlines()
+        quantities = [match[1] for line in lines for match in re.finditer(
+            rf'(?<!\S)({QUANTITY})(?= {{2,}}| *$)', line)
+            if quantity_column - 3 <= match.start() <= quantity_column + 13]
+        if not quantities or any(Decimal(value.replace('.', '')) != quantity for value in quantities):
+            return []
+        page = text.count('\f', 0, header.end() + item.start()) + 1
+        rows.append((page, int(item[1]), quantity, price, total))
+    if table.count('R$') != len(rows) * 2:
+        return []
     return rows
 
 
@@ -335,7 +384,7 @@ def locality_table_evidence(text, header, purchase, base, fetch, stop):
                 homologation='matched' if confirmed else 'unconfirmed', **evidence)
 
 
-def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
+def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=None):
     if report['status'] != 'official_document_accessible':
         return dict(status=report['status'], errorCode=report.get('errorCode'))
     ident = report['pncp']
@@ -372,6 +421,11 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     positive = clause_pages(text, POSITIVE)
     if not positive:
         return dict(status='adhesion_clause_review_required')
+    if (previous and previous.get('tableIssue') in REUSABLE_TABLE_ISSUES
+            and previous.get('documentSHA256') == doc['sha256']
+            and ident not in reviewed):
+        return {**{key: value for key, value in previous.items() if key not in ('pncp', 'documents')},
+                'reusedDocumentReview': True}
     purchase = ident.rsplit('-', 1)[0]
     cnpj, seq_year = purchase.split('-1-')
     seq, year = seq_year.split('/')
@@ -391,7 +445,8 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     structured=item_permission_rows(text)
     if any(match['permission'].lower()!='sim' for _,match,_ in structured):
         return dict(status='item_permission_review_required')
-    rows = item_rows(text)
+    requesting_header = REQUESTING_UNIT_HEADER.search(text)
+    rows = requesting_unit_rows(text, requesting_header) if requesting_header else item_rows(text)
     numbers = {row[1] for row in rows}
     if not 1 <= len(rows) <= 20 or len(numbers) != len(rows):
         if not rows:
@@ -412,7 +467,7 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     wrapped_supplier = wrapped_table_supplier(text, rows) if wrapped_header and not totals and not structured else None
     if wrapped_supplier:
         evidence['documentTotal'] = None
-    elif len(rows) > 1 or wrapped_header or brand_table:
+    elif not requesting_header and (len(rows) > 1 or wrapped_header or brand_table):
         if brand_table and (section := MANAGING_BODY_SECTION.search(text, brand_table.end())):
             totals += BARE_TOTAL.findall(text, brand_table.end(), section.start())
         if (len(totals) != 1 or any(row[4] is None for row in rows)
@@ -422,6 +477,14 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
         evidence['documentTotal']=totals[0]
     documents = {re.sub(r'\D', '', match) for match in CNPJ.findall(text)}
     documents.update(cnpj for _,_,cnpj in structured)
+    if requesting_header:
+        registered = list(REGISTERED_SECTION.finditer(text, 0, requesting_header.start()))
+        if len(registered) != 1:
+            return dict(status='item_table_review_required', tableIssue='signed_supplier_not_identified', **evidence)
+        supplier_documents = CNPJ.findall(text, registered[0].end(), requesting_header.start())
+        if len(supplier_documents) != 1:
+            return dict(status='item_table_review_required', tableIssue='signed_supplier_not_identified', **evidence)
+        documents = {re.sub(r'\D', '', supplier_documents[0])}
     if wrapped_supplier:
         documents = {wrapped_supplier}
     supplier_by_item={int(match['item']):cnpj for _,match,cnpj in structured}
@@ -449,7 +512,7 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
         evidence.update(matched[0])
     else:
         evidence['matchedItems']=matched
-    if wrapped_supplier:
+    if wrapped_supplier or requesting_header:
         return dict(status='cross_checked_without_document_total', **evidence)
     manifest = reviewed.get(ident)
     if (manifest and manifest['ataDocument']['sha256'] == doc['sha256']
@@ -469,11 +532,11 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     return dict(status='cross_checked_candidate', **evidence)
 
 
-def review_case(ident, destination, stop, reviewed):
+def review_case(ident, destination, stop, reviewed, previous=None):
     report = investigate(ident, destination, stop)
     scratch = destination / ident.replace('/', '_')
     try:
-        result = classify(report, scratch, stop, reviewed)
+        result = classify(report, scratch, stop, reviewed, previous=previous)
     except SourceError as error:
         if error.retry_at or error.code == 'http_429':
             stop.set()
@@ -486,9 +549,15 @@ def review_case(ident, destination, stop, reviewed):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report',type=Path,required=True)
+    parser.add_argument('--previous-report', type=Path)
     parser.add_argument('--control-only',action='store_true')
     parser.add_argument('--ata',action='append',default=[])
     args = parser.parse_args()
+    previous = {}
+    if args.previous_report and args.previous_report.is_file():
+        prior = json.loads(args.previous_report.read_text())
+        if prior.get('readerVersion') == READER_VERSION:
+            previous = {row['pncp']: row for row in prior['cases']}
     reviewed = {}
     for path in DOCS.glob('*-manifest.json'):
         value = json.loads(path.read_text())
@@ -521,7 +590,8 @@ def main():
         summary = dict(total=len(ids), examined=len(results)-counts['not_attempted_source_retry'],
                        pendingRun=len(ids)-len(results)+counts['not_attempted_source_retry'],
                        remoteWrites=0, d1RowsRead=read, seconds=round(time.monotonic()-started,2),
-                       statuses=dict(counts),
+                       statuses=dict(counts), readerVersion=READER_VERSION,
+                       reusedDocumentReviews=sum(row.get('reusedDocumentReview', False) for row in results),
                        tableIssues=dict(Counter(row['tableIssue'] for row in results if 'tableIssue' in row)))
         args.report.write_text(json.dumps({**summary, 'cases':sorted(results,key=lambda row:row['pncp'])},
                                          ensure_ascii=False,indent=2))
@@ -531,7 +601,7 @@ def main():
         for offset in range(0, len(ids), 2):
             if stop.is_set() or time.monotonic()-started>2100:
                 break
-            futures = [executor.submit(review_case, ident, Path(temp), stop, reviewed)
+            futures = [executor.submit(review_case, ident, Path(temp), stop, reviewed, previous.get(ident))
                        for ident in ids[offset:offset+2]]
             for future in futures:
                 results.append(future.result())

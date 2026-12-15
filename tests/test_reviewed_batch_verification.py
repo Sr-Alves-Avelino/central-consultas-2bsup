@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from reload_reviewed_batch_20261215 import verify_stored
+from verify_reviewed_catalogue import verify_stored
 
 
 class ReviewedBatchVerificationTests(unittest.TestCase):
@@ -22,7 +22,7 @@ class ReviewedBatchVerificationTests(unittest.TestCase):
         }
 
     def verify(self):
-        with patch('reload_reviewed_batch_20261215.load',
+        with patch('verify_reviewed_catalogue.load',
                    side_effect=lambda client, key: self.snapshots.get(key)):
             return verify_stored(None, self.ident, self.stored, self.evidence)
 
@@ -46,3 +46,22 @@ class ReviewedBatchVerificationTests(unittest.TestCase):
         self.stored.append(self.stored[0])
         with self.assertRaises(ValueError):
             self.verify()
+
+
+class RequestingUnitTableTests(unittest.TestCase):
+    def test_reads_split_page_and_ignores_reserve(self):
+        from triage_ata_documents import REQUESTING_UNIT_HEADER, requesting_unit_rows
+
+        header = ('             UNIDADE                             QUANTIDADE          VALOR                   VALOR\n'
+                  '  ITEM                           DESCRIÇÃO                  DE\n'
+                  '           REQUISITANTE                           TOTAL             UNITÁRIO                 TOTAL\n'
+                  '                                                         FORNECIMENTO')
+        document = (header + '\n    01      Descrição do item\n'
+                    '\f                                                        2       Unidade        R$ 87,00       R$ 174,00\n'
+                    ' 2.2. A listagem do cadastro de reserva\n'
+                    '    02      Reserva                            2       Unidade        R$ 19,00       R$ 38,00')
+        match = REQUESTING_UNIT_HEADER.search(document)
+        self.assertEqual([(page, number, quantity) for page, number, quantity, _, _
+                          in requesting_unit_rows(document, match)], [(1, 1, 2)])
+        bad = document.replace('R$ 174,00', 'R$ 175,00')
+        self.assertEqual(requesting_unit_rows(bad, REQUESTING_UNIT_HEADER.search(bad)), [])

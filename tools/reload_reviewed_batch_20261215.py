@@ -7,7 +7,7 @@ import os
 from check_updates import check
 from d1_import import D1, ROOT
 from refresh_federal import NEW_END, NEW_START
-from refresh_own import load
+from verify_reviewed_catalogue import stored_items, verify_stored
 from reload_pilot import apply_prepared, prepare_with_fallback
 
 BATCH = {
@@ -37,37 +37,6 @@ BATCH = {
     ),
 }
 PUBLICATION_WINDOW = (NEW_START, NEW_END)
-
-
-def stored_items(client, ident):
-    return client.rows("""SELECT i.item,i.code,i.price,s.document
-      FROM items i JOIN atas a ON a.id=i.ata_id JOIN suppliers s ON s.id=i.supplier_id
-      WHERE a.pncp=? ORDER BY i.item,s.document""", ident)
-
-
-def verify_stored(client, ident, stored, evidence):
-    raw = evidence['rawRows']
-    actual = [(int(row['item']), int(row['code']), Decimal(str(row['price'])), row['document'])
-              for row in stored]
-    expected = [(row['numeroItem'], row['codigoItem'], Decimal(row['valorUnitario']),
-                 row['niFornecedor']) for row in raw]
-    if actual != expected:
-        raise ValueError(f'Itens, preços, fornecedores ou códigos divergentes no D1: {ident}')
-    item_evidence = load(client, 'new-ata-item-evidence:' + ident) or {}
-    quantities = [(row['item'], row['document'], Decimal(row['registeredQuantity']),
-                   row['unit'], row['adhesion'] is True) for row in item_evidence.get('items', [])]
-    expected_quantities = [(row['numeroItem'], row['niFornecedor'], Decimal(row['quantidadeRegistrada']),
-                            row['unidadeMedida'].strip(), True) for row in raw]
-    if (item_evidence.get('pncp') != ident
-            or item_evidence.get('source') != 'PNCP/ata documental revisada'
-            or quantities != expected_quantities):
-        raise ValueError(f'Quantidade, unidade ou permissão de adesão divergente no D1: {ident}')
-    reviewed = load(client, 'reviewed-recovery:' + ident) or {}
-    if (reviewed.get('ataDocument') != evidence['ataDocument']
-            or reviewed.get('rawRows') != raw):
-        raise ValueError(f'Evidência documental ou cláusula de adesão divergente no D1: {ident}')
-    return dict(pncp=ident, verifiedItems=len(raw),
-                itemsWithoutCode=sum(row['codigoItem'] == 0 for row in raw))
 
 
 def prepare_batch(client):
