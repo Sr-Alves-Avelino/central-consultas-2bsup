@@ -1,0 +1,31 @@
+{
+  "pncp": "24529265000140-1-000108/2026-000001",
+  "uasg": "153033",
+  "ata": "148/2026",
+  "purchase": "18",
+  "purchaseYear": "2026",
+  "supplierDocument": "29301147000101",
+  "supplierName": "EGOM COMERCIAL IMPORTADORA E EXPORTADORA LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/24529265000140/compras/2026/108/atas/1/arquivos/1",
+    "sha256": "d84ecd00cccdf29b841c0082c7ac12cbc6e8a0c6291c0ae1d14fe694e87a8763"
+  },
+  "expectedTotal": "24989.22",
+  "items": [
+    {
+      "number": 3,
+      "quantity": "1",
+      "price": "24989.22",
+      "total": "24989.22",
+      "unit": "Unidade",
+      "description": "Impressora eletrônica para escrita Braille, marca ViewPlus.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 aplica-se à tabela da ata, que contém apenas o item 3."
+      }
+    }
+  ]
+}
