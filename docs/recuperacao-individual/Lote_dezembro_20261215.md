@@ -35,3 +35,18 @@ regra de CATMAT opcional. As cinco reconsultas retornaram zero itens
 novos. As transações principais reportaram 147 linhas gravadas.
 
 [Execução de produção](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/49641141701)
+
+## Reconsulta após a carga
+
+O modo `--verify-existing` da rotina operacional cruza as fontes oficiais
+com os itens já cadastrados e com as evidências salvas no D1. A conferência
+abrange número do item, CNPJ, preço decimal, código, quantidade registrada,
+unidade de fornecimento e permissão de adesão. A reconsulta confirmou os
+nove itens das cinco atas, cinco sem CATMAT, com zero inclusões propostas e
+zero gravações.
+
+A triagem documental passou a agrupar as falhas de tabela por motivo,
+incluindo ausência de linhas reconhecidas, numeração repetida e contagem
+acima do limite suportado pelo formato geral.
+
+[Reconsulta em leitura](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/49643452353)
