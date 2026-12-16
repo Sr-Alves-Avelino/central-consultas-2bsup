@@ -9,6 +9,10 @@ on:
     paths: ['tools/inspect_pending_atas.py']
   workflow_dispatch:
     inputs:
+      control_only:
+        description: Exercitar os formatos de PDF em uma amostra fixa sem acesso ao D1
+        type: boolean
+        default: false
       document_triage:
         description: Triar os PDFs das atas pendentes em modo somente leitura
         type: boolean
@@ -28,15 +32,18 @@ jobs:
         with:
           python-version: '3.12'
       - name: Instalar extrator de PDF
-        if: github.event_name == 'schedule' || inputs.document_triage == true
+        if: github.event_name == 'schedule' || inputs.document_triage == true || inputs.control_only == true
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends poppler-utils
+          sudo apt-get install --yes --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-por
+          python -m pip install pdfplumber==0.11.9
       - name: Reconsultar casos sem gravar no catálogo
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          if [[ ${{ github.event_name == 'schedule' || inputs.document_triage == true }} == true ]]; then
+          if [[ ${{ inputs.control_only == true }} == true ]]; then
+            python -u tools/triage_ata_documents.py --report pending-atas-diagnosis.json --control-only
+          elif [[ ${{ github.event_name == 'schedule' || inputs.document_triage == true }} == true ]]; then
             python -u tools/triage_ata_documents.py --report pending-atas-diagnosis.json
           else
             python -u tools/inspect_pending_atas.py --queue new_atas --limit 1000
