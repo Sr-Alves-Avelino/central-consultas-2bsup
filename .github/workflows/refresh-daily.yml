@@ -111,6 +111,22 @@ jobs:
     uses: ./.github/workflows/inspect-pending-atas.yml
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  retry_after_document_triage:
+    name: Reprocessar pendências após triagem documental
+    needs: document_triage
+    if: github.ref == 'refs/heads/main' && github.event_name == 'schedule' && needs.document_triage.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -q
+      - name: Retomar bloco com validação e limites existentes
+        run: python -u tools/refresh_federal.py --apply --missing-only --require-checkpoint --plan paid --max-steps 40 --seconds 600
   continue_initial:
     name: Recuperação inicial paga (${{ matrix.round }})
     needs: refresh

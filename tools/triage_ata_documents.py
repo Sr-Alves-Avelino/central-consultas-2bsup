@@ -708,6 +708,22 @@ def discrepancy_item_evidence(rows, difference, base, fetch, stop):
                 situation=situation if isinstance(situation, str) else None)
 
 
+def explicit_scope_evidence(structured, rows, text):
+    """Only an explicit ata-wide total can support completeness of parsed rows."""
+    if not structured or not rows:
+        return False
+    ids = [int(match['item']) for _, match, _ in structured]
+    if len(ids) != len(set(ids)) or set(ids) != {row[1] for row in rows}:
+        return False
+    if any(match['permission'].lower() != 'sim' for _, match, _ in structured):
+        return False
+    totals = ATA_TOTAL.findall(text)
+    if len(totals) != 1 or any(row[4] is None or row[4] <= 0 for row in rows):
+        return False
+    total = Decimal(totals[0].replace('.', '').replace(',', '.'))
+    return total == sum(row[4] for row in rows) and total > 0
+
+
 def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     if report['status'] != 'official_document_accessible':
         return dict(status=report['status'], errorCode=report.get('errorCode'),
@@ -781,12 +797,27 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     if maximum_term_header and maximum_term is None and not rows:
         return dict(status='item_table_review_required', tableIssue='maximum_term_evidence_incomplete',
                     adhesionPages=positive, documentSHA256=doc['sha256'])
+    structural_fallback = False
+    extraction_method = 'text'
+    extraction_errors = []
+    if not rows and not structured:
+        from structural_pdf_tables import structural_rows, pymupdf_rows
+        for method, extractor in (('pdfplumber', structural_rows), ('pymupdf', pymupdf_rows)):
+            try:
+                rows = extractor(scratch / f"document-{doc['sequence']}.pdf")
+            except Exception as exc:
+                extraction_errors.append(dict(method=method, error=type(exc).__name__))
+                continue
+            if rows:
+                structural_fallback = True
+                extraction_method = method
+                break
     numbers = {row[1] for row in rows}
     if not rows or len(numbers) != len(rows):
         issue = 'no_recognized_rows' if not rows else 'repeated_item_number'
-        return dict(status='item_table_review_required', recognizedRows=len(rows), tableIssue=issue,
+        return dict(status='item_table_review_required', recognizedRows=len(rows), tableIssue=issue, extractionErrors=extraction_errors,
                     adhesionPages=positive, documentSHA256=doc['sha256'])
-    evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'])
+    evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'], extractionMethod=extraction_method, extractionErrors=extraction_errors)
     if any(q <= 0 or price <= 0 or (total is not None and q * price != total)
            for _, _, q, price, total in rows):
         return dict(status='document_values_review_required', **evidence)
@@ -796,7 +827,7 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     wrapped_supplier = wrapped_table_supplier(text, rows) if wrapped_header and not totals and not structured else None
     if wrapped_supplier or maximum_term:
         evidence['documentTotal'] = None
-    elif (len(rows) > 1 or wrapped_header or brand_table or wrapped_total or maximum_term_header
+    elif (structural_fallback or len(rows) > 1 or wrapped_header or brand_table or wrapped_total or maximum_term_header
           or any(pattern.search(text) for pattern in (SPLIT_MAXIMUM_HEADER, MATERIAL_GRID_HEADER, CATMAT_GRID_HEADER, DIRECT_GRID_HEADER,
                                                       MINIMUM_MAXIMUM_HEADER, DECIMAL_GLOBAL_HEADER))):
         bare_total_header = brand_table or SPLIT_MAXIMUM_HEADER.search(text)
@@ -845,7 +876,11 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
             or details.get('temResultado') is not True or match is None):
             return dict(status='homologation_review_required', item=item, itemPage=page, **evidence)
         suppliers.add(match['niFornecedor'])
-        matched.append(dict(item=item,itemPage=page,pncpCatalogueCode=verified_catalogue_code(details) or None))
+        matched.append(dict(item=item,itemPage=page,pncpCatalogueCode=verified_catalogue_code(details) or None,
+                            registeredQuantity=str(quantity), unitPrice=str(price), lineTotal=str(quantity * price),
+                            supplierDocument=match['niFornecedor'],
+                            supplierName=match['nomeRazaoSocialFornecedor'],
+                            explicitItemAdhesion=(supplier_by_item.get(item) == match['niFornecedor']) if structured else None))
     if len(suppliers)!=1:
         return dict(status='item_table_review_required', recognizedRows=len(rows),
                     tableIssue='multiple_suppliers', **evidence)
@@ -869,8 +904,46 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
             for row in matched:
                 row['verifiedCatalogueCode']=codes[row['item']]
         return dict(status='reviewed_case_reproduced', **evidence)
-    # Extraction identifies candidates and still requires review of the signed scope.
-    return dict(status='cross_checked_candidate', **evidence)
+    scope_confirmed = explicit_scope_evidence(structured, rows, text)
+    if scope_confirmed:
+        evidence['documentTotal'] = ATA_TOTAL.findall(text)[0]
+    # A reconciled explicit table is evidence, not authorization to write.
+    return dict(status='cross_checked_candidate', **evidence,
+                publicationGate=dict(completeSignedItemListConfirmed=scope_confirmed,
+                                     explicitItemAdhesionConfirmed=bool(structured),
+                                     documentTotalConfirmed=bool(evidence.get('documentTotal')),
+                                     requiresFurtherValidation=True))
+
+
+def candidate_validation(case):
+    """Evaluate evidence without treating a candidate as a reviewed manifest."""
+    if case.get('status') != 'cross_checked_candidate':
+        return None
+    rows = case.get('matchedItems') or [case]
+    gate = case.get('publicationGate') or {}
+    blockers = []
+    if gate.get('completeSignedItemListConfirmed') is not True:
+        blockers.append('signed_item_scope_unconfirmed')
+    if not rows or any(row.get('explicitItemAdhesion') is not True for row in rows):
+        blockers.append('item_adhesion_unconfirmed')
+    try:
+        numbers = [row['item'] for row in rows]
+        if len(set(numbers)) != len(numbers):
+            raise ValueError('duplicate')
+        amounts = [(Decimal(row['registeredQuantity']), Decimal(row['unitPrice']),
+                    Decimal(row['lineTotal'])) for row in rows]
+        if any(not all(v.is_finite() and v > 0 for v in values)
+               or values[0] * values[1] != values[2] for values in amounts):
+            raise ValueError('invalid amounts')
+        total = Decimal(str(case['documentTotal']).replace('.', '').replace(',', '.'))
+        if sum(v[2] for v in amounts) != total:
+            raise ValueError('total mismatch')
+    except (KeyError, TypeError, ValueError, InvalidOperation):
+        blockers.append('document_total_unconfirmed')
+    if not re.fullmatch(r'[0-9a-f]{64}', str(case.get('documentSHA256') or '')):
+        blockers.append('document_fingerprint_missing')
+    return dict(status='blocked' if blockers else 'requires_live_publication_validation',
+                blockers=blockers, remoteWrites=0)
 
 
 def review_case(ident, destination, stop, reviewed):
@@ -884,6 +957,9 @@ def review_case(ident, destination, stop, reviewed):
         result = dict(status='source_error', errorCode=error.code, retryAt=error.retry_at)
     except (OSError, ValueError, KeyError, TypeError, InvalidOperation):
         result = dict(status='document_data_review_required')
+    validation = candidate_validation(result)
+    if validation is not None:
+        result['candidateValidation'] = validation
     return dict(pncp=ident, documents=report.get('documents', []), **result)
 
 
