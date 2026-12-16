@@ -27,8 +27,8 @@ def number(value):
         raise ValueError('ambiguous number')
     return Decimal(value.replace('.','').replace(',','.'))
 
-def parse_table(table,page):
-    mapping=None
+def parse_table(table,page, inherited=None):
+    mapping=inherited
     rows=[]
     for cells in table:
         if not cells:
@@ -54,10 +54,34 @@ def parse_table(table,page):
 def structural_rows(path):
     import pdfplumber
     rows=[]
+    previous=None
     with pdfplumber.open(path) as pdf:
         for page in pdf.pages:
-            for table in page.extract_tables():
-                rows.extend(parse_table(table,page.page_number))
+            tables=page.find_tables()
+            current=None
+            for index, table in enumerate(tables):
+                cells=table.extract()
+                headings=[(columns(row),len(row)) for row in cells if row and columns(row)]
+                bounds=tuple(round(x,1) for x in table.bbox[::2])
+                inherited=None
+                if not headings and index==0 and previous:
+                    old_page,old_mapping,old_width,old_bounds=previous
+                    if (old_page==page.page_number-1 and cells
+                        and all(len(row)==old_width for row in cells)
+                        and all(abs(a-b)<=2 for a,b in zip(bounds,old_bounds))):
+                        inherited=old_mapping
+                parsed=parse_table(cells,page.page_number,inherited)
+                if (headings or inherited) and not parsed:
+                    return []
+                rows.extend(parsed)
+                if parsed and headings:
+                    mapping,width=headings[-1]
+                    current=(page.page_number,mapping,width,bounds)
+                elif parsed and inherited:
+                    current=(page.page_number,inherited,old_width,bounds)
+                else:
+                    current=None
+            previous=current
     if len({r[1] for r in rows})!=len(rows):
         return []
     return rows
