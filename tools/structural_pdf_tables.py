@@ -110,3 +110,20 @@ def structural_rows(path):
     if len({r[1] for r in rows})!=len(rows):
         return []
     return rows
+
+
+def pymupdf_rows(path):
+    """Independent text-aligned table detection; require explicit headers."""
+    import pymupdf
+    rows=[]
+    with pymupdf.open(path) as pdf:
+        for page in pdf:
+            for table in page.find_tables(vertical_strategy='text', horizontal_strategy='text').tables:
+                cells=table.extract()
+                if not any(columns(row) for row in cells if row):
+                    continue
+                parsed=parse_table(cells,page.number+1)
+                if not parsed:
+                    return []
+                rows.extend(parsed)
+    return rows if len({row[1] for row in rows})==len(rows) else []
