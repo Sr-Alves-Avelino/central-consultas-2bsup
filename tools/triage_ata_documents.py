@@ -17,12 +17,13 @@ from d1_import import D1, ROOT
 from d1_progressive import Meter
 from inspect_pending_atas import ReadOnly
 from investigate_ata_documents import investigate
+from pdf_table_geometry import signed_rows, ocr_pages
 from recover_reviewed_ata import recover_live, supplier_name, verified_catalogue_code
 from refresh_federal import NEW_END, NEW_PENDING, NEW_START, pncp
 from refresh_own import ID, SourceError, today
 
 DOCS = ROOT / 'docs/recuperacao-individual'
-READER_VERSION = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+READER_VERSION = hashlib.sha256(Path(__file__).read_bytes() + Path(__file__).with_name('pdf_table_geometry.py').read_bytes()).hexdigest()
 REUSABLE_TABLE_ISSUES = {
     'no_item_rows_recognized', 'repeated_item_numbers',
     'table_exceeds_supported_item_count', 'unreconciled_document_total',
@@ -454,6 +455,17 @@ def locality_table_evidence(text, header, purchase, base, fetch, stop):
 
 def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=None):
     if report['status'] != 'official_document_accessible':
+        docs = report.get('documents', [])
+        if report['status'] == 'needs_document_or_ocr_review' and len(docs) == 1 and not stop.is_set():
+            doc = docs[0]
+            if doc.get('pages', 0) > 0:
+                pages = ocr_pages(scratch / f"document-{doc['sequence']}.pdf", doc['pages'])
+                if pages:
+                    text = '\f'.join(pages)
+                    return dict(status='needs_document_or_ocr_review', ocrPages=len(pages),
+                                ocrRecognizedRows=len(item_rows(text)),
+                                ocrAdhesionPages=clause_pages(text, POSITIVE),
+                                documentSHA256=doc['sha256'])
         return dict(status=report['status'], errorCode=report.get('errorCode'))
     ident = report['pncp']
     metadata = json.loads((scratch / 'ata.json').read_text())
@@ -521,6 +533,21 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=No
         rows = maximum_split_rows(text, maximum_header)
     else:
         rows = item_rows(text)
+    extraction = None
+    geometric_supplier = None
+    if not structured:
+        registered = list(REGISTERED_SECTION.finditer(text))
+        totals = document_totals(text)
+        if len(registered) == len(totals) == 1 and (reserve := RESERVE_SECTION.search(text, registered[0].end())):
+            amount = Decimal(totals[0].replace('.', '').replace(',', '.'))
+            signed = text[registered[0].end():reserve.start()]
+            suppliers = set(CNPJ.findall(signed))
+            current_total = sum(row[4] for row in rows if row[4] is not None)
+            if len(suppliers) == 1 and (current_total != amount or any(row[4] is None for row in rows)):
+                geometry, extraction = signed_rows(scratch / f"document-{doc['sequence']}.pdf", amount)
+                if geometry:
+                    geometric_supplier = re.sub(r'\D', '', suppliers.pop())
+                    rows = geometry
     numbers = {row[1] for row in rows}
     if not 1 <= len(rows) <= 20 or len(numbers) != len(rows):
         if not rows:
@@ -532,6 +559,8 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=No
         return dict(status='item_table_review_required', tableIssue=issue,
                     recognizedRows=len(rows), adhesionPages=positive, documentSHA256=doc['sha256'])
     evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'])
+    if extraction:
+        evidence['tableExtraction'] = extraction
     if any(q <= 0 or price <= 0 or (total is not None and q * price != total)
            for _, _, q, price, total in rows):
         return dict(status='document_values_review_required', **evidence)
@@ -559,8 +588,8 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=No
         if len(supplier_documents) != 1:
             return dict(status='item_table_review_required', tableIssue='signed_supplier_not_identified', **evidence)
         documents = {re.sub(r'\D', '', supplier_documents[0])}
-    if wrapped_supplier:
-        documents = {wrapped_supplier}
+    if geometric_supplier or wrapped_supplier:
+        documents = {geometric_supplier or wrapped_supplier}
     supplier_by_item={int(match['item']):cnpj for _,match,cnpj in structured}
     matched = []
     suppliers = set()
