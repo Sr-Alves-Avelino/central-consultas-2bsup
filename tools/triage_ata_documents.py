@@ -881,6 +881,37 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
                                      requiresFurtherValidation=True))
 
 
+def candidate_validation(case):
+    """Evaluate evidence without treating a candidate as a reviewed manifest."""
+    if case.get('status') != 'cross_checked_candidate':
+        return None
+    rows = case.get('matchedItems') or [case]
+    gate = case.get('publicationGate') or {}
+    blockers = []
+    if gate.get('completeSignedItemListConfirmed') is not True:
+        blockers.append('signed_item_scope_unconfirmed')
+    if not rows or any(row.get('explicitItemAdhesion') is not True for row in rows):
+        blockers.append('item_adhesion_unconfirmed')
+    try:
+        numbers = [row['item'] for row in rows]
+        if len(set(numbers)) != len(numbers):
+            raise ValueError('duplicate')
+        amounts = [(Decimal(row['registeredQuantity']), Decimal(row['unitPrice']),
+                    Decimal(row['lineTotal'])) for row in rows]
+        if any(not all(v.is_finite() and v > 0 for v in values)
+               or values[0] * values[1] != values[2] for values in amounts):
+            raise ValueError('invalid amounts')
+        total = Decimal(str(case['documentTotal']).replace('.', '').replace(',', '.'))
+        if sum(v[2] for v in amounts) != total:
+            raise ValueError('total mismatch')
+    except (KeyError, TypeError, ValueError, InvalidOperation):
+        blockers.append('document_total_unconfirmed')
+    if not case.get('documentSHA256'):
+        blockers.append('document_fingerprint_missing')
+    return dict(status='blocked' if blockers else 'requires_live_publication_validation',
+                blockers=blockers, remoteWrites=0)
+
+
 def review_case(ident, destination, stop, reviewed):
     report = investigate(ident, destination, stop)
     scratch = destination / ident.replace('/', '_')
@@ -892,6 +923,9 @@ def review_case(ident, destination, stop, reviewed):
         result = dict(status='source_error', errorCode=error.code, retryAt=error.retry_at)
     except (OSError, ValueError, KeyError, TypeError, InvalidOperation):
         result = dict(status='document_data_review_required')
+    validation = candidate_validation(result)
+    if validation is not None:
+        result['candidateValidation'] = validation
     return dict(pncp=ident, documents=report.get('documents', []), **result)
 
 
