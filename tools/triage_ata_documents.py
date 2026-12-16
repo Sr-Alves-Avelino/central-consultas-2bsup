@@ -845,7 +845,11 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
             or details.get('temResultado') is not True or match is None):
             return dict(status='homologation_review_required', item=item, itemPage=page, **evidence)
         suppliers.add(match['niFornecedor'])
-        matched.append(dict(item=item,itemPage=page,pncpCatalogueCode=verified_catalogue_code(details) or None))
+        matched.append(dict(item=item,itemPage=page,pncpCatalogueCode=verified_catalogue_code(details) or None,
+                            registeredQuantity=str(quantity), unitPrice=str(price), lineTotal=str(quantity * price),
+                            supplierDocument=match['niFornecedor'],
+                            supplierName=match['nomeRazaoSocialFornecedor'],
+                            explicitItemAdhesion=(supplier_by_item.get(item) == match['niFornecedor']) if structured else None))
     if len(suppliers)!=1:
         return dict(status='item_table_review_required', recognizedRows=len(rows),
                     tableIssue='multiple_suppliers', **evidence)
@@ -870,7 +874,11 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
                 row['verifiedCatalogueCode']=codes[row['item']]
         return dict(status='reviewed_case_reproduced', **evidence)
     # Extraction identifies candidates and still requires review of the signed scope.
-    return dict(status='cross_checked_candidate', **evidence)
+    return dict(status='cross_checked_candidate', **evidence,
+                publicationGate=dict(completeSignedItemListConfirmed=False,
+                                     explicitItemAdhesionConfirmed=bool(structured),
+                                     documentTotalConfirmed=bool(evidence.get('documentTotal')),
+                                     requiresFurtherValidation=True))
 
 
 def review_case(ident, destination, stop, reviewed):
