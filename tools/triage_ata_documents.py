@@ -708,6 +708,22 @@ def discrepancy_item_evidence(rows, difference, base, fetch, stop):
                 situation=situation if isinstance(situation, str) else None)
 
 
+def explicit_scope_evidence(structured, rows, text):
+    """Only an explicit ata-wide total can support completeness of parsed rows."""
+    if not structured or not rows:
+        return False
+    ids = [int(match['item']) for _, match, _ in structured]
+    if len(ids) != len(set(ids)) or set(ids) != {row[1] for row in rows}:
+        return False
+    if any(match['permission'].lower() != 'sim' for _, match, _ in structured):
+        return False
+    totals = ATA_TOTAL.findall(text)
+    if len(totals) != 1 or any(row[4] is None or row[4] <= 0 for row in rows):
+        return False
+    total = Decimal(totals[0].replace('.', '').replace(',', '.'))
+    return total == sum(row[4] for row in rows) and total > 0
+
+
 def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     if report['status'] != 'official_document_accessible':
         return dict(status=report['status'], errorCode=report.get('errorCode'),
@@ -873,9 +889,12 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
             for row in matched:
                 row['verifiedCatalogueCode']=codes[row['item']]
         return dict(status='reviewed_case_reproduced', **evidence)
-    # Extraction identifies candidates and still requires review of the signed scope.
+    scope_confirmed = explicit_scope_evidence(structured, rows, text)
+    if scope_confirmed:
+        evidence['documentTotal'] = ATA_TOTAL.findall(text)[0]
+    # A reconciled explicit table is evidence, not authorization to write.
     return dict(status='cross_checked_candidate', **evidence,
-                publicationGate=dict(completeSignedItemListConfirmed=False,
+                publicationGate=dict(completeSignedItemListConfirmed=scope_confirmed,
                                      explicitItemAdhesionConfirmed=bool(structured),
                                      documentTotalConfirmed=bool(evidence.get('documentTotal')),
                                      requiresFurtherValidation=True))
@@ -906,7 +925,7 @@ def candidate_validation(case):
             raise ValueError('total mismatch')
     except (KeyError, TypeError, ValueError, InvalidOperation):
         blockers.append('document_total_unconfirmed')
-    if not case.get('documentSHA256'):
+    if not re.fullmatch(r'[0-9a-f]{64}', str(case.get('documentSHA256') or '')):
         blockers.append('document_fingerprint_missing')
     return dict(status='blocked' if blockers else 'requires_live_publication_validation',
                 blockers=blockers, remoteWrites=0)
