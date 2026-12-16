@@ -32,6 +32,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends poppler-utils
+          python -m pip install pdfplumber==0.11.8
       - name: Reconsultar casos sem gravar no catálogo
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
