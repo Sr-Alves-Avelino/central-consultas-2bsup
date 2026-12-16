@@ -19,7 +19,7 @@ registrado de R$ 379.720,00. Oito itens ficaram sem CATMAT confirmado.
 Os dez estavam ausentes do D1. A repetição em SQLite preservou os
 itens com zero duplicidades. Foram planejados 65 comandos SQL para o
 catálogo. A simulação levou 37,13 segundos, leu 1.612 linhas do D1 e
-fez zero gravações. A inclusão aguarda autorização.
+fez zero gravações.
 
 O checkpoint lido registrava 37 atas e 60 itens incluídos, com 536
 pendências. Nos 12 casos que já haviam ficado pendentes na amostra
@@ -28,3 +28,12 @@ identificado, quatro sem colunas identificadas, dois sem fornecedor
 único na seção e um sem número de item identificado.
 
 [Simulação do lote](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/49838778997)
+
+## Inclusão em produção em 16/12/2026
+
+A publicação autorizada incluiu e conferiu cinco atas e dez itens no D1.
+Oito itens ficaram sem CATMAT confirmado. A reconsulta de todas as atas
+retornou zero itens novos. As transações principais reportaram 151
+linhas gravadas.
+
+[Execução de produção](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/49841788300)
