@@ -426,6 +426,14 @@ class TriageDocumentTests(unittest.TestCase):
         self.assertEqual(r['status'], 'permission_conflict_or_restriction')
         self.assertEqual(self.calls, [])
 
+    def test_link_to_education_ministry_restricts_adhesion(self):
+        result = self.classify(
+            'Os órgãos e entidades vinculados ao Ministério da Educação que não participaram '
+            'do procedimento de IRP poderão aderir à ata de registro de preços na condição '
+            'de não participantes.\f' + TABLE)
+        self.assertEqual(result['status'], 'permission_conflict_or_restriction')
+        self.assertEqual(self.calls, [])
+
     def test_wrong_supplier_or_value_stays_in_review(self):
         self.result['valorUnitarioHomologado'] = '500'
         r = self.classify('Casa Mix Ltda. 37.429.301/0001-45\n'+ADHESION+'\f'+TABLE)

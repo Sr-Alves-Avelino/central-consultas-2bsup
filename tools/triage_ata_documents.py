@@ -17,6 +17,7 @@ from d1_import import D1, ROOT
 from d1_progressive import Meter
 from inspect_pending_atas import ReadOnly
 from investigate_ata_documents import investigate
+from pdf_table_geometry import ocr_pages, signed_rows
 from recover_reviewed_ata import recover_live
 from refresh_federal import NEW_END, NEW_PENDING, NEW_START, pncp
 from refresh_own import ID, SourceError, today
@@ -29,7 +30,9 @@ POSITIVE = re.compile(
 NEGATIVE = re.compile(
     r'não (?:será admitida|será permitida|se admite) a adesão'
     r'|(?:é|fica) vedada a adesão'
-    r'|somente será permitida a adesão posterior', re.I)
+    r'|somente será permitida a adesão posterior'
+    r'|vinculad[oa]s ao Ministério da Educação que não participaram do procedimento de IRP poderão aderir',
+    re.I)
 CNPJ = re.compile(r'\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b')
 MONEY = r'(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2,4}'
 ITEM_ROW = re.compile(
@@ -89,7 +92,17 @@ BRAND_TOTAL_HEADER = re.compile(
     r'Marca +Valor *\n *Item +Unid\. +Especificações +Quant +Valor Total *\n *Modelo +Unitário', re.I)
 DOCUMENT_TOTAL = re.compile(
     rf'^ *(?:Total:|Total da ata[ .…:]*|(?:Valor )?total do fornecedor[ :.]*) *R\$ *({MONEY}) *$', re.M | re.I)
-MANAGING_BODY_SECTION = re.compile(r'^ *3\. *ÓRGÃO\(S\) GERENCIADOR', re.M | re.I)
+ALTERNATIVE_ATA_TOTAL = re.compile(
+    rf'(?<![^\n\f]) *Valor total(?: registrado nesta ata| da ata)? *:? *R\$ *'
+    rf'({MONEY})(?: +\([^\n()]+\))?[ \u200b]*$', re.M | re.I)
+DECIMAL_INTEGER_HEADER = re.compile(
+    r'^ *Item +(?:Descrição +)?(?:Marca/Modelo +)?Un +Qnt +Valor Unitário +Valor Total *$'
+    r'|^ +Descrição +Valor *\n^ *Item +Marca/Modelo +Un +Qnt +Valor Total *\n'
+    r'^ +(?:Detalha +)?Unitário', re.M | re.I)
+DECIMAL_INTEGER_ROW = re.compile(
+    rf'^ *(?P<item>\d{{1,5}}) {{2,}}.*? {{2,}}(?P<decimal_quantity>\d+\.0{{1,2}}) +'
+    rf'R\$ *(?P<price>{MONEY}) +R\$ *(?P<total>{MONEY}) *$')
+MANAGING_BODY_SECTION = re.compile(r'(?<![^\n\f]) *3\. *ÓRGÃO(?:\(S\))? GERENCIADOR', re.M | re.I)
 BARE_TOTAL = re.compile(rf'^ *TOTAL {{2,}}R\$ *({MONEY}) *$', re.M | re.I)
 GROUPED_TABLE_HEADER = re.compile(
     r'Descrição/identificação +Marca/ Fabricante +Unid +Qtd +Valor +Valor Total *\n'
@@ -169,7 +182,23 @@ DIRECT_GRID_ROW = re.compile(
     rf'^ *(?P<item>\d{{1,5}}) +[^\n]+? {{2,}}(?P<quantity>{QUANTITY}) {{2,}}'
     rf'(?:R\$ *)?(?P<price>{MONEY}) {{2,}}(?:R\$ *)?(?P<total>{MONEY})'
     r'(?: {2,}\d+ +(?:dias|meses|anos))? *$', re.I)
+MAXIMUM_SPLIT_HEADER = re.compile(
+    r'^ +(?P<item>Item) *\n^ +Marca/ +Quantidade +Valor *\n'
+    r'^ +do +Descrição +Unidade +Valor Total *\n'
+    r'^ +Modelo +Máxima +Unitário *\n^ +TR *$', re.M | re.I)
+MAXIMUM_SPLIT_PRICES = re.compile(rf'R\$ *({MONEY}) +R\$ *({MONEY}) *$')
+
+
+REQUESTING_UNIT_HEADER = re.compile(
+    r'^ +UNIDADE +(?P<quantity>QUANTIDADE) +VALOR +VALOR *\n'
+    r'^ +(?P<item>ITEM) +DESCRIÇÃO +DE *\n'
+    r'^ +REQUISITANTE +TOTAL +UNITÁRIO +TOTAL *\n'
+    r'^ +FORNECIMENTO *$', re.M | re.I)
+REQUESTING_UNIT_PRICES = re.compile(rf'R\$ +({MONEY}) +R\$ +({MONEY}) *$', re.M)
+
+
 TABLE_LAYOUTS = (
+    (DECIMAL_INTEGER_HEADER, DECIMAL_INTEGER_ROW),
     (DECIMAL_GLOBAL_HEADER, DECIMAL_GLOBAL_ROW),
     (WRAPPED_UNIT_PRICE_HEADER, WRAPPED_UNIT_PRICE_ROW),
     (re.compile(r'QT Total[^\n]*\n[^\n]*Unitário[^\n]*Valor', re.I), PRICE_BEFORE_QUANTITY),
@@ -417,6 +446,104 @@ def item_rows(text):
         total = (Decimal(match['total'].replace('.', '').replace(',', '.'))
                  if fields.get('total') else None)
         rows.append((page,item,quantity,price,total))
+    return rows
+
+
+def document_totals(text):
+    """Avoid interpreting a total from an annex or a proposal as the signed total."""
+    registered = list(REGISTERED_SECTION.finditer(text))
+    if section := signed_price_section(text):
+        totals = signed_section_totals(section)
+        if totals:
+            return totals
+    return DOCUMENT_TOTAL.findall(text)
+
+
+def signed_price_section(text):
+    registered = list(REGISTERED_SECTION.finditer(text))
+    if len(registered) != 1:
+        return None
+    start = registered[0].end()
+    ends = [match.start() for pattern in (RESERVE_SECTION, MANAGING_BODY_SECTION)
+            if (match := pattern.search(text, start))]
+    return text[start:min(ends)] if ends else None
+
+
+def signed_section_totals(section):
+    return (DOCUMENT_TOTAL.findall(section) + ALTERNATIVE_ATA_TOTAL.findall(section)
+            + re.findall(rf'(?<![^\n\f]) *TOTAL +R\$ *({MONEY}) *$', section, re.M | re.I))
+
+
+def maximum_split_rows(text, header):
+    end = RESERVE_SECTION.search(text, header.end())
+    if not end:
+        return []
+    table = text[header.end():end.start()]
+    if len(document_totals(text)) != 1:
+        return []
+    item_column = header.start('item') - header.start()
+    item_prefix = re.compile(rf'^ {{{max(1, item_column - 2)},{item_column + 5}}}(\d{{1,5}})(?: {{2,}}| *$)')
+    rows = []
+    for page, part in enumerate(table.split('\f'), text.count('\f', 0, header.end()) + 1):
+        lines = part.splitlines()
+        numbers = {index: int(match[1]) for index, line in enumerate(lines)
+                   if (match := item_prefix.match(line))}
+        used = set()
+        for index, line in enumerate(lines):
+            prices = MAXIMUM_SPLIT_PRICES.search(line)
+            if not prices:
+                continue
+            source_index = index if index in numbers else index + 1
+            if source_index not in numbers or source_index in used:
+                return []
+            price, total = (Decimal(value.replace('.', '').replace(',', '.')) for value in prices.groups())
+            if price <= 0 or total <= 0 or total % price:
+                return []
+            quantity = total // price
+            quantity_line = line[:prices.start()] if source_index == index else lines[source_index]
+            if not (printed := re.search(rf' +({QUANTITY}) *$', quantity_line)):
+                return []
+            if Decimal(printed[1].replace('.', '')) != quantity:
+                return []
+            rows.append((page, numbers[source_index], quantity, price, total))
+            used.add(source_index)
+        if used != set(numbers):
+            return []
+    return rows
+
+
+def requesting_unit_rows(text, header):
+    """Read each signed row across page breaks, stopping before reserve tables."""
+    end = RESERVE_SECTION.search(text, header.end())
+    if not end:
+        return []
+    table = text[header.end():end.start()]
+    item_column = header.start('item') - text.rfind('\n', 0, header.start('item')) - 1
+    quantity_column = header.start('quantity') - header.start()
+    items = list(re.finditer(rf'(?<![^\n\f]) {{{item_column},{item_column + 3}}}(\d{{1,5}})(?= {{2,}}| *$)',
+                            table, re.M))
+    rows = []
+    for index, item in enumerate(items):
+        finish = items[index + 1].start() if index + 1 < len(items) else len(table)
+        segment = table[item.end():finish]
+        prices = list(REQUESTING_UNIT_PRICES.finditer(segment))
+        if len(prices) != 1 or segment.count('R$') != 2:
+            return []
+        price, total = (Decimal(value.replace('.', '').replace(',', '.')) for value in prices[0].groups())
+        if price <= 0 or total <= 0 or total % price:
+            return []
+        quantity = total // price
+        # The calculated quantity must also appear in the printed quantity column.
+        lines = (' ' * (item.end() - item.start()) + segment[:prices[0].start()]).splitlines()
+        quantities = [match[1] for line in lines for match in re.finditer(
+            rf'(?<!\S)({QUANTITY})(?= {{2,}}| *$)', line)
+            if quantity_column - 3 <= match.start() <= quantity_column + 13]
+        if not quantities or any(Decimal(value.replace('.', '')) != quantity for value in quantities):
+            return []
+        page = text.count('\f', 0, header.end() + item.start()) + 1
+        rows.append((page, int(item[1]), quantity, price, total))
+    if table.count('R$') != len(rows) * 2:
+        return []
     return rows
 
 
@@ -710,6 +837,17 @@ def discrepancy_item_evidence(rows, difference, base, fetch, stop):
 
 def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     if report['status'] != 'official_document_accessible':
+        docs = report.get('documents', [])
+        if report['status'] == 'needs_document_or_ocr_review' and len(docs) == 1 and not stop.is_set():
+            doc = docs[0]
+            if doc.get('pages', 0) > 0:
+                pages = ocr_pages(scratch / f"document-{doc['sequence']}.pdf", doc['pages'])
+                if pages:
+                    text = '\f'.join(pages)
+                    return dict(status='needs_document_or_ocr_review', ocrPages=len(pages),
+                                ocrRecognizedRows=len(item_rows(text)),
+                                ocrAdhesionPages=clause_pages(text, POSITIVE),
+                                documentSHA256=doc['sha256'])
         return dict(status=report['status'], errorCode=report.get('errorCode'),
                     stage=report.get('stage'), retryAt=report.get('retryAt'))
     ident = report['pncp']
@@ -777,7 +915,41 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     maximum_term_header = not structured and MAXIMUM_TERM_HEADER.search(text.replace('\u200b', ''))
     maximum_term = maximum_term_rows(text) if maximum_term_header else None
     document_rows = wrapped_total or maximum_term
-    rows = document_rows[0] if document_rows else item_rows(text)
+    requesting_header = not structured and not document_rows and REQUESTING_UNIT_HEADER.search(text)
+    maximum_header = not structured and not document_rows and MAXIMUM_SPLIT_HEADER.search(text)
+    if document_rows:
+        rows = document_rows[0]
+    elif requesting_header:
+        rows = requesting_unit_rows(text, requesting_header)
+    elif maximum_header:
+        rows = maximum_split_rows(text, maximum_header)
+    else:
+        rows = item_rows(text)
+    extraction = None
+    geometric_supplier = None
+    table_diagnostics = []
+    if not structured and not document_rows and (section := signed_price_section(text)):
+        totals = signed_section_totals(section)
+        amount = Decimal(totals[0].replace('.', '').replace(',', '.')) if len(totals) == 1 else None
+        suppliers = set(CNPJ.findall(section))
+        current_total = sum(row[4] for row in rows if row[4] is not None)
+        if not rows or current_total != amount or any(row[4] is None for row in rows):
+            if len(suppliers) != 1:
+                table_diagnostics.append(dict(field='supplier', reason='signed_supplier_not_identified'))
+            if amount is None:
+                table_diagnostics.append(dict(field='documentTotal', reason='unique_total_not_identified'))
+            if len(suppliers) == 1:
+                geometry, extraction = signed_rows(scratch / f"document-{doc['sequence']}.pdf",
+                                                   amount, table_diagnostics)
+                if geometry:
+                    geometric_supplier = re.sub(r'\D', '', suppliers.pop())
+                    rows = geometry
+    evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'])
+    if extraction:
+        evidence['tableExtraction'] = extraction
+    elif table_diagnostics:
+        evidence['tableDiagnostics'] = table_diagnostics[:30]
+
     if maximum_term_header and maximum_term is None and not rows:
         return dict(status='item_table_review_required', tableIssue='maximum_term_evidence_incomplete',
                     adhesionPages=positive, documentSHA256=doc['sha256'])
@@ -785,22 +957,21 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     if not rows or len(numbers) != len(rows):
         issue = 'no_recognized_rows' if not rows else 'repeated_item_number'
         return dict(status='item_table_review_required', recognizedRows=len(rows), tableIssue=issue,
-                    adhesionPages=positive, documentSHA256=doc['sha256'])
-    evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'])
+                    **evidence)
     if any(q <= 0 or price <= 0 or (total is not None and q * price != total)
            for _, _, q, price, total in rows):
         return dict(status='document_values_review_required', **evidence)
     brand_table = BRAND_TOTAL_HEADER.search(text)
     wrapped_header = WRAPPED_UNIT_PRICE_HEADER.search(text)
-    totals = [wrapped_total[1]] if wrapped_total else DOCUMENT_TOTAL.findall(text)
+    totals = [wrapped_total[1]] if wrapped_total else document_totals(text)
     wrapped_supplier = wrapped_table_supplier(text, rows) if wrapped_header and not totals and not structured else None
     if wrapped_supplier or maximum_term:
         evidence['documentTotal'] = None
-    elif (len(rows) > 1 or wrapped_header or brand_table or wrapped_total or maximum_term_header
+    elif not requesting_header and (len(rows) > 1 or totals or maximum_header or wrapped_header or brand_table or wrapped_total or maximum_term_header
           or any(pattern.search(text) for pattern in (SPLIT_MAXIMUM_HEADER, MATERIAL_GRID_HEADER, CATMAT_GRID_HEADER, DIRECT_GRID_HEADER,
                                                       MINIMUM_MAXIMUM_HEADER, DECIMAL_GLOBAL_HEADER))):
         bare_total_header = brand_table or SPLIT_MAXIMUM_HEADER.search(text)
-        if bare_total_header and (section := MANAGING_BODY_SECTION.search(text, bare_total_header.end())):
+        if bare_total_header and not totals and (section := MANAGING_BODY_SECTION.search(text, bare_total_header.end())):
             totals += BARE_TOTAL.findall(text, bare_total_header.end(), section.start())
         line_totals = [row[4] for row in rows]
         if len(totals) != 1 or any(total is None for total in line_totals):
@@ -822,7 +993,17 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
                     tableIssue='row_limit_exceeded', **evidence)
     documents = {re.sub(r'\D', '', match) for match in CNPJ.findall(text)}
     documents.update(cnpj for _,_,cnpj in structured)
-    if wrapped_total:
+    if geometric_supplier:
+        documents = {geometric_supplier}
+    elif signed_header := requesting_header or maximum_header:
+        registered = list(REGISTERED_SECTION.finditer(text, 0, signed_header.start()))
+        if len(registered) != 1:
+            return dict(status='item_table_review_required', tableIssue='signed_supplier_not_identified', **evidence)
+        supplier_documents = CNPJ.findall(text, registered[0].end(), signed_header.start())
+        if len(supplier_documents) != 1:
+            return dict(status='item_table_review_required', tableIssue='signed_supplier_not_identified', **evidence)
+        documents = {re.sub(r'\D', '', supplier_documents[0])}
+    elif wrapped_total:
         documents = {wrapped_total[2]}
     elif maximum_term:
         documents = {maximum_term[1]}
@@ -853,7 +1034,7 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
         evidence.update(matched[0])
     else:
         evidence['matchedItems']=matched
-    if wrapped_supplier or maximum_term:
+    if wrapped_supplier or maximum_term or requesting_header:
         return dict(status='cross_checked_without_document_total', **evidence)
     manifest = reviewed.get(ident)
     if (manifest and manifest['ataDocument']['sha256'] == doc['sha256']
@@ -920,7 +1101,10 @@ def main():
         if value.get('reviewedCompleteItemList') is True:
             reviewed[value['pncp']] = value
     controls = ('00509968000148-1-003652/2026-000001', '11806275000133-1-000068/2026-000002',
-                '00394544000185-1-002228/2026-000002')
+                '00394544000185-1-002228/2026-000002', '33781055000135-1-001432/2026-000001',
+                '03277610000125-1-000399/2026-000007', '00394452000103-1-023183/2026-000009',
+                '00394502000144-1-013791/2026-000002', '75101873000190-1-000542/2026-000039',
+                '00394452000103-1-020669/2026-000004')
     if args.ata:
         if args.control_only or not all(ID.fullmatch(ident) for ident in args.ata):
             parser.error('Identificadores PNCP inválidos ou combinados com --control-only')
