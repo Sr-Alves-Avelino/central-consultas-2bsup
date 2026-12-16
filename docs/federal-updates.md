@@ -146,3 +146,26 @@ Se a varredura terminar e a fila tiver apenas casos esperando revisão
 documental, o coletor informa `document_review_required`. A carga
 continua incompleta e os registros da fila ficam preservados. Os logs
 informam posição, tamanho da página e se a etapa foi um reexame.
+
+### Triagem comum e conferência pós-carga
+
+O agendamento das 03h de Brasília, os modos manuais da atualização
+diária e as retomadas federais chamam o workflow reutilizável de
+triagem. As etapas documentais do workflow consultam o D1 em leitura.
+A triagem reaproveita falhas determinísticas de extração quando a versão
+do leitor e o hash do documento coincidem. Mudanças nos metadados de
+elegibilidade são verificadas antes de reutilizar a classificação.
+
+O relatório do GitHub Actions inclui o diagnóstico de PDFs e a conferência
+das 25 recuperações documentais mais recentes. Para diagnosticar uma
+amostra sem consultar o D1, acione `inspect-pending-atas.yml` com
+`control_only`. Para conferir apenas os itens já gravados, use
+`verify_only`. As rotinas de retomada e conciliação são disparadas
+manualmente para evitar iniciar gravações durante a publicação de código.
+
+A recuperação documental exige permissão confirmada por item, revisão
+integral da lista e evidência do documento. Quantidade registrada e
+unidade ficam nas evidências da ata. Nas gravações individuais e em
+lote, um código oficial complementa um código ausente. Um código válido
+existente é preservado diante de ausência ou divergência na fonte.
+Divergências são registradas uma vez em `catalog-code-conflict:`.

@@ -22,7 +22,7 @@ export function filtersOf(input:any):Filters{
  if(extra.minPrice&&extra.maxPrice&&Number(extra.minPrice)>Number(extra.maxPrice))throw Error('O preço mínimo deve ser menor ou igual ao máximo.');
 
  if(f.uasg&&!/^\d{6}$/.test(f.uasg))throw Error('A UASG deve ter seis dígitos.');
- if(f.code&&!/^\d{1,10}$/.test(f.code))throw Error('Informe um CATMAT/CATSER numérico.');
+ if(f.code&&(!/^\d{1,10}$/.test(f.code)||Number(f.code)<1))throw Error('Informe um CATMAT/CATSER válido.');
  if(f.text&&(f.text.length<3||f.text.length>160))throw Error('Use de 3 a 160 caracteres no objeto/descrição.');
  if(!['','Material','Servico'].includes(f.kind))throw Error('Tipo de item inválido.');
  return {...f,...Object.fromEntries(Object.entries(extra).filter(([,value])=>value!==''))};

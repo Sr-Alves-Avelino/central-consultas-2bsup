@@ -1,6 +1,10 @@
 name: Analisar erros individuais de atas
 on:
   workflow_call:
+    inputs:
+      document_triage:
+        type: boolean
+        default: true
     secrets:
       CLOUDFLARE_API_TOKEN:
         required: true
@@ -9,6 +13,10 @@ on:
     paths: ['tools/inspect_pending_atas.py']
   workflow_dispatch:
     inputs:
+      verify_only:
+        description: Conferir apenas inclusões documentais recentes no D1
+        type: boolean
+        default: false
       control_only:
         description: Exercitar os formatos de PDF em uma amostra fixa sem acesso ao D1
         type: boolean
@@ -32,24 +40,50 @@ jobs:
         with:
           python-version: '3.12'
       - name: Instalar extrator de PDF
-        if: github.event_name == 'schedule' || inputs.document_triage == true || inputs.control_only == true
+        if: inputs.document_triage || inputs.control_only
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-por
           python -m pip install pdfplumber==0.11.9
+      - name: Recuperar relatório anterior da triagem
+        if: inputs.document_triage && !inputs.control_only && !inputs.verify_only
+        uses: actions/cache/restore@v4
+        with:
+          path: previous-document-triage.json
+          key: document-triage-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: document-triage-
       - name: Reconsultar casos sem gravar no catálogo
+        shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           if [[ ${{ inputs.control_only == true }} == true ]]; then
             python -u tools/triage_ata_documents.py --report pending-atas-diagnosis.json --control-only
-          elif [[ ${{ github.event_name == 'schedule' || inputs.document_triage == true }} == true ]]; then
-            python -u tools/triage_ata_documents.py --report pending-atas-diagnosis.json
+          elif [[ ${{ inputs.verify_only == true }} == true ]]; then
+            python -u tools/verify_reviewed_catalogue.py | tee reviewed-catalogue-check.jsonl
+          elif [[ ${{ inputs.document_triage == true }} == true ]]; then
+            python -u tools/triage_ata_documents.py --report pending-atas-diagnosis.json \
+              --previous-report previous-document-triage.json
+            cp pending-atas-diagnosis.json previous-document-triage.json
           else
             python -u tools/inspect_pending_atas.py --queue new_atas --limit 1000
           fi
+      - name: Salvar relatório para a próxima rodada
+        if: inputs.document_triage && !inputs.control_only && !inputs.verify_only
+        uses: actions/cache/save@v4
+        with:
+          path: previous-document-triage.json
+          key: document-triage-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Conferir itens e evidências após a carga
+        shell: bash
+        if: inputs.document_triage && !inputs.control_only && !inputs.verify_only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python -u tools/verify_reviewed_catalogue.py | tee reviewed-catalogue-check.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: pending-atas-diagnosis
-          path: pending-atas-diagnosis.json
+          path: |
+            pending-atas-diagnosis.json
+            reviewed-catalogue-check.jsonl

@@ -1,0 +1,45 @@
+{
+  "pncp": "00394452000103-1-022501/2026-000003",
+  "uasg": "160168",
+  "ata": "384/2026",
+  "purchase": "84",
+  "purchaseYear": "2026",
+  "supplierDocument": "13430441000175",
+  "supplierName": "GERAES DIAGNOSTICA LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/3/arquivos/1",
+    "sha256": "635d5bcfd024af5d5a89ac0790053e49f10c00c3f6c7f453856813fb4c85ccd9"
+  },
+  "expectedTotal": "12173.00",
+  "items": [
+    {
+      "number": 19,
+      "quantity": "100",
+      "price": "21.78",
+      "total": "2178.00",
+      "unit": "Teste",
+      "description": "Teste qualitativo de anticorpos IgM e IgG para chikungunya por imunocromatografia.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "O item 19 integra a tabela registrada na página 2, abrangida pela cláusula 4.1."
+      }
+    },
+    {
+      "number": 23,
+      "quantity": "50",
+      "price": "199.90",
+      "total": "9995.00",
+      "unit": "Pacote com 100 conjuntos",
+      "description": "Cubetas com misturador para coagulômetro MAXCOAG 1, em pacote com 100 conjuntos.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "O item 23 integra a tabela registrada na página 2, abrangida pela cláusula 4.1."
+      }
+    }
+  ]
+}

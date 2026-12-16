@@ -1,0 +1,31 @@
+{
+  "pncp": "00394452000103-1-022501/2026-000005",
+  "uasg": "160168",
+  "ata": "584/2026",
+  "purchase": "84",
+  "purchaseYear": "2026",
+  "supplierDocument": "09686716000169",
+  "supplierName": "PROCELA PARTICIPACOES LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/22501/atas/5/arquivos/1",
+    "sha256": "7bad6e3123009db23e3547aa3881675d9fb5100d0d206a3ba2081304958d0e45"
+  },
+  "expectedTotal": "3250.00",
+  "items": [
+    {
+      "number": 27,
+      "quantity": "500",
+      "price": "6.50",
+      "total": "3250.00",
+      "unit": "Teste",
+      "description": "Teste rápido qualitativo simultâneo de anticorpos IgG e IgM para rubéola por imunocromatografia.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de",
+        "appliesTo": "A cláusula 4.1 aplica-se ao item 27 da tabela na página 2."
+      }
+    }
+  ]
+}

@@ -103,18 +103,43 @@ def ata_statements(row):
     return [query(f"INSERT INTO atas({','.join(fields)}) VALUES({','.join('?' for _ in fields)}) ON CONFLICT(pncp) DO UPDATE SET {updates} WHERE {differs}", *(row[f] for f in fields))]
 
 
+ITEM_MATCH = """items.ata_id=(SELECT id FROM atas WHERE pncp=?)
+ AND items.item=r.item AND items.supplier_id IN(SELECT id FROM suppliers WHERE document=r.document)"""
+CODE_ENRICHES = "items.code=0 AND r.code>0"
+
+
+def code_conflict_statement(incoming, *params):
+    # Reuse the existing snapshots table. Keep the first observation for each
+    # item, supplier document and pair of codes, even if the supplier is renamed.
+    return query(f"""WITH incoming AS ({incoming})
+      INSERT INTO snapshots(id,payload,checked_at)
+      SELECT 'catalog-code-conflict:' || json_array(a.pncp,r.item,r.document,items.code,r.code),
+        json_object('pncp',a.pncp,'item',r.item,'document',r.document,
+                    'storedCode',items.code,'incomingCode',r.code),
+        strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      FROM incoming r JOIN items ON {ITEM_MATCH}
+      JOIN atas a ON a.id=items.ata_id
+      WHERE items.code>0 AND r.code>0 AND items.code<>r.code
+      ON CONFLICT(id) DO NOTHING""", *params)
+
+
 def item_statements(r):
     # Supplier names are versioned. Match an existing item by supplier document
     # so a name correction changes its FK instead of duplicating the item.
     values = (r["item"], r["code"], r["kind"], r["description"], r["price"])
     return [
         query("INSERT INTO suppliers(document,name) VALUES(?,?) ON CONFLICT(document,name) DO NOTHING", r["document"], r["name"]),
-        query("""UPDATE items SET supplier_id=(SELECT id FROM suppliers WHERE document=? AND name=?),
-         code=?,kind=?,description=?,price=? WHERE ata_id=(SELECT id FROM atas WHERE pncp=?) AND item=?
-         AND supplier_id IN(SELECT id FROM suppliers WHERE document=?)
-         AND (supplier_id IS NOT (SELECT id FROM suppliers WHERE document=? AND name=?)
-              OR code IS NOT ? OR kind IS NOT ? OR description IS NOT ? OR price IS NOT ?)""",
-              r["document"], r["name"], *values[1:], r["pncp"], r["item"], r["document"], r["document"], r["name"], *values[1:]),
+        code_conflict_statement("SELECT ? AS item,? AS document,? AS code",
+                                r["item"], r["document"], r["code"], r["pncp"]),
+        query(f"""WITH incoming(item,code,kind,description,price,document,name) AS (VALUES(?,?,?,?,?,?,?))
+         UPDATE items SET supplier_id=s.id,
+         code=CASE WHEN {CODE_ENRICHES} THEN r.code ELSE items.code END,
+         kind=r.kind,description=r.description,price=r.price
+         FROM incoming r JOIN suppliers s ON s.document=r.document AND s.name=r.name
+         WHERE {ITEM_MATCH}
+         AND (items.supplier_id IS NOT s.id OR ({CODE_ENRICHES})
+              OR items.kind IS NOT r.kind OR items.description IS NOT r.description OR items.price IS NOT r.price)""",
+              *values, r["document"], r["name"], r["pncp"]),
         query("""INSERT INTO items(ata_id,supplier_id,item,code,kind,description,price)
          SELECT a.id,s.id,?,?,?,?,? FROM atas a,suppliers s
          WHERE a.pncp=? AND s.document=? AND s.name=?

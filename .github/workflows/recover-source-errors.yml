@@ -4,9 +4,6 @@
 # Retomada autorizada em 09/12 com a correção do PR #2 e checkpoints preservados.
 name: Consolidar atas novas de outubro a dezembro
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/recover-source-errors.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +11,7 @@ permissions:
 # Checkpoints and data are atomic; preflight below blocks uncertain accounting.
 concurrency:
   group: cloudflare-publication
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   recover:
     if: github.ref == 'refs/heads/main'
@@ -29,8 +26,6 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -44,3 +39,11 @@ jobs:
       - name: Incluir atas ausentes do bloco de 10/10 a 09/12
         if: steps.window.outputs.active == 'true'
         run: python -u tools/initial_load.py --apply
+  document_triage:
+    name: Triar documentos e conferir inclusões em leitura
+    needs: recover
+    uses: ./.github/workflows/inspect-pending-atas.yml
+    with:
+      document_triage: true
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

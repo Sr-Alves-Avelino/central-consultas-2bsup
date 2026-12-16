@@ -1,0 +1,31 @@
+{
+  "pncp": "18621825000199-1-000025/2026-000009",
+  "uasg": "158719",
+  "ata": "16/2026",
+  "purchase": "34",
+  "purchaseYear": "2026",
+  "supplierDocument": "02944432000186",
+  "supplierName": "BIOHNANO CIENTIFICA E HOSPITALAR LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/18621825000199/compras/2026/25/atas/9/arquivos/1",
+    "sha256": "8710b3121cdce0a49777f98b33e8d5884ca7af1b1a18c56857f65b9f97f3c988"
+  },
+  "expectedTotal": "16380.00",
+  "items": [
+    {
+      "number": 4,
+      "quantity": "3",
+      "price": "5460.00",
+      "total": "16380.00",
+      "unit": "Unidade",
+      "description": "Microcentrífuga para até 12 microtubos de 1,5 ou 2 mL, velocidade de 500 a 15.000 RPM.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 3,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 4 listado na tabela registrada, página 1."
+      }
+    }
+  ]
+}

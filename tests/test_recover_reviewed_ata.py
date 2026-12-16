@@ -60,12 +60,74 @@ class RecoverReviewedTests(unittest.TestCase):
     def test_catmat_must_match_the_same_tr_item(self):
         with self.assertRaises(ValueError):self.run_case(text='21 Outra especificação 123456')
 
+    def test_missing_code_and_catalogue_are_accepted(self):
+        self.manifest['items'][0].pop('code')
+        self.manifest.pop('catalogueDocument')
+        result = self.run_case(tr=b'', text='')
+        self.assertEqual(result['normalizedRows'][0]['code'], 0)
+        self.assertIsNone(result['catalogueDocument'])
+
+    def test_informed_code_requires_catalogue_document(self):
+        self.manifest.pop('catalogueDocument')
+        with self.assertRaisesRegex(ValueError, 'Documento de catálogo ausente'):
+            self.run_case(tr=b'', text='')
+
+    def test_same_pncp_item_can_supply_official_catalogue_code(self):
+        self.manifest['items'][0].pop('code')
+        self.manifest.pop('catalogueDocument')
+        self.records[20][0].update(catalogo={'id':1},catalogoCodigoItem='654321')
+        result=self.run_case(tr=b'',text='')
+        self.assertEqual(result['normalizedRows'][0]['code'],654321)
+        self.assertEqual(result['rawRows'][0]['catalogueCodeSource'],'PNCP/catalogoCodigoItem')
+        self.assertIsNone(result['rawRows'][0]['aceitaAdesao'])
+
+    def test_local_catalogue_code_disagreement_is_visible(self):
+        self.records[20][0].update(catalogo={'id':1},catalogoCodigoItem='654321')
+        with self.assertRaisesRegex(ValueError,'Código divergente'):
+            self.run_case()
+
+    def test_live_missing_code_does_not_download_catalogue(self):
+        self.manifest['items'][0]['code'] = 0
+        self.manifest.pop('catalogueDocument')
+        responses = iter([self.permission, *self.records[20]])
+        with patch('recover_reviewed_ata.urllib.request.urlopen') as download, patch('recover_reviewed_ata.today',return_value='2026-12-09'):
+            download.return_value.__enter__.return_value.read.return_value = ATA
+            result = recover_live(self.manifest, lambda *_: next(responses))
+        download.assert_called_once_with(self.manifest['ataDocument']['url'], timeout=45)
+        self.assertEqual(result['normalizedRows'][0]['code'], 0)
+
     def test_partial_or_unreviewed_manifest_is_rejected(self):
         self.manifest['reviewedCompleteItemList']=False
         with self.assertRaises(ValueError):self.run_case()
         self.manifest['reviewedCompleteItemList']=True
         self.manifest['items'].append(copy.deepcopy(self.manifest['items'][0]))
         with self.assertRaises(ValueError):self.run_case()
+
+    def test_reviewed_adhesion_requires_cited_page_and_excerpt(self):
+        item=self.manifest['items'][0]
+        item['acceptsAdhesion']=True
+        with self.assertRaisesRegex(ValueError,'Página e trecho'):
+            self.run_case()
+        item['adhesionEvidence']={'page':2,'excerpt':'Admitida adesão ao item 20.'}
+        row,=self.run_case()['rawRows']
+        self.assertTrue(row['aceitaAdesao'])
+        self.assertEqual(row['adhesionEvidence'],item['adhesionEvidence'])
+
+    def test_reviewed_official_supplier_suffix_truncation_preserves_signed_name(self):
+        self.manifest.update(supplierName='Fornecedor LTDA',supplierResultName='Fornecedor LT')
+        self.result['nomeRazaoSocialFornecedor']='Fornecedor LT'
+        self.assertEqual(self.run_case()['rawRows'][0]['nomeRazaoSocialFornecedor'],'Fornecedor LTDA')
+        self.manifest['supplierResultName']='Outro fornecedor LT'
+        with self.assertRaisesRegex(ValueError,'Grafia abreviada'):
+            self.run_case()
+
+    def test_supplier_name_allows_official_accent_variation_only(self):
+        self.manifest['supplierName']='M&A INOVAÇÕES LTDA'
+        self.result['nomeRazaoSocialFornecedor']='M&A INOVACOES LTDA'
+        self.assertEqual(self.run_case()['normalizedRows'][0]['name'],'M&A INOVAÇÕES LTDA')
+        self.result['nomeRazaoSocialFornecedor']='M&A INOVACOES S/A'
+        with self.assertRaisesRegex(ValueError,'Razão social divergente'):
+            self.run_case()
 
     def test_current_eligibility_is_required(self):
         original=copy.deepcopy(self.permission)

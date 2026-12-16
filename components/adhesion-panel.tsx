@@ -2,6 +2,7 @@ import StateFilter from './state-filter';
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {Search,ExternalLink} from 'lucide-react';
+import {catalogueCodeLabel} from '../lib/purchase-display';
 import VerifyAta from './verify-ata';
 const date=(v:string)=>v?new Date(v.length===10?v+'T12:00:00':v).toLocaleString('pt-BR',v.length===10?{dateStyle:'short'}:{dateStyle:'short',timeStyle:'short'}):'Não informada';
 const money=(v:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:4}).format(v||0);
@@ -70,7 +71,7 @@ export default function AdhesionPanel(){
     <div className="card-top"><span className="badge">ACEITA ADESÃO</span><span>Ata {r.numeroAtaRegistroPreco} · Item {Number(r.numeroItem)}</span></div>
     <h3>{r.descricaoItem}</h3><p>{r.nomeUnidadeGerenciadora||'Unidade gerenciadora'} · UASG {r.codigoUnidadeGerenciadora}</p>
     <div className="facts"><span>Preço unitário<strong>{money(r.valorUnitario)}</strong></span><span>Fim da vigência<strong>{date(r.dataVigenciaFinal)}</strong></span></div>
-    <details className="adhesion-details"><summary>Fornecedor e dados da ata</summary><p>{r.nomeRazaoSocialFornecedor} · {r.niFornecedor}</p><p>Pregão / compra {r.numeroCompra}/{r.anoCompra} · {r.tipoItem==='Servico'?'CATSER':'CATMAT'} {r.codigoItem}</p>{r.objeto&&<p>Objeto: {r.objeto}</p>}<p>Atualização da ata no PNCP: {date(r.adesaoAtualizadaEm)}</p><p>Possibilidade de adesão consultada em: {date(r.adesaoConsultadaEm)}</p><p>Confira a especificação e as condições da ata no documento oficial.</p></details>
+    <details className="adhesion-details"><summary>Fornecedor e dados da ata</summary><p>{r.nomeRazaoSocialFornecedor} · {r.niFornecedor}</p><p>Pregão / compra {r.numeroCompra}/{r.anoCompra} · {catalogueCodeLabel(r)}</p>{r.objeto&&<p>Objeto: {r.objeto}</p>}<p>Atualização da ata no PNCP: {date(r.adesaoAtualizadaEm)}</p><p>Possibilidade de adesão consultada em: {date(r.adesaoConsultadaEm)}</p><p>Confira a especificação e as condições da ata no documento oficial.</p></details>
     <VerifyAta id={r.numeroControlePncpAta}/>{official(r)&&<a className="detail" href={official(r)!} target="_blank" rel="noreferrer">Consultar ata no PNCP <ExternalLink size={16}/></a>}
    </article>)}</div>
   </>}
