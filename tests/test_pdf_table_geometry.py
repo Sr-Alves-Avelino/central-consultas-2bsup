@@ -36,3 +36,28 @@ class PdfGeometryTests(unittest.TestCase):
                 conflicting = [(1, 8, Decimal(3), Decimal('4.50'), Decimal('13.50'))]
                 with patch('pdf_table_geometry.grid_item_rows', return_value=conflicting):
                     self.assertEqual(signed_rows(path, Decimal('13.50')), ([], None))
+
+
+class HeaderBlockTests(unittest.TestCase):
+    def test_repeated_header_keeps_item_across_page_break(self):
+        from pdf_table_geometry import header_item_rows
+
+        def line(y, cells):
+            return [(x, y, x + 10, word) for x, word in cells]
+
+        header = [(20, 'Item'), (180, 'Qtd'), (250, 'Unitário'), (325, 'Total')]
+        pages = {
+            1: line(20, header) + line(50, [(20, '24'), (180, '4')]),
+            2: (line(20, header) + line(30, [(250, '5,00'), (325, '20,00')])
+                + line(40, [(80, 'Continuação')])
+                + line(70, [(20, '30'), (180, '2'), (250, '3,00'), (325, '6,00')])),
+        }
+        issues = []
+        rows = header_item_rows(pages, (1, 0), (2, 90), issues)
+        self.assertEqual([(page, item, total) for page, item, _, _, total in rows],
+                         [(1, 24, Decimal('20.00')), (2, 30, Decimal('6.00'))])
+        self.assertEqual(issues, [])
+
+        pages[1] = [word for word in pages[1] if word[3] != '4']
+        self.assertEqual(header_item_rows(pages, (1, 0), (2, 90), issues), [])
+        self.assertIn(dict(page=1, item=24, field='quantity', reason='missing_cell'), issues)

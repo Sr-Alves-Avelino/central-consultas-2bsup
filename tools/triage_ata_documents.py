@@ -106,7 +106,7 @@ DECIMAL_INTEGER_HEADER = re.compile(
 DECIMAL_INTEGER_ROW = re.compile(
     rf'^ *(?P<item>\d{{1,5}}) {{2,}}.*? {{2,}}(?P<decimal_quantity>\d+\.0{{1,2}}) +'
     rf'R\$ *(?P<price>{MONEY}) +R\$ *(?P<total>{MONEY}) *$')
-MANAGING_BODY_SECTION = re.compile(r'^ *3\. *ÓRGÃO\(S\) GERENCIADOR', re.M | re.I)
+MANAGING_BODY_SECTION = re.compile(r'(?<![^\n\f]) *3\. *ÓRGÃO(?:\(S\))? GERENCIADOR', re.M | re.I)
 BARE_TOTAL = re.compile(rf'^ *TOTAL {{2,}}R\$ *({MONEY}) *$', re.M | re.I)
 GROUPED_TABLE_HEADER = re.compile(
     r'Descrição/identificação +Marca/ Fabricante +Unid +Qtd +Valor +Valor Total *\n'
@@ -215,12 +215,26 @@ def item_rows(text):
 def document_totals(text):
     """Avoid interpreting a total from an annex or a proposal as the signed total."""
     registered = list(REGISTERED_SECTION.finditer(text))
-    if len(registered) == 1 and (reserve := RESERVE_SECTION.search(text, registered[0].end())):
-        signed = text[registered[0].end():reserve.start()]
-        totals = DOCUMENT_TOTAL.findall(signed) + ALTERNATIVE_ATA_TOTAL.findall(signed)
+    if section := signed_price_section(text):
+        totals = signed_section_totals(section)
         if totals:
             return totals
     return DOCUMENT_TOTAL.findall(text)
+
+
+def signed_price_section(text):
+    registered = list(REGISTERED_SECTION.finditer(text))
+    if len(registered) != 1:
+        return None
+    start = registered[0].end()
+    ends = [match.start() for pattern in (RESERVE_SECTION, MANAGING_BODY_SECTION)
+            if (match := pattern.search(text, start))]
+    return text[start:min(ends)] if ends else None
+
+
+def signed_section_totals(section):
+    return (DOCUMENT_TOTAL.findall(section) + ALTERNATIVE_ATA_TOTAL.findall(section)
+            + re.findall(rf'(?<![^\n\f]) *TOTAL +R\$ *({MONEY}) *$', section, re.M | re.I))
 
 
 def maximum_split_rows(text, header):
@@ -535,19 +549,28 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=No
         rows = item_rows(text)
     extraction = None
     geometric_supplier = None
-    if not structured:
-        registered = list(REGISTERED_SECTION.finditer(text))
-        totals = document_totals(text)
-        if len(registered) == len(totals) == 1 and (reserve := RESERVE_SECTION.search(text, registered[0].end())):
-            amount = Decimal(totals[0].replace('.', '').replace(',', '.'))
-            signed = text[registered[0].end():reserve.start()]
-            suppliers = set(CNPJ.findall(signed))
-            current_total = sum(row[4] for row in rows if row[4] is not None)
-            if len(suppliers) == 1 and (current_total != amount or any(row[4] is None for row in rows)):
-                geometry, extraction = signed_rows(scratch / f"document-{doc['sequence']}.pdf", amount)
+    table_diagnostics = []
+    if not structured and (section := signed_price_section(text)):
+        totals = signed_section_totals(section)
+        amount = Decimal(totals[0].replace('.', '').replace(',', '.')) if len(totals) == 1 else None
+        suppliers = set(CNPJ.findall(section))
+        current_total = sum(row[4] for row in rows if row[4] is not None)
+        if not rows or current_total != amount or any(row[4] is None for row in rows):
+            if len(suppliers) != 1:
+                table_diagnostics.append(dict(field='supplier', reason='signed_supplier_not_identified'))
+            if amount is None:
+                table_diagnostics.append(dict(field='documentTotal', reason='unique_total_not_identified'))
+            if len(suppliers) == 1:
+                geometry, extraction = signed_rows(scratch / f"document-{doc['sequence']}.pdf",
+                                                   amount, table_diagnostics)
                 if geometry:
                     geometric_supplier = re.sub(r'\D', '', suppliers.pop())
                     rows = geometry
+    evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'])
+    if extraction:
+        evidence['tableExtraction'] = extraction
+    elif table_diagnostics:
+        evidence['tableDiagnostics'] = table_diagnostics[:30]
     numbers = {row[1] for row in rows}
     if not 1 <= len(rows) <= 20 or len(numbers) != len(rows):
         if not rows:
@@ -557,10 +580,7 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=No
         else:
             issue = 'table_exceeds_supported_item_count'
         return dict(status='item_table_review_required', tableIssue=issue,
-                    recognizedRows=len(rows), adhesionPages=positive, documentSHA256=doc['sha256'])
-    evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'])
-    if extraction:
-        evidence['tableExtraction'] = extraction
+                    recognizedRows=len(rows), **evidence)
     if any(q <= 0 or price <= 0 or (total is not None and q * price != total)
            for _, _, q, price, total in rows):
         return dict(status='document_values_review_required', **evidence)
@@ -571,7 +591,7 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=No
     if wrapped_supplier:
         evidence['documentTotal'] = None
     elif not requesting_header and (len(rows) > 1 or totals or wrapped_header or brand_table or maximum_header):
-        if brand_table and (section := MANAGING_BODY_SECTION.search(text, brand_table.end())):
+        if brand_table and not totals and (section := MANAGING_BODY_SECTION.search(text, brand_table.end())):
             totals += BARE_TOTAL.findall(text, brand_table.end(), section.start())
         if (len(totals) != 1 or any(row[4] is None for row in rows)
             or sum(row[4] for row in rows) != Decimal(totals[0].replace('.', '').replace(',', '.'))):

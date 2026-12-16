@@ -1,0 +1,22 @@
+﻿pncp;extracao_conciliada_antes;resultado_atual;metodo_atual;itens_cruzados;diagnostico
+00394452000103-1-020430/2026-000005;;cross_checked_candidate;pdfplumber_grid;17,36,64,107;[]
+00394452000103-1-020936/2026-000023;;item_table_review_required;;;"[{""field"": ""documentTotal"", ""reason"": ""unique_total_not_identified""}, {""page"": 1, ""field"": ""header"", ""reason"": ""columns_not_identified""}]"
+00394452000103-1-021513/2026-000004;pdfplumber_grid;cross_checked_candidate;pdfplumber_grid;38,39;[]
+00394452000103-1-021601/2026-000001;;item_table_review_required;;;"[{""field"": ""documentTotal"", ""reason"": ""unique_total_not_identified""}, {""page"": 2, ""field"": ""item"", ""reason"": ""numbers_not_identified""}]"
+00394452000103-1-022614/2026-000003;;item_table_review_required;;;"[{""page"": 1, ""field"": ""header"", ""reason"": ""columns_not_identified""}]"
+00394452000103-1-024489/2026-000002;;item_table_review_required;;;"[{""field"": ""documentTotal"", ""reason"": ""unique_total_not_identified""}, {""page"": 1, ""field"": ""header"", ""reason"": ""columns_not_identified""}]"
+00394502000144-1-008287/2026-000008;;item_table_review_required;;;"[{""field"": ""supplier"", ""reason"": ""signed_supplier_not_identified""}, {""field"": ""documentTotal"", ""reason"": ""unique_total_not_identified""}]"
+00394502000144-1-011264/2026-000026;;item_table_review_required;;;"[{""field"": ""supplier"", ""reason"": ""signed_supplier_not_identified""}]"
+00394502000144-1-013791/2026-000002;;cross_checked_candidate;poppler_header_blocks;1,2;[]
+00396895000125-1-000452/2026-000001;;item_table_review_required;;;"[{""page"": 1, ""field"": ""header"", ""reason"": ""columns_not_identified""}]"
+00396895000125-1-000452/2026-000002;;item_table_review_required;;;"[{""page"": 1, ""field"": ""header"", ""reason"": ""columns_not_identified""}]"
+00396895000125-1-000452/2026-000003;;item_table_review_required;;;"[{""page"": 1, ""field"": ""header"", ""reason"": ""columns_not_identified""}]"
+03277610000125-1-000399/2026-000009;poppler_coordinates;cross_checked_candidate;poppler_coordinates;17;[]
+10662072000158-1-000079/2026-000031;;item_table_review_required;;;"[{""field"": ""documentTotal"", ""reason"": ""unique_total_not_identified""}, {""page"": 1, ""field"": ""header"", ""reason"": ""columns_not_identified""}]"
+10729992000146-1-000167/2026-000005;;item_table_review_required;;;"[{""field"": ""documentTotal"", ""reason"": ""unique_total_not_identified""}, {""page"": 2, ""field"": ""documentTotal"", ""reason"": ""sum_mismatch""}]"
+18621825000199-1-000025/2026-000009;;cross_checked_candidate;pdfplumber_grid;4;[]
+33781055000135-1-001937/2026-000001;;item_table_review_required;;;"[{""page"": 1, ""field"": ""item"", ""reason"": ""numbers_not_identified""}]"
+75101873000190-1-000542/2026-000039;pdfplumber_grid;cross_checked_candidate;poppler_header_blocks;127;[]
+75101873000190-1-000542/2026-000040;pdfplumber_grid;cross_checked_candidate;poppler_header_blocks;76;[]
+75101873000190-1-000542/2026-000052;pdfplumber_grid;cross_checked_candidate;poppler_header_blocks;19;[]
+75101873000190-1-000542/2026-000053;pdfplumber_grid;cross_checked_candidate;poppler_header_blocks;138;[]
