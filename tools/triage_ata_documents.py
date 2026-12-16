@@ -798,19 +798,26 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
         return dict(status='item_table_review_required', tableIssue='maximum_term_evidence_incomplete',
                     adhesionPages=positive, documentSHA256=doc['sha256'])
     structural_fallback = False
+    extraction_method = 'text'
+    extraction_errors = []
     if not rows and not structured:
-        try:
-            from structural_pdf_tables import structural_rows
-            rows = structural_rows(scratch / f"document-{doc['sequence']}.pdf")
-            structural_fallback = bool(rows)
-        except (ImportError, OSError, ValueError):
-            pass
+        from structural_pdf_tables import structural_rows, pymupdf_rows
+        for method, extractor in (('pdfplumber', structural_rows), ('pymupdf', pymupdf_rows)):
+            try:
+                rows = extractor(scratch / f"document-{doc['sequence']}.pdf")
+            except Exception as exc:
+                extraction_errors.append(dict(method=method, error=type(exc).__name__))
+                continue
+            if rows:
+                structural_fallback = True
+                extraction_method = method
+                break
     numbers = {row[1] for row in rows}
     if not rows or len(numbers) != len(rows):
         issue = 'no_recognized_rows' if not rows else 'repeated_item_number'
-        return dict(status='item_table_review_required', recognizedRows=len(rows), tableIssue=issue,
+        return dict(status='item_table_review_required', recognizedRows=len(rows), tableIssue=issue, extractionErrors=extraction_errors,
                     adhesionPages=positive, documentSHA256=doc['sha256'])
-    evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'], extractionMethod='pdfplumber' if structural_fallback else 'text')
+    evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'], extractionMethod=extraction_method, extractionErrors=extraction_errors)
     if any(q <= 0 or price <= 0 or (total is not None and q * price != total)
            for _, _, q, price, total in rows):
         return dict(status='document_values_review_required', **evidence)
