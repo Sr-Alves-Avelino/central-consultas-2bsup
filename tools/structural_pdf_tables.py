@@ -30,26 +30,51 @@ def number(value):
 def parse_table(table,page, inherited=None):
     mapping=inherited
     rows=[]
+    pending=None
+    def finish():
+        if pending is None:
+            return True
+        try:
+            item=int(pending['item'])
+            q,p,t=(number(pending[k]) for k in ('quantity','price','total'))
+            if item<=0 or min(q,p,t)<=0 or q*p!=t:
+                return False
+            rows.append((page,item,q,p,t))
+            return True
+        except (KeyError,ValueError,InvalidOperation):
+            return False
     for cells in table:
         if not cells:
             continue
         found=columns(cells)
         if found:
+            if not finish():
+                return []
+            pending=None
             mapping=found
             continue
         if mapping is None:
             continue
-        try:
-            raw=(cells[mapping['item']] or '').strip()
-            if not re.fullmatch(r'\d{1,5}',raw):
-                continue
-            q,p,t=(number(cells[mapping[k]]) for k in ('quantity','price','total'))
-            if int(raw)<=0 or min(q,p,t)<=0 or q*p!=t:
-                return []
-            rows.append((page,int(raw),q,p,t))
-        except (IndexError,ValueError,InvalidOperation):
+        if max(mapping.values())>=len(cells):
             return []
-    return rows
+        values={k:(cells[i] or '').strip() for k,i in mapping.items()}
+        raw=values['item']
+        if re.fullmatch(r'\d{1,5}',raw):
+            if not finish():
+                return []
+            pending=values
+        elif not raw and pending is not None:
+            for key in ('quantity','price','total'):
+                value=values[key]
+                if value:
+                    if pending[key]:
+                        return []
+                    pending[key]=value
+        elif any(values.values()):
+            if not finish():
+                return []
+            pending=None
+    return rows if finish() else []
 
 def structural_rows(path):
     import pdfplumber
