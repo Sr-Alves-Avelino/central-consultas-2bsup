@@ -65,7 +65,10 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          if [[ "$GITHUB_REF" == refs/heads/audit/triagem-e-conferencia-agendada-20261215 ]]; then
+          if [[ "$GITHUB_REF" == refs/heads/audit/lote-cabecalho-20261216 ]]; then
+            python -u tools/inspect_pending_atas.py --queue new_atas --sample \
+              --sample-list docs/recuperacao-individual/amostra-lote-cabecalho-20261216.json
+          elif [[ "$GITHUB_REF" == refs/heads/audit/triagem-e-conferencia-agendada-20261215 ]]; then
             set -o pipefail
             python -u tools/verify_reviewed_catalogue.py --limit 5 | tee pending-atas-diagnosis.jsonl
           elif [[ "$GITHUB_REF" == refs/heads/audit/conferencia-pos-carga-20261215 ]]; then

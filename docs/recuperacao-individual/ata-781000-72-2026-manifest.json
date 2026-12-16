@@ -1,0 +1,45 @@
+{
+  "pncp": "00394502000144-1-013791/2026-000002",
+  "uasg": "781000",
+  "ata": "72/2026",
+  "purchase": "87",
+  "purchaseYear": "2026",
+  "supplierDocument": "34845729000180",
+  "supplierName": "HBO INDUSTRIA E COMERCIO DE MOVEIS DE ACO LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/13791/atas/2/arquivos/1",
+    "sha256": "ba4ae3e7bb68b75df307946c5658a2bc71008bf78086190e1593d791ed5e1f04"
+  },
+  "expectedTotal": "179850.00",
+  "items": [
+    {
+      "number": 1,
+      "quantity": "120",
+      "price": "1199.00",
+      "total": "143880.00",
+      "unit": "Unidade",
+      "description": "Roupeiro de aço cinza com duas portas verticais independentes, aproximadamente 2.100 × 1.000 × 500 mm.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 3,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 1 listado na tabela registrada, página 2."
+      }
+    },
+    {
+      "number": 2,
+      "quantity": "30",
+      "price": "1199.00",
+      "total": "35970.00",
+      "unit": "Unidade",
+      "description": "Roupeiro de aço cinza com duas portas verticais independentes, aproximadamente 2.100 × 1.000 × 500 mm.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 3,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 2 listado na tabela registrada, página 2."
+      }
+    }
+  ]
+}

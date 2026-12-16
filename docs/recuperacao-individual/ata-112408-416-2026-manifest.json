@@ -1,0 +1,31 @@
+{
+  "pncp": "03277610000125-1-000399/2026-000009",
+  "uasg": "112408",
+  "ata": "416/2026",
+  "purchase": "292",
+  "purchaseYear": "2026",
+  "supplierDocument": "22773307000168",
+  "supplierName": "JBD PRODUTOS MEDICOS LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/03277610000125/compras/2026/399/atas/9/arquivos/1",
+    "sha256": "b07372b1b73dd306ca4006f5c07a1a487ca70f5e503fcfe19f81f563d89bcd26"
+  },
+  "expectedTotal": "26000.00",
+  "items": [
+    {
+      "number": 17,
+      "quantity": "400",
+      "price": "65.00",
+      "total": "26000.00",
+      "unit": "Unidade",
+      "description": "Bomba de infusão portátil elastomérica SmartEZ, capacidade aproximada de 300 mL, fluxo regulável, de uso único.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 3,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 17 listado na tabela registrada, página 2."
+      }
+    }
+  ]
+}

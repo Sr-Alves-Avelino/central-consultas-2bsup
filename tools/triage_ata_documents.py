@@ -35,7 +35,9 @@ POSITIVE = re.compile(
 NEGATIVE = re.compile(
     r'não (?:será admitida|será permitida|se admite) a adesão'
     r'|(?:é|fica) vedada a adesão'
-    r'|somente será permitida a adesão posterior', re.I)
+    r'|somente será permitida a adesão posterior'
+    r'|vinculad[oa]s ao Ministério da Educação que não participaram do procedimento de IRP poderão aderir',
+    re.I)
 CNPJ = re.compile(r'\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b')
 MONEY = r'(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2,4}'
 ITEM_ROW = re.compile(
