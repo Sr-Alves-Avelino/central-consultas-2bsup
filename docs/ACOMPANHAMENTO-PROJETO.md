@@ -40,3 +40,9 @@ Antes de implementar, ler este documento e as referências abaixo. Após cada ro
 - [Correção de erros individuais](correcao-erros-individuais-2026-12-09.md)
 - [Tratamento de respostas incompletas](tratamento-respostas-incompletas.md)
 - [Arquitetura](arquitetura-sincronizacao-duas-frentes.md)
+
+## Atualização 15/12/2026 — triagem integral
+- [Inspeção API](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/49673906118): 486 examinadas, 484 sem correspondência Compras, 1 HTTP 500, 1 fora do escopo; zero gravações.
+- [Triagem documental](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/49679571046): 486 examinadas em 782,18 s, zero gravações. 268 revisão de tabelas, 61 cláusulas de adesão, 40 candidatas cruzadas, 38 documento/OCR, 28 versões, 18 conflito/restrição, 13 homologação, 8 localidade, 6 valores, 3 sem total, 2 permissão por item, 1 fora do escopo. [Artefato](https://github.com/Sr-Alves-Avelino/central-consultas-2bsup/actions/runs/49679571046/artifacts/16946059082).
+- PR #5 confirma implementação URL/url (M03); PR #7 preserva avanço da varredura. CSV histórico de 176 atas: 34 com linhas extraídas, 184 linhas; não equivale a inclusão.
+- Próxima prioridade proposta: validar individualmente as 40 candidatas antes de gravar; depois agrupar as 268 por padrão documental. Nenhuma nova alteração funcional nesta rodada.
