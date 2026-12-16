@@ -797,12 +797,20 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     if maximum_term_header and maximum_term is None and not rows:
         return dict(status='item_table_review_required', tableIssue='maximum_term_evidence_incomplete',
                     adhesionPages=positive, documentSHA256=doc['sha256'])
+    structural_fallback = False
+    if not rows and not structured:
+        try:
+            from structural_pdf_tables import structural_rows
+            rows = structural_rows(scratch / f"document-{doc['sequence']}.pdf")
+            structural_fallback = bool(rows)
+        except (ImportError, OSError, ValueError):
+            pass
     numbers = {row[1] for row in rows}
     if not rows or len(numbers) != len(rows):
         issue = 'no_recognized_rows' if not rows else 'repeated_item_number'
         return dict(status='item_table_review_required', recognizedRows=len(rows), tableIssue=issue,
                     adhesionPages=positive, documentSHA256=doc['sha256'])
-    evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'])
+    evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'], extractionMethod='pdfplumber' if structural_fallback else 'text')
     if any(q <= 0 or price <= 0 or (total is not None and q * price != total)
            for _, _, q, price, total in rows):
         return dict(status='document_values_review_required', **evidence)
@@ -812,7 +820,7 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     wrapped_supplier = wrapped_table_supplier(text, rows) if wrapped_header and not totals and not structured else None
     if wrapped_supplier or maximum_term:
         evidence['documentTotal'] = None
-    elif (len(rows) > 1 or wrapped_header or brand_table or wrapped_total or maximum_term_header
+    elif (structural_fallback or len(rows) > 1 or wrapped_header or brand_table or wrapped_total or maximum_term_header
           or any(pattern.search(text) for pattern in (SPLIT_MAXIMUM_HEADER, MATERIAL_GRID_HEADER, CATMAT_GRID_HEADER, DIRECT_GRID_HEADER,
                                                       MINIMUM_MAXIMUM_HEADER, DECIMAL_GLOBAL_HEADER))):
         bare_total_header = brand_table or SPLIT_MAXIMUM_HEADER.search(text)
