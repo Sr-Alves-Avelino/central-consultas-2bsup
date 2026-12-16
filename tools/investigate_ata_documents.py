@@ -43,6 +43,12 @@ def investigate(ident, destination, stop):
             raise SourceError('Listagem de documentos em formato inesperado.',code='document_list_schema_invalid')
         (case/'documents.json').write_text(json.dumps(docs,ensure_ascii=False))
         primary=[d for d in docs if d.get('tipoDocumentoId')==11]
+        if not primary:
+            alternate = [doc for doc in docs if doc.get('tipoDocumentoId') == 16
+                         and re.match(r'^ata[ _-]+de[ _-]+registro[ _-]+de[ _-]+pre[çc]os\b|'
+                                      r'^ata_de_registro_de_pre[çc]os_', str(doc.get('titulo', '')), re.I)]
+            if len(alternate) == 1:
+                primary = alternate
         result['primaryDocuments']=len(primary)
         if len(primary)>10:raise SourceError('Mais de dez documentos principais; revisão individual necessária.',code='document_versions_need_review')
         for doc in primary:
@@ -70,6 +76,14 @@ def investigate(ident, destination, stop):
             textfile=pdf.with_suffix('.txt')
             subprocess.run(['pdftotext','-layout',str(pdf),str(textfile)],check=True,capture_output=True,timeout=45)
             text=textfile.read_text()
+            if doc.get('tipoDocumentoId') == 16:
+                identity = re.search(r'ATA DE REGISTRO DE PREÇOS\s+N[º°o.]?\s*(\d+)\s*/\s*(\d{4})',
+                                     text[:6000], re.I)
+                expected = str(metadata.get('numeroAtaRegistroPreco') or '').lstrip('0')
+                if not identity or identity[1].lstrip('0') != expected or identity[2] != str(metadata.get('anoAta')):
+                    raise SourceError('Anexo alternativo sem número e ano da ata confirmados no texto.',
+                                      code='alternate_document_identity_unconfirmed')
+                evidence['originalDocumentType'] = 16
             evidence.update(pages=text.count('\f'), textCharacters=len(text), textAccessible=len(text.strip())>100,
                             priceTablePresent=bool(re.search(r'PRE[ÇC]OS.*(?:ESPECIFICA|QUANTITATIVOS)',text,re.I)))
         result['status']='official_document_accessible' if any(d['textAccessible'] for d in result['documents']) else 'needs_document_or_ocr_review'

@@ -1,8 +1,5 @@
 name: Conciliar lote de controle e retomar inclusão
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/reconcile-federal-accounting.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,14 +8,13 @@ concurrency:
   cancel-in-progress: false
 jobs:
   reconcile:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -31,3 +27,11 @@ jobs:
         run: python tools/check_updates.py
       - name: Retomar dentro da janela já autorizada
         run: python -u tools/initial_load.py --apply
+  document_triage:
+    name: Triar documentos e conferir inclusões em leitura
+    needs: reconcile
+    uses: ./.github/workflows/inspect-pending-atas.yml
+    with:
+      document_triage: true
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

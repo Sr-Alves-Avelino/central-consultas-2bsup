@@ -1,0 +1,45 @@
+{
+  "pncp": "00394452000103-1-019410/2026-000014",
+  "uasg": "160495",
+  "ata": "270/2026",
+  "purchase": "144",
+  "purchaseYear": "2026",
+  "supplierDocument": "05912018000183",
+  "supplierName": "MERCO SOLUCOES EM SAUDE S/A",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/19410/atas/14/arquivos/1",
+    "sha256": "230c8343456e6952579d22b60bea280fc9788016ee9b6d57d8f2f362a50c93f8"
+  },
+  "expectedTotal": "41651.70",
+  "items": [
+    {
+      "number": 65,
+      "quantity": "480",
+      "price": "80.21",
+      "total": "38500.80",
+      "unit": "Comprimido",
+      "description": "Erlotinibe 150 mg, comprimido.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de",
+        "appliesTo": "A cláusula 4.1 aplica-se ao item 65 da tabela na página 2."
+      }
+    },
+    {
+      "number": 88,
+      "quantity": "90",
+      "price": "35.01",
+      "total": "3150.90",
+      "unit": "Frasco-ampola",
+      "description": "Irinotecano 20 mg/mL, frasco-ampola de 2 mL.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de",
+        "appliesTo": "A cláusula 4.1 aplica-se ao item 88 da tabela na página 2."
+      }
+    }
+  ]
+}

@@ -15,5 +15,12 @@ export function purchaseSort(groups:any[],order:string){return [...groups].sort(
 export const EMPTY_REFINEMENTS={uf:'',ataYear:'',year:'',ata:'',purchase:'',endFrom:'',endTo:'',code:'',supplier:'',kind:''};
 export function refinedMatch(row:any,f:typeof EMPTY_REFINEMENTS){
  const ata=String(row.numeroAtaRegistroPreco||'').split('/'),wanted=f.ata.split('/');
- return stateMatches(row,f.uf)&&(!f.ataYear||ata[1]===f.ataYear)&&(!f.year||String(row.anoCompra)===f.year)&&(!f.purchase||Number(row.numeroCompra)===Number(f.purchase))&&(!f.ata||(Number(ata[0])===Number(wanted[0])&&(!wanted[1]||ata[1]===wanted[1])))&&(!f.endFrom||String(row.dataVigenciaFinal||'').slice(0,10)>=f.endFrom)&&(!f.endTo||String(row.dataVigenciaFinal||'').slice(0,10)<=f.endTo)&&(!f.code||Number(row.codigoItem)===Number(f.code))&&(!f.kind||itemKind(row)===f.kind)&&(!f.supplier||normal([row.nomeRazaoSocialFornecedor,row.niFornecedor].join(' ')).includes(normal(f.supplier))||String(row.niFornecedor||'').replace(/\W/g,'').toUpperCase()===f.supplier.replace(/\W/g,'').toUpperCase());
+ return stateMatches(row,f.uf)&&(!f.ataYear||ata[1]===f.ataYear)&&(!f.year||String(row.anoCompra)===f.year)&&(!f.purchase||Number(row.numeroCompra)===Number(f.purchase))&&(!f.ata||(Number(ata[0])===Number(wanted[0])&&(!wanted[1]||ata[1]===wanted[1])))&&(!f.endFrom||String(row.dataVigenciaFinal||'').slice(0,10)>=f.endFrom)&&(!f.endTo||String(row.dataVigenciaFinal||'').slice(0,10)<=f.endTo)&&(!f.code||(Number(f.code)>0&&Number(row.codigoItem)===Number(f.code)))&&(!f.kind||itemKind(row)===f.kind)&&(!f.supplier||normal([row.nomeRazaoSocialFornecedor,row.niFornecedor].join(' ')).includes(normal(f.supplier))||String(row.niFornecedor||'').replace(/\W/g,'').toUpperCase()===f.supplier.replace(/\W/g,'').toUpperCase());
+}
+
+
+export function catalogueCodeLabel(row: { tipoItem?: string; codigoItem?: number | string | null }) {
+ const label = itemKind(row) === 'Servico' ? 'CATSER' : 'CATMAT';
+ const code = Number(row.codigoItem);
+ return Number.isSafeInteger(code) && code > 0 ? `${label} ${code}` : `${label} não informado`;
 }

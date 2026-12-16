@@ -4,6 +4,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
 from decimal import Decimal, InvalidOperation
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -23,6 +24,9 @@ from refresh_federal import NEW_END, NEW_PENDING, NEW_START, pncp
 from refresh_own import ID, SourceError, today
 
 DOCS = ROOT / 'docs/recuperacao-individual'
+READER_VERSION = hashlib.sha256(b''.join(Path(__file__).with_name(name).read_bytes() for name in (
+    'triage_ata_documents.py', 'pdf_table_geometry.py', 'investigate_ata_documents.py'))).hexdigest()
+REUSABLE_TABLE_ISSUES = {'no_recognized_rows', 'repeated_item_number', 'row_limit_exceeded'}
 POSITIVE = re.compile(
     r'poderão aderir à ata de registro de preços na condição de não participantes'
     r'|poderá utilizar-se desta ata de registro de preços qualquer órgão ou entidade que não tenha participado',
@@ -835,7 +839,7 @@ def discrepancy_item_evidence(rows, difference, base, fetch, stop):
                 situation=situation if isinstance(situation, str) else None)
 
 
-def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
+def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=None):
     if report['status'] != 'official_document_accessible':
         docs = report.get('documents', [])
         if report['status'] == 'needs_document_or_ocr_review' and len(docs) == 1 and not stop.is_set():
@@ -884,6 +888,10 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     positive = clause_pages(text, POSITIVE)
     if not positive:
         return dict(status='adhesion_clause_review_required')
+    if (previous and previous.get('tableIssue') in REUSABLE_TABLE_ISSUES
+            and previous.get('documentSHA256') == doc['sha256'] and ident not in reviewed):
+        return {**{key: value for key, value in previous.items() if key not in ('pncp', 'documents')},
+                'reusedDocumentReview': True}
     purchase = ident.rsplit('-', 1)[0]
     cnpj, seq_year = purchase.split('-1-')
     seq, year = seq_year.split('/')
@@ -1054,11 +1062,11 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None):
     return dict(status='cross_checked_candidate', **evidence)
 
 
-def review_case(ident, destination, stop, reviewed):
+def review_case(ident, destination, stop, reviewed, previous=None):
     report = investigate(ident, destination, stop)
     scratch = destination / ident.replace('/', '_')
     try:
-        result = classify(report, scratch, stop, reviewed)
+        result = classify(report, scratch, stop, reviewed, previous=previous)
     except SourceError as error:
         if error.retry_at or error.code == 'http_429':
             stop.set()
@@ -1092,9 +1100,18 @@ def review_worklist(cases):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report',type=Path,required=True)
+    parser.add_argument('--previous-report', type=Path)
     parser.add_argument('--control-only',action='store_true')
     parser.add_argument('--ata',action='append',default=[])
     args = parser.parse_args()
+    previous = {}
+    if args.previous_report and args.previous_report.is_file():
+        try:
+            prior = json.loads(args.previous_report.read_text())
+            if prior.get('readerVersion') == READER_VERSION:
+                previous = {row['pncp']: row for row in prior['cases']}
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            print('Relatório anterior indisponível para reaproveitamento.', flush=True)
     reviewed = {}
     for path in DOCS.glob('*-manifest.json'):
         value = json.loads(path.read_text())
@@ -1104,7 +1121,7 @@ def main():
                 '00394544000185-1-002228/2026-000002', '33781055000135-1-001432/2026-000001',
                 '03277610000125-1-000399/2026-000007', '00394452000103-1-023183/2026-000009',
                 '00394502000144-1-013791/2026-000002', '75101873000190-1-000542/2026-000039',
-                '00394452000103-1-020669/2026-000004')
+                '00394452000103-1-020669/2026-000004', '09420282000150-1-000030/2026-000001')
     if args.ata:
         if args.control_only or not all(ID.fullmatch(ident) for ident in args.ata):
             parser.error('Identificadores PNCP inválidos ou combinados com --control-only')
@@ -1130,7 +1147,8 @@ def main():
         summary = dict(total=len(ids), examined=len(results)-counts['not_attempted_source_retry'],
                        pendingRun=len(ids)-len(results)+counts['not_attempted_source_retry'],
                        remoteWrites=0, d1RowsRead=read, seconds=round(time.monotonic()-started,2),
-                       statuses=dict(counts))
+                       statuses=dict(counts), readerVersion=READER_VERSION,
+                       reusedDocumentReviews=sum(row.get('reusedDocumentReview', False) for row in results))
         args.report.write_text(json.dumps({**summary, 'reviewWorklist':review_worklist(results),
                                           'cases':sorted(results,key=lambda row:row['pncp'])},
                                          ensure_ascii=False,indent=2))
@@ -1140,7 +1158,7 @@ def main():
         for offset in range(0, len(ids), 2):
             if stop.is_set() or time.monotonic()-started>2100:
                 break
-            futures = [executor.submit(review_case, ident, Path(temp), stop, reviewed)
+            futures = [executor.submit(review_case, ident, Path(temp), stop, reviewed, previous.get(ident))
                        for ident in ids[offset:offset+2]]
             for future in futures:
                 results.append(future.result())

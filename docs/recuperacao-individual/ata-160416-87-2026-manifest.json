@@ -1,0 +1,73 @@
+{
+  "pncp": "00394452000103-1-020430/2026-000005",
+  "uasg": "160416",
+  "ata": "87/2026",
+  "purchase": "209",
+  "purchaseYear": "2026",
+  "supplierDocument": "39707683000157",
+  "supplierName": "GTMED IMPORTADORA E DISTRIBUIDORA HOSPITALAR LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20430/atas/5/arquivos/1",
+    "sha256": "aad5a2827ea1f4e823b3c36d916c081c33f875e6f8841ff9780322f46ccf3dd2"
+  },
+  "expectedTotal": "37490.00",
+  "items": [
+    {
+      "number": 17,
+      "quantity": "15000",
+      "price": "1.62",
+      "total": "24300.00",
+      "unit": "Unidade",
+      "description": "Avental de procedimento não estéril em não tecido de polipropileno, tecnologia SMS.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 17 listado na tabela registrada, página 1."
+      }
+    },
+    {
+      "number": 36,
+      "quantity": "200",
+      "price": "34.00",
+      "total": "6800.00",
+      "unit": "Unidade",
+      "description": "Coletor rígido para resíduos tóxicos da classe B, em plástico rígido, capacidade de 7 litros.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 36 listado na tabela registrada, página 2."
+      }
+    },
+    {
+      "number": 64,
+      "quantity": "600",
+      "price": "7.35",
+      "total": "4410.00",
+      "unit": "Rolo de 4,5 m",
+      "description": "Esparadrapo impermeável de tecido de algodão e massa adesiva, rolo de 4,5 m.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 64 listado na tabela registrada, página 2."
+      }
+    },
+    {
+      "number": 107,
+      "quantity": "3000",
+      "price": "0.66",
+      "total": "1980.00",
+      "unit": "Unidade",
+      "description": "Seringa descartável estéril de 1 mL, com escala de 1 em 1 unidade.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 107 listado na tabela registrada, página 2."
+      }
+    }
+  ]
+}

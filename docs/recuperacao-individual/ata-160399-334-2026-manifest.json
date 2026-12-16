@@ -1,0 +1,45 @@
+{
+  "pncp": "00394452000103-1-021513/2026-000004",
+  "uasg": "160399",
+  "ata": "334/2026",
+  "purchase": "125",
+  "purchaseYear": "2026",
+  "supplierDocument": "30809055000108",
+  "supplierName": "DORNELLES DISTRIBUIDORA LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21513/atas/4/arquivos/1",
+    "sha256": "0a6cfb5752c21544c296655106d8571c66a1ab8c31ba8d7879b56881303fa4c6"
+  },
+  "expectedTotal": "120000.00",
+  "items": [
+    {
+      "number": 38,
+      "quantity": "38",
+      "price": "2400.00",
+      "total": "91200.00",
+      "unit": "Unidade",
+      "description": "Kit estéril de traqueostomia percutânea Portex com cânula de balão número 8,0.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 38 listado na tabela registrada, página 2."
+      }
+    },
+    {
+      "number": 39,
+      "quantity": "12",
+      "price": "2400.00",
+      "total": "28800.00",
+      "unit": "Unidade",
+      "description": "Kit estéril de traqueostomia percutânea Portex com cânula de balão número 8,0.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 39 listado na tabela registrada, página 2."
+      }
+    }
+  ]
+}

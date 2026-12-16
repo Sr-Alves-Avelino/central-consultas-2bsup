@@ -42,7 +42,7 @@ class ConsolidateNewAtasTests(unittest.TestCase):
     def compras(self,path,params):
         if self.fail:raise SourceError('Metadados incompletos para inclusão.')
         ident=params['numeroControlePncpAta']
-        return page([{**ATA,'numeroControlePncpAta':ident}] if path.startswith('1.1') else [{**ITEM,'numeroControlePncpAta':ident}])
+        return page([dict(ATA, numeroControlePncpAta=ident, quantidadeItens=1)] if path.startswith('1.1') else [dict(ITEM, numeroControlePncpAta=ident, aceitaAdesao=True, quantidadeRegistrada=12, unidadeMedida='Unidade')])
 
     def test_fixed_block_scans_backwards_and_only_includes_new_eligible_ata(self):
         result=self.collect()

@@ -1,0 +1,31 @@
+{
+  "pncp": "24529265000140-1-000108/2026-000002",
+  "uasg": "153033",
+  "ata": "149/2026",
+  "purchase": "18",
+  "purchaseYear": "2026",
+  "supplierDocument": "07131781000100",
+  "supplierName": "NILTO JAIME MACHADO",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/24529265000140/compras/2026/108/atas/2/arquivos/1",
+    "sha256": "c93bc76113ed2d174bcf9e3d43fdb71c2d31161c3fa99746818facb9dddd363c"
+  },
+  "expectedTotal": "19200.00",
+  "items": [
+    {
+      "number": 4,
+      "quantity": "40",
+      "price": "480.00",
+      "total": "19200.00",
+      "unit": "Unidade",
+      "description": "Módulo transceptor óptico SFP+/SFP28 10G/25GBASE-LR, LC duplex monomodo, alcance de até 10 km.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos:",
+        "appliesTo": "A cláusula 4.1 aplica-se à tabela da ata, que contém apenas o item 4."
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "75101873000190-1-000542/2026-000039": {
+    "section": "4.1",
+    "page": 2,
+    "restriction": "Adesão restrita a órgãos e entidades vinculados ao Ministério da Educação.",
+    "documents": [
+      {
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/75101873000190/compras/2026/542/atas/39/arquivos/1",
+        "sha256": "c1ead1f919574b5ff6c813954a50f277faccad3be62d4461c71d808eaef587b6"
+      }
+    ]
+  },
+  "75101873000190-1-000542/2026-000040": {
+    "section": "4.1",
+    "page": 2,
+    "restriction": "Adesão restrita a órgãos e entidades vinculados ao Ministério da Educação.",
+    "documents": [
+      {
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/75101873000190/compras/2026/542/atas/40/arquivos/1",
+        "sha256": "78e5e36e9e2140eafde6cb168e73e6849dfe2096d5680d74338118ea624d5f14"
+      }
+    ]
+  },
+  "75101873000190-1-000542/2026-000052": {
+    "section": "4.1",
+    "page": 1,
+    "restriction": "Adesão restrita a órgãos e entidades vinculados ao Ministério da Educação.",
+    "documents": [
+      {
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/75101873000190/compras/2026/542/atas/52/arquivos/1",
+        "sha256": "6c0539307f5184890f97ab413e5433a99a26b080505dd30a8a1497ce6a52f9a8"
+      }
+    ]
+  },
+  "75101873000190-1-000542/2026-000053": {
+    "section": "4.1",
+    "page": 1,
+    "restriction": "Adesão restrita a órgãos e entidades vinculados ao Ministério da Educação.",
+    "documents": [
+      {
+        "url": "https://pncp.gov.br/pncp-api/v1/orgaos/75101873000190/compras/2026/542/atas/53/arquivos/1",
+        "sha256": "fc895293e518da982263f1ea33077bcab6b9be179d838332e7c92da2ee8d45c9"
+      }
+    ]
+  }
+}

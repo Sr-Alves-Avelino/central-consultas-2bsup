@@ -18,7 +18,8 @@ ATA=dict(numeroControlePncpAta=ID,codigoUnidadeGerenciadora='160488',nomeUnidade
     numeroAtaRegistroPreco='1/2026',numeroCompra='90001',anoCompra='2026',objeto='Material',quantidadeItens=2)
 ITEM=dict(numeroControlePncpAta=ID,codigoUnidadeGerenciadora='160488',numeroItem='00001',
     niFornecedor='12345678000199',nomeRazaoSocialFornecedor='Fornecedor',descricaoItem='Descrição integral',
-    codigoItem=123,tipoItem='Material',valorUnitario='1.1234567890123456')
+    codigoItem=123,tipoItem='Material',valorUnitario='1.1234567890123456',
+    aceitaAdesao=True,quantidadeRegistrada=10,unidadeMedida='Unidade')
 
 
 def page(rows):return dict(resultado=rows,totalRegistros=len(rows),totalPaginas=1 if rows else 0)
