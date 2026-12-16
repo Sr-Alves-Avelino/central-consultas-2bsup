@@ -4,7 +4,8 @@ from pathlib import Path
 from copy import deepcopy
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from triage_ata_documents import candidate_validation
+from triage_ata_documents import candidate_validation, explicit_scope_evidence
+from decimal import Decimal
 
 
 class CandidateValidationTests(unittest.TestCase):
@@ -45,3 +46,30 @@ class CandidateValidationTests(unittest.TestCase):
     def test_other_status_not_promoted(self):
         self.case['status'] = 'item_table_review_required'
         self.assertIsNone(candidate_validation(self.case))
+
+
+class ExplicitScopeTests(unittest.TestCase):
+    def setUp(self):
+        self.structured = [(1, dict(item='00001', permission='Sim'), '12345678000199')]
+        self.rows = [(1, 1, Decimal('2'), Decimal('10'), Decimal('20'))]
+        self.text = 'TOTAL DA ATA: R$ 20,00'
+
+    def test_reconciled(self):
+        self.assertTrue(explicit_scope_evidence(self.structured, self.rows, self.text))
+
+    def test_partial_total(self):
+        self.assertFalse(explicit_scope_evidence(self.structured, self.rows, 'TOTAL DA ATA: R$ 30,00'))
+
+    def test_missing_global_total(self):
+        self.assertFalse(explicit_scope_evidence(self.structured, self.rows, 'Total: R$ 20,00'))
+
+    def test_duplicate_total(self):
+        self.assertFalse(explicit_scope_evidence(self.structured, self.rows, self.text+'\n'+self.text))
+
+    def test_negative_permission(self):
+        self.structured[0][1]['permission'] = 'Não'
+        self.assertFalse(explicit_scope_evidence(self.structured, self.rows, self.text))
+
+    def test_mismatched_item(self):
+        self.structured[0][1]['item'] = '00002'
+        self.assertFalse(explicit_scope_evidence(self.structured, self.rows, self.text))
