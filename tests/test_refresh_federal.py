@@ -77,6 +77,25 @@ class FederalRefreshTests(unittest.TestCase):
         self.assertFalse(meta['complete'])
         self.assertEqual(meta['count'],2)
 
+    def test_saved_verification_updates_price_and_preserves_historical_checkpoint(self):
+        from refresh_federal import NEW_STATE, SAVED_VERIFY_STATE, refresh_saved
+        from refresh_own import snapshot, now
+
+        run(self.client, self.fetch, self.compras)
+        historical = {'phase': 'atas', 'index': 7}
+        self.client.batch([snapshot(NEW_STATE, historical, now())])
+        self.items = [dict(item, valorUnitario='7.50') for item in self.items]
+        refresh_saved(self.client, recent=False, fetch=self.fetch, compras=self.compras, max_steps=1)
+        self.assertEqual(self.client.rows('SELECT price FROM items ORDER BY item'), [{'price': '7.5'}] * 2)
+        self.assertEqual(load(self.client, NEW_STATE), historical)
+        self.assertEqual(load(self.client, SAVED_VERIFY_STATE)['verifyCursor'], 1)
+
+    def test_saved_recent_never_adds_new_ata_from_feed(self):
+        from refresh_federal import refresh_saved
+
+        refresh_saved(self.client, recent=True, fetch=self.fetch, compras=self.compras)
+        self.assertEqual(self.client.rows('SELECT pncp FROM atas'), [])
+
     def test_unchanged_ata_does_not_rewrite_items_or_fts(self):
         self.initialize();self.apply_ata()
         writes,delta,changed=prepare_ata(self.client,ID,self.fetch,self.compras)

@@ -56,6 +56,16 @@ jobs:
           else
             python tools/refresh_federal.py --apply --missing-only --plan "$REFRESH_PLAN" --seconds 7200 --github-output
           fi
+      - name: Reconsultar alterações recentes nas atas vigentes cadastradas
+        if: steps.new_block.outputs.block_complete != 'true' && github.event_name != 'workflow_run'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python -u tools/refresh_federal.py --apply --saved-recent --plan "$REFRESH_PLAN" --max-steps 40 --seconds 360
+      - name: Avançar a reconferência das atas vigentes cadastradas
+        if: steps.new_block.outputs.block_complete != 'true' && github.event_name != 'workflow_run'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python -u tools/refresh_federal.py --apply --saved-verify --plan "$REFRESH_PLAN" --max-steps 40 --seconds 360
       - name: Atualizar atas próprias
         if: steps.new_block.outputs.block_complete == 'true' && (env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test' || (github.event_name == 'workflow_run' && steps.initial_window.outputs.active == 'true'))
         env:
