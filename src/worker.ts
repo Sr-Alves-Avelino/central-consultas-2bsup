@@ -1,5 +1,6 @@
 import {metadata,search,type Database} from './search';
 import {MANAGERS} from '../lib/participations';
+import {adhesionBalance, type BalanceItem} from './adhesion-balance';
 import {participationRows} from './participants';
 
 type Env={DB:Database,ASSETS:{fetch(request:Request):Promise<Response>}};
@@ -34,6 +35,34 @@ export default {
    }
    if(path==='/api/adesoes'&&request.method==='POST'){
     const body=await input(request);return json(await search(env.DB,body));
+   }
+   if(path==='/api/saldo-adesao'&&request.method==='POST'){
+    const body=await input(request);
+    const {pncp,item,document}=body??{};
+    if(typeof pncp!=='string'||!/^\d{14}-1-\d{1,10}\/\d{4}-\d{1,10}$/.test(pncp)||
+       !Number.isSafeInteger(item)||item<1||typeof document!=='string'||!/^\d{11}(?:\d{3})?$/.test(document))
+     return json({error:'Identificação do item inválida.'},400);
+    const stored=await env.DB.prepare(`SELECT a.pncp,a.ata,a.uasg,i.item,s.document FROM items i
+      JOIN atas a ON a.id=i.ata_id JOIN suppliers s ON s.id=i.supplier_id
+      WHERE a.pncp=? AND i.item=? AND s.document=? AND a.start<=? AND a.end>=? AND a.uasg<>'160494'
+      LIMIT 2`).bind(pncp,item,document,today(),today()).all<BalanceItem>();
+    if(stored.results.length!==1)return json({status:'unconfirmed',checkedAt:new Date().toISOString()});
+    const signal=AbortSignal.timeout(12000);
+    try{
+     const result=await adhesionBalance(stored.results[0],async(endpoint,params)=>{
+      const response=await fetch('https://dadosabertos.compras.gov.br/modulo-arp/'+endpoint+'?'+
+       new URLSearchParams(params),{signal,redirect:'manual'});
+      if(!response.ok)throw Error('Fonte indisponível.');
+      return response.json();
+     });
+     if(result.status==='unconfirmed')return json(result);
+     const evidence=await snapshot(env,'new-ata-item-evidence:'+pncp);
+     const matches=Array.isArray(evidence?.items)?evidence.items.filter((entry:any)=>
+      entry.item===item&&entry.document===document&&typeof entry.unit==='string'):[];
+     return json({...result,unit:matches.length===1?matches[0].unit:null});
+    }catch{
+     return json({status:'unavailable',checkedAt:new Date().toISOString()});
+    }
    }
    if(path==='/api/atas'&&request.method==='GET'){
     const detail=url.searchParams.get('detail');

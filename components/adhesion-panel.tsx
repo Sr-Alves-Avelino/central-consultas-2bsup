@@ -4,6 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Search,ExternalLink} from 'lucide-react';
 import {catalogueCodeLabel} from '../lib/purchase-display';
 import VerifyAta from './verify-ata';
+import AdhesionBalance from './adhesion-balance';
 const date=(v:string)=>v?new Date(v.length===10?v+'T12:00:00':v).toLocaleString('pt-BR',v.length===10?{dateStyle:'short'}:{dateStyle:'short',timeStyle:'short'}):'Não informada';
 const money=(v:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:4}).format(v||0);
 const official=(r:any)=>{const m=String(r.numeroControlePncpAta||'').match(/^(\d{14})-1-(\d+)\/(\d{4})-(\d+)$/);return m?'https://pncp.gov.br/app/atas/'+m[1]+'/'+m[3]+'/'+Number(m[2])+'/'+Number(m[4]):null;};
@@ -65,13 +66,14 @@ export default function AdhesionPanel(){
    {data.updatePending&&<p className="notice">A conferência das alterações da base está incompleta. Resultados podem ter mudado na fonte; ausência de resultados não comprova ausência de opções.</p>}
    {data.error&&<div className="error" role="alert">{data.error} Nova tentativa a partir de {date(data.retryAt)}.</div>}
    <div className="scan-tools">{running?<button className="back" onClick={()=>{stop.current=true;}}>Pausar após esta etapa</button>:(data.status!=='complete'||data.nextCursor)&&<button className="solid" onClick={()=>search(true)}>{data.mode==='indexed'?'Carregar mais itens':'Continuar consulta'}</button>}</div>
-   <p className="source">{data.note} {data.mode==='indexed'?'O filtro e a ordenação abrangem toda a base pesquisada, antes de carregar cada página.':'Cada execução avança até oito etapas curtas, preservando o progresso por até uma hora de inatividade.'} Compare preços apenas entre especificações, unidades de fornecimento e condições equivalentes. Quantidades e saldos permanecem fora desta consulta.</p>
+   <p className="source">{data.note} {data.mode==='indexed'?'O filtro e a ordenação abrangem toda a base pesquisada, antes de carregar cada página.':'Cada execução avança até oito etapas curtas, preservando o progresso por até uma hora de inatividade.'} Compare preços apenas entre especificações, unidades de fornecimento e condições equivalentes. Consulte o saldo no detalhe de cada item.</p>
    {!data.rows.length&&<div className="empty">{data.initialLoadPending?'Nenhum item corresponde aos filtros entre os itens já importados. A carga inicial ainda está em andamento.':data.status==='complete'?'Nenhum item atende aos filtros e aos critérios de adesão no recorte consultado.':'Nenhum item aprovado nos critérios até esta etapa. Continue a consulta; resultados parciais não comprovam ausência de opções.'}</div>}
    <div className="results">{data.rows.map((r:any)=><article key={[r.numeroControlePncpAta,r.numeroItem,r.niFornecedor].join(':')}>
     <div className="card-top"><span className="badge">ACEITA ADESÃO</span><span>Ata {r.numeroAtaRegistroPreco} · Item {Number(r.numeroItem)}</span></div>
     <h3>{r.descricaoItem}</h3><p>{r.nomeUnidadeGerenciadora||'Unidade gerenciadora'} · UASG {r.codigoUnidadeGerenciadora}</p>
     <div className="facts"><span>Preço unitário<strong>{money(r.valorUnitario)}</strong></span><span>Fim da vigência<strong>{date(r.dataVigenciaFinal)}</strong></span></div>
     <details className="adhesion-details"><summary>Fornecedor e dados da ata</summary><p>{r.nomeRazaoSocialFornecedor} · {r.niFornecedor}</p><p>Pregão / compra {r.numeroCompra}/{r.anoCompra} · {catalogueCodeLabel(r)}</p>{r.objeto&&<p>Objeto: {r.objeto}</p>}<p>Atualização da ata no PNCP: {date(r.adesaoAtualizadaEm)}</p><p>Possibilidade de adesão consultada em: {date(r.adesaoConsultadaEm)}</p><p>Confira a especificação e as condições da ata no documento oficial.</p></details>
+    <AdhesionBalance pncp={r.numeroControlePncpAta} item={Number(r.numeroItem)} document={r.niFornecedor}/>
     <VerifyAta id={r.numeroControlePncpAta}/>{official(r)&&<a className="detail" href={official(r)!} target="_blank" rel="noreferrer">Consultar ata no PNCP <ExternalLink size={16}/></a>}
    </article>)}</div>
   </>}

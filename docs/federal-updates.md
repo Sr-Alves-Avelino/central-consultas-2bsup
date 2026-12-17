@@ -190,3 +190,24 @@ O piloto do IFBA 6/2026 retornou `ata_identity_unconfirmed`.
 O piloto ainda não publica saldos no catálogo nem presume que
 quantidade registrada, saldo de empenho ou adesões aprovadas possam
 substituir o campo oficial de saldo de adesões.
+
+### Consulta de saldo de adesão por item
+
+O botão da aba Adesões consulta o Compras.gov.br para um item vigente
+do catálogo por vez. A resposta confirma a ata pelo identificador PNCP
+e exige correspondência de UASG, item, fornecedor e unidade. A
+consulta faz somente leituras no D1 e não altera o catálogo.
+
+Se a unidade 160494 consta como não participante e tem saldo explícito
+no registro correspondente, a interface mostra o saldo informado pela
+fonte. Quando só há o limite explícito dessa unidade, a estimativa
+exige uma única gerenciadora com saldo confirmado, um fornecedor
+correspondente e a lista completa de aprovações da unidade para o item.
+A interface usa o menor valor entre saldo da gerenciadora e limite do
+órgão após descontar as quantidades já aprovadas. Casos com estruturas
+de múltiplas unidades participantes seguem sem confirmação até que haja
+uma regra validada para esses saldos.
+
+O cálculo é identificado como limite estimado e tem data de consulta.
+Resposta vazia, divergente, incompleta ou indisponível fica sem saldo
+confirmado. Zero no catálogo só aparece com saldo explícito da fonte.
