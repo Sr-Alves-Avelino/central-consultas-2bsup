@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {adhesionBalance} from '../src/adhesion-balance.ts';
+import {adhesionBalance, awardedQuantity, registeredQuantity} from '../src/adhesion-balance.ts';
 
 const item = {pncp:'00394452000103-1-020430/2026-000005',ata:'87/2026',uasg:'160416',
               item:17,document:'39707683000157'};
@@ -45,3 +45,15 @@ for (const [units,approvals,id] of [
  assert.equal('quantity' in result,false);
 }
 console.log('Saldo por item: identidade, teto, saldo oficial zero e ausência de evidência aprovados.');
+
+const evidence={pncp:item.pncp,checkedAt:'2026-12-16T10:00:00Z',
+ items:[{item:item.item,document:item.document,registeredQuantity:'15000',unit:'Unidade'}]};
+assert.deepEqual(registeredQuantity(item,evidence),{kind:'registered',quantity:15000,unit:'Unidade',
+ checkedAt:evidence.checkedAt});
+assert.equal(registeredQuantity(item,{...evidence,pncp:'outra'}),null);
+assert.equal(registeredQuantity(item,{...evidence,items:[...evidence.items,...evidence.items]}),null);
+const award={numeroControlePncpAta:item.pncp,codigoUnidadeGerenciadora:item.uasg,numeroItem:'00017',
+ niFornecedor:item.document,quantidadeHomologadaVencedor:'12000'};
+assert.equal((await awardedQuantity(item,async()=>page([award]))).quantity,12000);
+assert.equal(await awardedQuantity(item,async()=>page([{...award,niFornecedor:'99999999999999'}])),null);
+assert.equal(await awardedQuantity(item,async()=>page([award],{totalRegistros:2})),null);
