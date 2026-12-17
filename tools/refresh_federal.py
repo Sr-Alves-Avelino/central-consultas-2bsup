@@ -567,7 +567,7 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                     origin=s.get('queueMeta',{}).get(ident) or (load(client,'new-ata-candidate:'+ident) or {})
                     writes.append(snapshot('new-ata-candidate:'+ident,dict(origin,status='already_loaded' if known else 'included' if delta>0 else 'outside_current_scope',checkedAt=now()),now()))
                 writes+=data
-                next_s.update(count=s['count']+delta,checked=s['checked']+1,changed=s['changed']+int(changed))
+                next_s.update(count=s['count']+delta,checked=s['checked']+int(bool(saved)),changed=s['changed']+int(changed))
                 if changed:next_s['catalogRevision']=f"federal:{s['cycle']}:{s['step']+1}"
                 writes.append(query('DELETE FROM snapshots WHERE id=?',pending_prefix+ident))
                 if s['phase']=='atas' and not repairing:next_s['index']+=1
@@ -607,7 +607,8 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
             +pending-pending_before) if pending_only else pending
         public_update=(dict(count=next_s['count'],revision=next_s['catalogRevision'],pending=global_pending,lastAttemptAt=now()) if pending_only else coverage(next_s,pending))
         if maintain_saved:
-            lane = 'savedRecent' if state_key == SAVED_RECENT_STATE else 'savedVerification'
+            lane = ('savedRepair' if pending_only else
+                    'savedRecent' if state_key == SAVED_RECENT_STATE else 'savedVerification')
             public_update = dict(count=next_s['count'], revision=next_s['catalogRevision'],
                                  **{lane: {key: next_s.get(key) for key in
                                            ('status', 'checked', 'changed', 'scannedThrough',
