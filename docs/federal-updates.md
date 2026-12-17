@@ -224,3 +224,9 @@ No teste da ata 344/2025, UASG 160495, item 1, o Compras.gov.br
 retornou 5.000 como quantidade homologada do mesmo fornecedor do
 catálogo. As consultas de saldo por unidade e adesões aprovadas
 ultrapassaram o prazo de resposta naquele ensaio.
+
+## Contatos comerciais dos fornecedores
+
+Na busca para adesão, “Fornecedor e dados da ata” exibe os contatos comerciais revisados em `lib/supplier-contacts.ts`. A vinculação combina o identificador PNCP da ata e o CNPJ completo do fornecedor. A tela mostra a data da conferência e o link do PDF com a página da evidência. O piloto cobre as atas 87/2026 (UASG 160416) e 16/2026 (UASG 158719), cujos PDFs têm os respectivos hashes registrados em `docs/recuperacao-individual/`.
+
+Para ampliar a cobertura, confira se o telefone ou e-mail pertence ao fornecedor na seção da ata que identifica seu CNPJ. Registre somente os canais comerciais confirmados e acrescente a referência da página. Fornecedores sem evidência exibem “Contato comercial não informado”. A consulta pública `/modulo-fornecedor/1_consultarFornecedor` do Compras.gov.br documenta telefone e e-mail, mas devolveu HTTP 404 na conferência de 17/12/2026. A exibição funciona com as evidências incluídas no código e dispensa consultas externas e alterações no D1.

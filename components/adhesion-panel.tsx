@@ -5,6 +5,7 @@ import {Search,ExternalLink} from 'lucide-react';
 import {catalogueCodeLabel} from '../lib/purchase-display';
 import VerifyAta from './verify-ata';
 import AdhesionBalance from './adhesion-balance';
+import SupplierContact from './supplier-contact';
 const date=(v:string)=>v?new Date(v.length===10?v+'T12:00:00':v).toLocaleString('pt-BR',v.length===10?{dateStyle:'short'}:{dateStyle:'short',timeStyle:'short'}):'Não informada';
 const money=(v:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:4}).format(v||0);
 const official=(r:any)=>{const m=String(r.numeroControlePncpAta||'').match(/^(\d{14})-1-(\d+)\/(\d{4})-(\d+)$/);return m?'https://pncp.gov.br/app/atas/'+m[1]+'/'+m[3]+'/'+Number(m[2])+'/'+Number(m[4]):null;};
@@ -72,7 +73,7 @@ export default function AdhesionPanel(){
     <div className="card-top"><span className="badge">ACEITA ADESÃO</span><span>Ata {r.numeroAtaRegistroPreco} · Item {Number(r.numeroItem)}</span></div>
     <h3>{r.descricaoItem}</h3><p>{r.nomeUnidadeGerenciadora||'Unidade gerenciadora'} · UASG {r.codigoUnidadeGerenciadora}</p>
     <div className="facts"><span>Preço unitário<strong>{money(r.valorUnitario)}</strong></span><span>Fim da vigência<strong>{date(r.dataVigenciaFinal)}</strong></span></div>
-    <details className="adhesion-details"><summary>Fornecedor e dados da ata</summary><p>{r.nomeRazaoSocialFornecedor} · {r.niFornecedor}</p><p>Pregão / compra {r.numeroCompra}/{r.anoCompra} · {catalogueCodeLabel(r)}</p>{r.objeto&&<p>Objeto: {r.objeto}</p>}<p>Atualização da ata no PNCP: {date(r.adesaoAtualizadaEm)}</p><p>Possibilidade de adesão consultada em: {date(r.adesaoConsultadaEm)}</p><p>Confira a especificação e as condições da ata no documento oficial.</p></details>
+    <details className="adhesion-details"><summary>Fornecedor e dados da ata</summary><p>{r.nomeRazaoSocialFornecedor} · {r.niFornecedor}</p><SupplierContact pncp={r.numeroControlePncpAta} document={r.niFornecedor}/><p>Pregão / compra {r.numeroCompra}/{r.anoCompra} · {catalogueCodeLabel(r)}</p>{r.objeto&&<p>Objeto: {r.objeto}</p>}<p>Atualização da ata no PNCP: {date(r.adesaoAtualizadaEm)}</p><p>Possibilidade de adesão consultada em: {date(r.adesaoConsultadaEm)}</p><p>Confira a especificação e as condições da ata no documento oficial.</p></details>
     <AdhesionBalance pncp={r.numeroControlePncpAta} item={Number(r.numeroItem)} document={r.niFornecedor}/>
     <VerifyAta id={r.numeroControlePncpAta}/>{official(r)&&<a className="detail" href={official(r)!} target="_blank" rel="noreferrer">Consultar ata no PNCP <ExternalLink size={16}/></a>}
    </article>)}</div>
