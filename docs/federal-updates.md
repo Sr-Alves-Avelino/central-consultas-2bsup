@@ -211,3 +211,16 @@ uma regra validada para esses saldos.
 O cálculo é identificado como limite estimado e tem data de consulta.
 Resposta vazia, divergente, incompleta ou indisponível fica sem saldo
 confirmado. Zero no catálogo só aparece com saldo explícito da fonte.
+
+Quando a evidência da ata está salva, a consulta também apresenta a
+quantidade registrada, com unidade e data da conferência. Se ela não
+existe, a consulta pelo identificador PNCP em
+`2.1_consultarARPItem_Id` pode apresentar a quantidade homologada do
+fornecedor. É obrigatório confirmar ata, UASG, item e fornecedor.
+Os valores aparecem com os respectivos rótulos de referência e não
+alimentam o cálculo de saldo.
+
+No teste da ata 344/2025, UASG 160495, item 1, o Compras.gov.br
+retornou 5.000 como quantidade homologada do mesmo fornecedor do
+catálogo. As consultas de saldo por unidade e adesões aprovadas
+ultrapassaram o prazo de resposta naquele ensaio.

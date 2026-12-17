@@ -2,14 +2,14 @@ import {supplierMatches, TARGET} from '../lib/participations.ts';
 
 const MAX_PAGES = 5;
 const checked = () => new Date().toISOString();
-const unconfirmed = () => ({status: 'unconfirmed' as const, checkedAt: checked()});
+const unconfirmed = (reason = 'insufficient_balance_evidence') => ({status: 'unconfirmed' as const, reason, checkedAt: checked()});
 const ataKey = (value: unknown) => String(value ?? '').replace(/^0+(?=\d)/, '');
 const role = (value: unknown) => String(value ?? '').normalize('NFD')
  .replace(/[\u0300-\u036f]/g, '').replace(/-/g, ' ').trim().toUpperCase();
 const managerRole = (value: unknown) => ['GERENCIADOR', 'GERENCIADORA'].includes(role(value));
 const inactive = (value: unknown) => value === true || ['true', 'sim', '1'].includes(String(value).toLowerCase());
 
-type Source = (endpoint: string, params: Record<string, string>) => Promise<any>;
+export type Source = (endpoint: string, params: Record<string, string>) => Promise<any>;
 export type BalanceItem = {pncp: string; ata: string; uasg: string; item: number; document: string};
 
 function quantity(value: unknown): number | null {
@@ -17,6 +17,28 @@ function quantity(value: unknown): number | null {
  if (!/^\d+(?:\.\d+)?$/.test(String(value))) return null;
  const amount = Number(value);
  return Number.isFinite(amount) && amount <= Number.MAX_SAFE_INTEGER ? amount : null;
+}
+
+export function registeredQuantity(item: BalanceItem, evidence: any){
+ if(evidence?.pncp!==item.pncp||!Array.isArray(evidence.items))return null;
+ const rows=evidence.items.filter((row:any)=>row.item===item.item&&row.document===item.document);
+ if(rows.length!==1)return null;
+ const value=quantity(rows[0].registeredQuantity);
+ if(value===null||typeof rows[0].unit!=='string'||!rows[0].unit.trim())return null;
+ return {kind:'registered' as const,quantity:value,unit:rows[0].unit,checkedAt:evidence.checkedAt??null};
+}
+
+export async function awardedQuantity(item: BalanceItem, fetchSource: Source){
+ const response=await fetchSource('2.1_consultarARPItem_Id',{numeroControlePncpAta:item.pncp});
+ const rows=response?.resultado;
+ if(!Array.isArray(rows)||response.totalPaginas!==1||rows.length!==response.totalRegistros)return null;
+ const matches=rows.filter(row=>row?.numeroControlePncpAta===item.pncp&&
+   String(row.codigoUnidadeGerenciadora)===item.uasg&&/^\d+$/.test(String(row.numeroItem))&&
+   Number(row.numeroItem)===item.item&&String(row.niFornecedor).replace(/\D/g,'')===item.document&&
+   !inactive(row.itemExcluido)&&!row.dataHoraExclusao);
+ if(matches.length!==1)return null;
+ const value=quantity(matches[0].quantidadeHomologadaVencedor);
+ return value===null?null:{kind:'awarded' as const,quantity:value,unit:null,checkedAt:checked()};
 }
 
 async function completePages(fetchSource: Source, endpoint: string, params: Record<string, string>) {
@@ -49,20 +71,20 @@ export async function adhesionBalance(item: BalanceItem, fetchSource: Source) {
      identity.totalRegistros !== 1 || identity.totalPaginas !== 1 ||
      ata?.numeroControlePncpAta !== item.pncp || String(ata?.codigoUnidadeGerenciadora) !== item.uasg ||
      ataKey(ata?.numeroAtaRegistroPreco) !== ataKey(item.ata) ||
-     inactive(ata?.ataExcluido) || ata?.dataHoraExclusao) return unconfirmed();
+     inactive(ata?.ataExcluido) || ata?.dataHoraExclusao) return unconfirmed('ata_identity_unconfirmed');
 
  const args = {numeroAta: String(ata.numeroAtaRegistroPreco), unidadeGerenciadora: item.uasg,
                numeroItem: String(item.item)};
  const rows = await completePages(fetchSource, '3_consultarUnidadesItem', args);
  if (!rows?.length || rows.some(row => ataKey(row.numeroAta) !== ataKey(item.ata) ||
      String(row.unidadeGerenciadora) !== item.uasg || !/^\d+$/.test(String(row.numeroItem)) ||
-     Number(row.numeroItem) !== item.item)) return unconfirmed();
+     Number(row.numeroItem) !== item.item)) return unconfirmed('units_unconfirmed');
 
  const active = rows.filter(row => !row.dataHoraExclusao);
  const targetRows = active.filter(row => String(row.codigoUnidade) === TARGET);
  if (targetRows.length !== 1 || !supplierMatches(targetRows[0], {niFornecedor: item.document}) ||
      targetRows[0].aceitaAdesao !== true || role(targetRows[0].tipoUnidade) !== 'NAO PARTICIPANTE')
-  return unconfirmed();
+  return unconfirmed('target_unit_unconfirmed');
  const target = targetRows[0];
 
  const official = quantity(target.saldoAdesoes);

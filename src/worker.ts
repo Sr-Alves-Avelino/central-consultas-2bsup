@@ -1,6 +1,6 @@
 import {metadata,search,type Database} from './search';
 import {MANAGERS} from '../lib/participations';
-import {adhesionBalance, type BalanceItem} from './adhesion-balance';
+import {adhesionBalance, awardedQuantity, registeredQuantity, type BalanceItem, type Source} from './adhesion-balance';
 import {participationRows} from './participants';
 
 type Env={DB:Database,ASSETS:{fetch(request:Request):Promise<Response>}};
@@ -47,22 +47,21 @@ export default {
       WHERE a.pncp=? AND i.item=? AND s.document=? AND a.start<=? AND a.end>=? AND a.uasg<>'160494'
       LIMIT 2`).bind(pncp,item,document,today(),today()).all<BalanceItem>();
     if(stored.results.length!==1)return json({status:'unconfirmed',checkedAt:new Date().toISOString()});
+    const selected=stored.results[0];
+    const evidence=await snapshot(env,'new-ata-item-evidence:'+pncp);
+    const registered=registeredQuantity(selected,evidence);
     const signal=AbortSignal.timeout(12000);
-    try{
-     const result=await adhesionBalance(stored.results[0],async(endpoint,params)=>{
-      const response=await fetch('https://dadosabertos.compras.gov.br/modulo-arp/'+endpoint+'?'+
-       new URLSearchParams(params),{signal,redirect:'manual'});
-      if(!response.ok)throw Error('Fonte indisponível.');
-      return response.json();
-     });
-     if(result.status==='unconfirmed')return json(result);
-     const evidence=await snapshot(env,'new-ata-item-evidence:'+pncp);
-     const matches=Array.isArray(evidence?.items)?evidence.items.filter((entry:any)=>
-      entry.item===item&&entry.document===document&&typeof entry.unit==='string'):[];
-     return json({...result,unit:matches.length===1?matches[0].unit:null});
-    }catch{
-     return json({status:'unavailable',checkedAt:new Date().toISOString()});
-    }
+    const fetchSource:Source=async(endpoint,params)=>{
+     const response=await fetch('https://dadosabertos.compras.gov.br/modulo-arp/'+endpoint+'?'+
+      new URLSearchParams(params),{signal,redirect:'manual'});
+     if(!response.ok)throw Error('Fonte indisponível.');
+     return response.json();
+    };
+    const [balance,referenceQuantity]=await Promise.all([
+     adhesionBalance(selected,fetchSource).catch(()=>({status:'unavailable',checkedAt:new Date().toISOString()})),
+     registered??awardedQuantity(selected,fetchSource).catch(()=>null)
+    ]);
+    return json({...balance,unit:registered?.unit??null,referenceQuantity});
    }
    if(path==='/api/atas'&&request.method==='GET'){
     const detail=url.searchParams.get('detail');

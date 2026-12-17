@@ -3,7 +3,9 @@ import {useState} from 'react';
 type Snapshot =
  | {status:'official';quantity:number;checkedAt:string;unit?:string;sourceUpdatedAt?:string}
  | {status:'estimated';quantity:number;checkedAt:string;unit?:string;limit:number;approved:number;managerBalance:number};
-type Balance = Snapshot | {status:'unconfirmed'|'unavailable';checkedAt:string};
+type ReferenceQuantity = {kind:'registered'|'awarded';quantity:number;unit?:string;checkedAt?:string};
+type Balance = (Snapshot | {status:'unconfirmed'|'unavailable';checkedAt:string;reason?:string}) &
+ {referenceQuantity?:ReferenceQuantity};
 
 const format = new Intl.NumberFormat('pt-BR',{maximumFractionDigits:20});
 const date = (value:string) => new Date(value).toLocaleString('pt-BR',{
@@ -45,7 +47,15 @@ export default function AdhesionBalance({pncp,item,document}:{pncp:string;item:n
    </>}
    {shown&&(shown.status==='official'||shown.status==='estimated')&&
     <p>Consultado em {date(shown.checkedAt)}. Confirme a quantidade com o órgão gerenciador.</p>}
-   {result?.status==='unconfirmed'&&<p>Saldo não confirmado pela fonte oficial.</p>}
+   {result?.referenceQuantity&&<p>
+    <strong>{result.referenceQuantity.kind==='registered'?'Quantidade registrada na ata':'Quantidade homologada para o fornecedor'}</strong>
+    {' · '+format.format(result.referenceQuantity.quantity)}
+    {result.referenceQuantity.unit&&' · '+result.referenceQuantity.unit}
+    {result.referenceQuantity.checkedAt&&' · Conferida em '+date(result.referenceQuantity.checkedAt)}
+    . Esse valor é de referência e não indica o saldo para adesão.
+   </p>}
+   {result?.status==='unconfirmed'&&<p>{result.reason==='target_unit_unconfirmed'?
+    'Saldo não confirmado para o 2º B Sup.':'Saldo não confirmado pela fonte oficial.'}</p>}
    {result?.status==='unavailable'&&<p>{last?'Último valor consultado. Atualização pendente.':'Saldo não confirmado. A fonte está indisponível.'}</p>}
   </div>
  </div>;
