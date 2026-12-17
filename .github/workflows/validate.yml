@@ -22,6 +22,7 @@ jobs:
       - run: npm install --ignore-scripts
       - run: node --experimental-strip-types tests/search.mjs
       - run: node --experimental-strip-types tests/adhesion-balance.mjs
+      - run: node --experimental-strip-types tests/supplier-contacts.mjs
       - run: node --experimental-strip-types tests/participants.mjs
       - run: npm run check
       - run: npm run build
