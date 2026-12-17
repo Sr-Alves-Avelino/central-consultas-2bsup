@@ -33,6 +33,9 @@ NEW_PENDING='new-ata-retry:'
 NEW_DISCOVERY_STEPS_PER_RECHECK=3
 NEW_START='2026-10-10'
 NEW_END='2026-12-09'
+SAVED_RECENT_STATE = 'refresh-federal-saved-recent-v1'
+SAVED_VERIFY_STATE = 'refresh-federal-saved-verify-v1'
+SAVED_PENDING = 'federal-saved-retry:'
 
 ADHESION_CONFLICTS = json.loads(
     (ROOT / 'docs/recuperacao-individual/adhesion-conflicts.json').read_text(encoding='utf-8'))
@@ -452,8 +455,10 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
     client.batch([query(JOURNAL),query('CREATE INDEX IF NOT EXISTS federal_refresh_day ON federal_refresh_batches(day)'),
         query('''CREATE TABLE IF NOT EXISTS federal_ata_checks(pncp TEXT PRIMARY KEY,
           fingerprint TEXT NOT NULL,checked_at TEXT NOT NULL,eligible INTEGER NOT NULL CHECK(eligible IN(0,1)))''')])
+    maintain_saved = state_key in (SAVED_RECENT_STATE, SAVED_VERIFY_STATE) or pending_prefix == SAVED_PENDING
     # A repair lane must not let a later scheduled run bypass Retry-After.
-    for key in (STATE,'refresh-federal-recent-v1','refresh-federal-repair-recent-v1','refresh-federal-repair-history-v1'):
+    for key in (STATE, NEW_STATE, SAVED_RECENT_STATE, SAVED_VERIFY_STATE,
+                'refresh-federal-recent-v1', 'refresh-federal-repair-recent-v1', 'refresh-federal-repair-history-v1'):
         if key==state_key:continue
         other=load(client,key)
         if (other and other.get('retryAt') and any(code in str(other.get('error','')) for code in ('HTTP 429','HTTP 5'))
@@ -476,6 +481,8 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
         s.update(cycle=now(),startedAt=now(),step=0,day=max(s['baseline'],since or (dt.date.fromisoformat(s['until'])-dt.timedelta(days=2)).isoformat()),
             until=today(),phase='scan',page=1,pages=None,expected=None,seen=0,pageHashes=[],queue=[],index=0,
             verifyCursor=0,verifyUntil=client.rows('SELECT COALESCE(MAX(id),0) n FROM atas')[0]['n'],status='running',retryAt=None)
+    if state_key == SAVED_VERIFY_STATE and s['phase'] == 'scan':
+        s['phase'] = 'verify'
     if pending_only:s['phase']='pending'
     # Both lanes share the global catalogue; refresh counters on every resume.
     s['count']=int(meta['count']);s['catalogRevision']=meta.get('revision',s['catalogRevision'])
@@ -539,7 +546,10 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
             else:raise ValueError('Fase federal desconhecida')
             if ident:
                 known=bool(client.rows('SELECT 1 FROM atas a WHERE a.pncp=? AND EXISTS(SELECT 1 FROM items i WHERE i.ata_id=a.id) LIMIT 1',ident)) if missing_only else False
-                if known:
+                saved = client.rows('SELECT 1 FROM atas WHERE pncp=? LIMIT 1', ident) if maintain_saved else True
+                if not saved:
+                    data,delta,changed=[],0,False
+                elif known:
                     data,delta,changed=[],0,False
                     next_s['skippedKnown']=next_s.get('skippedKnown',0)+1
                 else:
@@ -557,7 +567,7 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                     origin=s.get('queueMeta',{}).get(ident) or (load(client,'new-ata-candidate:'+ident) or {})
                     writes.append(snapshot('new-ata-candidate:'+ident,dict(origin,status='already_loaded' if known else 'included' if delta>0 else 'outside_current_scope',checkedAt=now()),now()))
                 writes+=data
-                next_s.update(count=s['count']+delta,checked=s['checked']+1,changed=s['changed']+int(changed))
+                next_s.update(count=s['count']+delta,checked=s['checked']+int(bool(saved)),changed=s['changed']+int(changed))
                 if changed:next_s['catalogRevision']=f"federal:{s['cycle']}:{s['step']+1}"
                 writes.append(query('DELETE FROM snapshots WHERE id=?',pending_prefix+ident))
                 if s['phase']=='atas' and not repairing:next_s['index']+=1
@@ -596,8 +606,15 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
         global_pending=(client.rows("SELECT count(*) n FROM snapshots WHERE (id>=? AND id<?) OR (id>=? AND id<?)",PENDING,PENDING+'\uffff','federal-recent-retry:','federal-recent-retry:\uffff')[0]['n']
             +pending-pending_before) if pending_only else pending
         public_update=(dict(count=next_s['count'],revision=next_s['catalogRevision'],pending=global_pending,lastAttemptAt=now()) if pending_only else coverage(next_s,pending))
+        if maintain_saved:
+            lane = ('savedRepair' if pending_only else
+                    'savedRecent' if state_key == SAVED_RECENT_STATE else 'savedVerification')
+            public_update = dict(count=next_s['count'], revision=next_s['catalogRevision'],
+                                 **{lane: {key: next_s.get(key) for key in
+                                           ('status', 'checked', 'changed', 'scannedThrough',
+                                            'verifyCursor', 'verifyUntil', 'lastAttemptAt', 'pending')}})
         if missing_only:
-            public_update=dict(count=next_s['count'],revision=next_s['catalogRevision'],newAtasBlock=new_block_summary(next_s),pending=pending,complete=False,lastAttemptAt=now(),message=f"Consolidação de atas novas de 10/10 a 09/12: {next_s.get('includedAtas',0)} atas incluídas; {next_s.get('completedDays',0)} de 61 dias percorridos; {pending} pendências de inclusão. Reconferência do catálogo existente adiada.")
+            public_update=dict(count=next_s['count'],revision=next_s['catalogRevision'],newAtasBlock=new_block_summary(next_s),pending=pending,complete=False,lastAttemptAt=now(),message=f"Consolidação de atas novas de 10/10 a 09/12: {next_s.get('includedAtas',0)} atas incluídas; {next_s.get('completedDays',0)} de 61 dias percorridos; {pending} pendências de inclusão. A reconferência dos registros existentes tem execução própria.")
         writes+=meta_writes(public_update)+[snapshot(state_key,next_s,now()),
             query('INSERT INTO federal_refresh_batches(cycle,step,day) VALUES(?,?,?)',s['cycle'],s['step'],day)]
         if len(canonical(writes).encode())>500000:raise ValueError('Ata excede 500 KB; preservada sem truncamento.')
@@ -614,13 +631,17 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
 
 def recover_pending(client, fetch=pncp, compras=official, seconds=600, max_steps=40, plan='free'):
     started=time.monotonic();results=[]
-    for key in (STATE,'refresh-federal-recent-v1','refresh-federal-repair-recent-v1','refresh-federal-repair-history-v1'):
+    for key in (STATE, NEW_STATE, SAVED_RECENT_STATE, SAVED_VERIFY_STATE,
+                'refresh-federal-recent-v1', 'refresh-federal-repair-recent-v1', 'refresh-federal-repair-history-v1'):
         state=load(client,key)
         if state and state.get('retryAt') and dt.datetime.fromisoformat(state['retryAt'])>dt.datetime.now(dt.timezone.utc):
             return [dict(status='paused',reason='source_retry',retryAt=state['retryAt'])]
-    for label,prefix in (('recent','federal-recent-retry:'),('history',PENDING)):
+    for label,prefix in (('saved', SAVED_PENDING), ('recent','federal-recent-retry:'), ('history',PENDING)):
         remaining=int(seconds-(time.monotonic()-started))
         if remaining<180:break
+        if label == 'saved' and not client.rows('SELECT id FROM snapshots WHERE id>=? AND id<? LIMIT 1',
+                                                prefix, prefix+'\uffff'):
+            continue
         result=run(client,fetch,compras,seconds=remaining,max_steps=max_steps,plan=plan,
             state_key='refresh-federal-repair-'+label+'-v1',pending_only=True,pending_prefix=prefix)
         results.append(dict(lane=label,**result))
@@ -644,6 +665,13 @@ def run_recent_first(client,fetch=pncp,compras=official,**kwargs):
     return dict(run(client,fetch,compras,**dict(kwargs,seconds=remaining)),lane='history')
 
 
+def refresh_saved(client, recent, **kwargs):
+    today_date = dt.date.fromisoformat(today())
+    since = (today_date - dt.timedelta(days=2)).isoformat() if recent else None
+    return run(client, state_key=SAVED_RECENT_STATE if recent else SAVED_VERIFY_STATE,
+               pending_prefix=SAVED_PENDING, since=since, verify_saved=not recent, **kwargs)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply',action='store_true')
@@ -652,6 +680,8 @@ def main():
     parser.add_argument('--seconds',type=int,default=18000)
     selection=parser.add_mutually_exclusive_group()
     selection.add_argument('--recent-first',action='store_true')
+    selection.add_argument('--saved-recent', action='store_true')
+    selection.add_argument('--saved-verify', action='store_true')
     selection.add_argument('--pending-only',action='store_true')
     selection.add_argument('--missing-only',action='store_true')
     parser.add_argument('--github-output',action='store_true')
@@ -675,7 +705,11 @@ def main():
     if args.require_checkpoint and not load(client, NEW_STATE):
         raise SystemExit('Checkpoint da carga histórica ausente. Retomada interrompida.')
     runner=run_new_atas if args.missing_only else recover_pending if args.pending_only else run_recent_first if args.recent_first else run
-    result=runner(client,plan=args.plan,max_steps=args.max_steps,seconds=args.seconds)
+    limits = dict(plan=args.plan, max_steps=args.max_steps, seconds=args.seconds)
+    if args.saved_recent or args.saved_verify:
+        result = refresh_saved(client, recent=args.saved_recent, **limits)
+    else:
+        result = runner(client, **limits)
     print(canonical(result))
     if args.github_output:
         state=load(client,NEW_STATE) or {}

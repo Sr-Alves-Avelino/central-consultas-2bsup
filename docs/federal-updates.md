@@ -169,3 +169,24 @@ unidade ficam nas evidências da ata. Nas gravações individuais e em
 lote, um código oficial complementa um código ausente. Um código válido
 existente é preservado diante de ausência ou divergência na fonte.
 Divergências são registradas uma vez em `catalog-code-conflict:`.
+
+### Reconferência enquanto o bloco histórico está aberto
+
+O workflow diário reserva duas etapas para o catálogo existente mesmo
+quando a consolidação de 10/10 a 09/12 ainda tem pendências. A primeira
+consulta o recorte recente do PNCP e só reprocessa atas já cadastradas.
+A segunda percorre diretamente as atas vigentes por identificador do
+catálogo. Cada etapa tem seu próprio checkpoint, até 360 segundos e
+40 passos. Ambas usam o perfil operacional da atualização diária e
+respeitam a medição e a pausa por limite da fonte. O horário permanece
+03h de Brasília.
+
+O piloto `tools/inspect_adhesion_balance.py` usa a API pública do
+Compras.gov.br em leitura. Confere a correspondência da ata PNCP com
+o número/ano e a UASG, depois procura um único registro ativo com item,
+unidade e fornecedor correspondentes. Um saldo ausente, incompleto
+ou ambíguo fica sem confirmação. O saldo explícito zero é válido.
+O piloto do IFBA 6/2026 retornou `ata_identity_unconfirmed`.
+O piloto ainda não publica saldos no catálogo nem presume que
+quantidade registrada, saldo de empenho ou adesões aprovadas possam
+substituir o campo oficial de saldo de adesões.
