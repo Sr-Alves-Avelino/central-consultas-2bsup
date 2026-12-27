@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import threading
 import unittest
 
-from triage_ata_documents import classify, item_permission_rows, item_rows, review_worklist
+from triage_ata_documents import actions_summary, classify, item_permission_rows, item_rows, review_worklist
 
 IDENT = '11806275000133-1-000068/2026-000002'
 PURCHASE = IDENT.rsplit('-', 1)[0]
@@ -14,6 +14,24 @@ ADHESION = 'Poderão aderir à ata de registro de preços na condição de não 
 
 
 class TriageDocumentTests(unittest.TestCase):
+    def test_actions_summary_excludes_unexamined_from_reasons_and_hides_case_details(self):
+        cases = [
+            dict(pncp=IDENT, status='item_table_review_required', tableIssue='unrecognized_table_cells'),
+            dict(pncp=IDENT, status='cross_checked_candidate'),
+            dict(pncp=IDENT, status='not_attempted_source_retry'),
+        ]
+        report = dict(total=4, examined=2, pendingRun=2, reusedDocumentReviews=0,
+                      d1RowsRead=4, remoteWrites=0, seconds=2,
+                      statuses={case['status']: 1 for case in cases},
+                      reviewWorklist=review_worklist(cases))
+        summary = actions_summary(report)
+        self.assertIn('Atas sem exame nesta rodada: 2', summary)
+        self.assertIn('unrecognized_table_cells | — | 1', summary)
+        self.assertIn('Candidata com itens cruzados', summary)
+        self.assertNotIn('not_attempted_source_retry', summary)
+        self.assertNotIn(IDENT, summary)
+        self.assertIn('Sem relatório disponível', actions_summary(None))
+
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)

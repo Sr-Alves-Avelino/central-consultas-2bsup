@@ -1097,6 +1097,68 @@ def review_worklist(cases):
     ]
 
 
+def actions_summary(report):
+    """Show aggregate results without exposing case identifiers or document details."""
+    labels = {
+        'cross_checked_candidate': 'Candidata com itens cruzados',
+        'cross_checked_without_document_total': 'Itens cruzados, total documental ainda pendente',
+        'reviewed_case_reproduced': 'Caso revisado reproduzido',
+        'outside_scope': 'Fora do escopo',
+        'document_restricts_adhesion': 'Documento restringe adesão',
+        'needs_document_or_ocr_review': 'Documento ou OCR a revisar',
+        'item_table_review_required': 'Tabela de itens a revisar',
+        'locality_table_review_required': 'Tabela por localidade a revisar',
+        'homologation_review_required': 'Vínculo com homologação a conferir',
+        'adhesion_clause_review_required': 'Cláusula de adesão a conferir',
+        'item_permission_review_required': 'Adesão por item a confirmar',
+        'metadata_permission_review_required': 'Permissão na fonte a confirmar',
+        'permission_conflict_or_restriction': 'Conflito ou restrição de adesão',
+        'source_error': 'Falha da fonte',
+    }
+
+    def code(value):
+        return re.sub(r'[^a-zA-Z0-9_.-]', '_', value or '') or '—'
+
+    if report is None:
+        return '## Triagem documental\n\nSem relatório disponível nesta execução. Confira a etapa de coleta.\n'
+
+    lines = [
+        '## Triagem documental de atas pendentes', '',
+        f"- Atas na fila no início: {report['total']}",
+        f"- Atas examinadas: {report['examined']}",
+        f"- Atas sem exame nesta rodada: {report['pendingRun']}",
+        f"- Revisões reaproveitadas: {report['reusedDocumentReviews']}",
+        f"- Leituras de linhas no D1: {report['d1RowsRead']}",
+        f"- Gravações no D1: {report['remoteWrites']}",
+        f"- Tempo da triagem: {report['seconds']} s", '',
+        '### Resultado das atas examinadas', '',
+        '| Resultado | Atas |', '| --- | ---: |',
+    ]
+    statuses = sorted(report['statuses'].items(), key=lambda pair: (-pair[1], pair[0]))
+    examined_statuses = [
+        (status, count) for status, count in statuses if status != 'not_attempted_source_retry'
+    ]
+    lines.extend(f'| {labels.get(status, code(status))} | {count} |'
+                 for status, count in examined_statuses)
+    if not examined_statuses:
+        lines.append('| Nenhuma ata examinada | 0 |')
+    lines += ['', '### Motivos que ainda exigem conferência', '',
+              '| Resultado | Motivo técnico | Etapa | Atas |', '| --- | --- | --- | ---: |']
+    review_groups = [
+        group for group in report['reviewWorklist'] if group['status'] != 'not_attempted_source_retry'
+    ]
+    for group in review_groups:
+        status = group['status']
+        lines.append(f"| {labels.get(status, code(status))} | {code(group['reason'])} | "
+                     f"{code(group['stage'])} | {group['count']} |")
+    if not review_groups:
+        lines.append('| Nenhum motivo registrado nas atas examinadas | — | — | 0 |')
+    lines += ['', 'Cada ata tem um resultado principal. Uma candidata cruzada ainda precisa de '
+              'evidência suficiente antes da inclusão. A triagem pode ser parcial e não mede o saldo '
+              'de adesão nem o número de atas novas cadastradas.']
+    return '\n'.join(lines) + '\n'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report',type=Path,required=True)

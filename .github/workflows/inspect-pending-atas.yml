@@ -68,6 +68,20 @@ jobs:
           else
             python -u tools/inspect_pending_atas.py --queue new_atas --limit 1000
           fi
+      - name: Publicar contagem por motivo no resumo
+        if: always() && inputs.document_triage && !inputs.control_only && !inputs.verify_only
+        env:
+          PYTHONPATH: tools
+        run: |
+          python - <<'PYTHON' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          from triage_ata_documents import actions_summary
+
+          path = Path('pending-atas-diagnosis.json')
+          report = json.loads(path.read_text()) if path.is_file() else None
+          print(actions_summary(report), end='')
+          PYTHON
       - name: Salvar relatório para a próxima rodada
         if: inputs.document_triage && !inputs.control_only && !inputs.verify_only
         uses: actions/cache/save@v4
