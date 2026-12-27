@@ -55,6 +55,8 @@ jobs:
         run: |
           if [ "$GITHUB_EVENT_NAME" = schedule ]; then
             python tools/refresh_federal.py --apply --missing-only --require-checkpoint --plan paid --max-steps 500 --seconds 600 --github-output
+          elif [ "$REFRESH_MODE" = daily ]; then
+            python tools/refresh_federal.py --apply --missing-only --require-checkpoint --plan "$REFRESH_PLAN" --max-steps 500 --seconds 600 --github-output
           else
             python tools/refresh_federal.py --apply --missing-only --plan "$REFRESH_PLAN" --seconds 7200 --github-output
           fi
