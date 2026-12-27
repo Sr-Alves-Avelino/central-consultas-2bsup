@@ -39,9 +39,11 @@ jobs:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -q
       - name: Conferir medições e pontos de retomada
+        id: preflight
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: python tools/check_updates.py
+        shell: bash
+        run: python tools/check_updates.py --daily-progress | tee "$RUNNER_TEMP/central-before.json"
       - name: Conferir janela paga inicial
         if: github.event_name == 'workflow_run'
         id: initial_window
@@ -57,33 +59,55 @@ jobs:
             python tools/refresh_federal.py --apply --missing-only --plan "$REFRESH_PLAN" --seconds 7200 --github-output
           fi
       - name: Reconsultar alterações recentes nas atas vigentes cadastradas
+        id: saved_recent
         if: steps.new_block.outputs.block_complete != 'true' && github.event_name != 'workflow_run'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python -u tools/refresh_federal.py --apply --saved-recent --plan "$REFRESH_PLAN" --max-steps 40 --seconds 360
       - name: Avançar a reconferência das atas vigentes cadastradas
+        id: saved_verify
         if: steps.new_block.outputs.block_complete != 'true' && github.event_name != 'workflow_run'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python -u tools/refresh_federal.py --apply --saved-verify --plan "$REFRESH_PLAN" --max-steps 40 --seconds 360
       - name: Atualizar atas próprias
-        if: steps.new_block.outputs.block_complete == 'true' && (env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test' || (github.event_name == 'workflow_run' && steps.initial_window.outputs.active == 'true'))
+        id: own
+        if: env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test' || (github.event_name == 'workflow_run' && steps.new_block.outputs.block_complete == 'true' && steps.initial_window.outputs.active == 'true')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        shell: bash
         run: |
-          if [ "$REFRESH_MODE" = test ]; then
-            python tools/refresh_own.py --apply --plan "$REFRESH_PLAN" --seconds 600 --restart-completed
-          elif [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
-            python tools/refresh_own.py --apply --plan paid --seconds 240
-          else
-            python tools/refresh_own.py --apply --plan "$REFRESH_PLAN" --seconds 1200
-          fi
+          {
+            if [ "$REFRESH_MODE" = test ]; then
+              python tools/refresh_own.py --apply --plan "$REFRESH_PLAN" --seconds 600 --restart-completed
+            elif [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+              python tools/refresh_own.py --apply --plan paid --seconds 240
+            else
+              python tools/refresh_own.py --apply --plan "$REFRESH_PLAN" --seconds 600
+            fi
+          } | tee "$RUNNER_TEMP/central-own.log"
+      - name: Continuar conferência GCALC
+        id: participants
+        if: env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        shell: bash
+        run: |
+          {
+            if [ "$REFRESH_MODE" = test ]; then
+              python tools/refresh_participants.py --apply --plan "$REFRESH_PLAN" --max-steps 5 --seconds 600
+            else
+              python tools/refresh_participants.py --apply --plan "$REFRESH_PLAN" --max-steps 40 --seconds 600
+            fi
+          } | tee "$RUNNER_TEMP/central-participants.log"
       - name: Recuperar pendências sem esperar a varredura histórica
+        id: recover_pending
         if: steps.new_block.outputs.block_complete == 'true' && (env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python tools/refresh_federal.py --apply --plan "$REFRESH_PLAN" --pending-only --max-steps 40 --seconds 600
       - name: Recuperar alterações e reconciliar catálogo federal
+        id: federal
         if: steps.new_block.outputs.block_complete == 'true' && (github.event_name != 'workflow_run' || steps.initial_window.outputs.active == 'true')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -99,21 +123,52 @@ jobs:
             daily) python tools/refresh_federal.py --apply --plan "$REFRESH_PLAN" --seconds 7200 ;;
             *) exit 1 ;;
           esac
-      - name: Continuar conferência GCALC
-        if: steps.new_block.outputs.block_complete == 'true' && (env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test')
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [ "$REFRESH_MODE" = test ]; then
-            python tools/refresh_participants.py --apply --plan "$REFRESH_PLAN" --max-steps 5 --seconds 600
-          else
-            python tools/refresh_participants.py --apply --plan "$REFRESH_PLAN" --seconds 7200
-          fi
       - name: Conferir resultado do teste dos três módulos
         if: steps.new_block.outputs.block_complete == 'true' && (env.REFRESH_MODE == 'test')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python tools/check_updates.py --require-clear
+      - name: Registrar progresso e etapas da rodada
+        if: always()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PREFLIGHT: ${{ steps.preflight.outcome }}
+          BLOCK: ${{ steps.new_block.outcome }}
+          BLOCK_COMPLETE: ${{ steps.new_block.outputs.block_complete }}
+          SAVED_RECENT: ${{ steps.saved_recent.outcome }}
+          SAVED_VERIFY: ${{ steps.saved_verify.outcome }}
+          OWN: ${{ steps.own.outcome }}
+          PARTICIPANTS: ${{ steps.participants.outcome }}
+          RECOVER_PENDING: ${{ steps.recover_pending.outcome }}
+          FEDERAL: ${{ steps.federal.outcome }}
+        run: |
+          {
+            printf '## Atualização da Central\n\nEvento: %s · Modo: %s · Perfil de manutenção: %s\n\n' "$GITHUB_EVENT_NAME" "$REFRESH_MODE" "$REFRESH_PLAN"
+            printf '| Etapa | Resultado no Actions |\n| --- | --- |\n'
+            printf '| Conferência dos lotes | %s |\n' "$PREFLIGHT"
+            printf '| Bloco federal prioritário | %s (consolidado: %s) |\n' "$BLOCK" "${BLOCK_COMPLETE:-não apurado}"
+            printf '| Alterações recentes nas atas cadastradas | %s |\n' "$SAVED_RECENT"
+            printf '| Reconferência das atas cadastradas | %s |\n' "$SAVED_VERIFY"
+            printf '| Atas próprias | %s |\n| Participações GCALC | %s |\n' "$OWN" "$PARTICIPANTS"
+            printf '| Pendências do catálogo federal | %s |\n| Atualização geral federal | %s |\n' "$RECOVER_PENDING" "$FEDERAL"
+            printf '\nUma etapa bem-sucedida pode ter apenas avançado o checkpoint. O bloco geral federal continua condicionado à consolidação do recorte prioritário.\n'
+            for collector in own participants; do
+              if [[ -s "$RUNNER_TEMP/central-$collector.log" ]]; then
+                printf '\nResultado do coletor %s\n\n```text\n' "$collector"
+                tail -n 1 "$RUNNER_TEMP/central-$collector.log"
+                printf '```\n'
+              fi
+            done
+            if [[ "$PREFLIGHT" == success ]]; then
+              printf '\n### Checkpoints antes da rodada\n\n```json\n'
+              cat "$RUNNER_TEMP/central-before.json"
+              printf '```\n\n### Checkpoints depois da rodada\n\n```json\n'
+              if ! python tools/check_updates.py --daily-progress; then
+                printf 'Não foi possível conferir os checkpoints finais. Consulte os logs das etapas.\n'
+              fi
+              printf '```\n'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
   document_triage:
     name: Triar documentos pendentes sem gravar no D1
     needs: [refresh, continue_initial]
