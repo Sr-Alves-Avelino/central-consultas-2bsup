@@ -28,6 +28,7 @@ def select(client, cases, limit):
                                  clausePages=case.get('adhesionPages', []),
                                  queue=case.get('queue','historical'),
                                  documentTotal=case.get('documentTotal'),
+                                 documentAta=case.get('documentAta'),
                                  status='document_review_required')
 
     existing = {row['pncp'] for row in client.rows("""

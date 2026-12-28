@@ -270,3 +270,9 @@ As falhas por ata são persistidas em uma fila de nova tentativa. O coletor resp
 A triagem documental intercala as filas recente e histórica por identificador PNCP. Quando uma ata aparece nas duas filas, ela é examinada uma vez com a janela recente. A fila histórica preserva o recorte 10/10 a 09/12. As pendências recentes podem ser examinadas desde 10/10 até a data atual, com as mesmas verificações de vigência, esfera, documento e adesão. O resumo informa quantas atas de cada fila foram examinadas.
 
 O seletor reserva até cinco das vinte vagas para candidatas da fila recente ausentes no D1. Quando há menos candidatas recentes, as vagas restantes seguem a priorização documental existente. A simulação de manifestos revisados também aceita publicações até a data atual. A triagem, a seleção e a simulação são somente leitura.
+
+## Numeração diferente no PNCP e no PDF
+
+A triagem mantém a candidata quando o PDF apresenta um número alternativo único e os itens passam pelo cruzamento documental e de homologação. Mais de um número explícito na mesma primeira página exige conferência. Quando a revisão confirma o vínculo com a contratação e com os itens, o manifesto guarda a numeração do PDF junto do endereço e do SHA-256 do documento. A recuperação documental preserva o identificador PNCP e o número do cadastro original. A interface apresenta, por exemplo, «553/2026 ou 552/2026» e registra qual fonte informou cada número. Os filtros aceitam os dois números.
+
+Caso verificado no Instituto Nacional de Cardiologia, UASG 250059, contratação 00394544000185-1-000034/2027. A ata 552/2026 no PNCP tem anexo com o título 553/2026 e registra o item 8 do fornecedor Hassen Raad. A ata 553/2026 no PNCP tem anexo com o título 552/2026 e registra os itens 6 e 7 da Nutritiva. Os anexos têm hashes distintos e os três itens foram cruzados com a homologação da contratação. Os dois registros são mantidos separados.

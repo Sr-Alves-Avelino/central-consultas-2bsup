@@ -879,6 +879,7 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=No
              for doc in docs if doc['textAccessible']]
     number = str(metadata.get('numeroAtaRegistroPreco', '')).strip()
     year = str(metadata.get('anoAta', '')).strip()
+    document_number = {}
     if number.isdigit() and re.fullmatch(r'[0-9]{4}', year):
         expected = (int(number), year)
         titles = set()
@@ -887,10 +888,14 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=No
             titles.update((int(match[1]), match[2]) for match in re.finditer(
                 r'^ *ATA DE REGISTRO DE PRE[ÇC]OS[ \t]+N[º°o.]?[ \t]*:?[ \t]*([0-9]+)[ \t]*/[ \t]*([0-9]{4})[ \t]*$',
                 first_page, re.IGNORECASE | re.MULTILINE))
-        if titles and titles != {expected}:
+        if len(titles) > 1:
             return dict(status='document_identity_review_required',
                         expectedAta=f'{expected[0]}/{year}',
                         documentAtas=[f'{n}/{y}' for n, y in sorted(titles)])
+        if titles and expected not in titles:
+            (other_number, other_year), = titles
+            document_number = dict(documentAta=f'{other_number}/{other_year}')
+
     restrictions = [dict(document=doc['sequence'], pages=pages) for doc, text in texts
                     if (pages := clause_pages(text, NEGATIVE))]
     if restrictions:
@@ -921,13 +926,13 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=No
                     adhesionPages=positive, documentSHA256=doc['sha256'])
     if grouped_header := GROUPED_TABLE_HEADER.search(text):
         result = grouped_table_evidence(text, grouped_header, purchase, base, fetch, stop)
-        return dict(**result, adhesionPages=positive, documentSHA256=doc['sha256'])
+        return dict(**result, adhesionPages=positive, documentSHA256=doc['sha256'], **document_number)
     if campus_header := CAMPUS_HEADER.search(text):
         result = campus_table_evidence(text, campus_header, purchase, base, fetch, stop)
-        return dict(**result, adhesionPages=positive, documentSHA256=doc['sha256'])
+        return dict(**result, adhesionPages=positive, documentSHA256=doc['sha256'], **document_number)
     if locality_header := LOCALITY_QUANTITY_HEADER.search(text):
         result = locality_table_evidence(text, locality_header, purchase, base, fetch, stop)
-        return dict(**result, adhesionPages=positive, documentSHA256=doc['sha256'])
+        return dict(**result, adhesionPages=positive, documentSHA256=doc['sha256'], **document_number)
     structured=item_permission_rows(text)
     if any(match['permission'].lower()!='sim' for _,match,_ in structured):
         return dict(status='item_permission_review_required')
@@ -969,7 +974,7 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=No
                 if geometry:
                     geometric_supplier = re.sub(r'\D', '', suppliers.pop())
                     rows = geometry
-    evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'])
+    evidence = dict(adhesionPages=positive, documentSHA256=doc['sha256'], **document_number)
     if extraction:
         evidence['tableExtraction'] = extraction
     elif table_diagnostics:
@@ -1142,7 +1147,7 @@ def actions_summary(report):
         'reviewed_case_reproduced': 'Caso revisado reproduzido',
         'outside_scope': 'Fora do escopo',
         'document_restricts_adhesion': 'Documento restringe adesão',
-        'document_identity_review_required': 'Número da ata diverge entre PDF e PNCP',
+        'document_identity_review_required': 'PDF apresenta mais de um número de ata',
         'needs_document_or_ocr_review': 'Documento ou OCR a revisar',
         'item_table_review_required': 'Tabela de itens a revisar',
         'locality_table_review_required': 'Tabela por localidade a revisar',
