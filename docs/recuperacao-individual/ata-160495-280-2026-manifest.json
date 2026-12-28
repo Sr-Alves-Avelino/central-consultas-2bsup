@@ -1,0 +1,59 @@
+{
+  "pncp": "00394452000103-1-021891/2026-000001",
+  "uasg": "160495",
+  "ata": "280/2026",
+  "purchase": "171",
+  "purchaseYear": "2026",
+  "supplierDocument": "03541994000141",
+  "supplierName": "STERILEX CIENTIFICA LTDA",
+  "reviewedCompleteItemList": true,
+  "expectedTotal": "262078.00",
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21891/atas/1/arquivos/1",
+    "sha256": "1bf5de5f1f3966157a602c0782e8da1c599df5a5fb77ffb4ce919d4f09038118"
+  },
+  "items": [
+    {
+      "number": 15,
+      "quantity": "3200",
+      "price": "25.93",
+      "total": "82976.00",
+      "unit": "Pacote de 200 unidades",
+      "description": "250 × 80 mm, modelo ST02453068. Envelope autoselante descartável para esterilização em autoclave a vapor, com papel grau cirúrgico de 60 g/m² e filme plástico transparente de alta resistência, fita adesiva de alta aderência e identificação de marca, lote, validade e registro ativo na Anvisa. Marca Sterilex.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 4,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 15 da tabela registrada na página 2."
+      }
+    },
+    {
+      "number": 16,
+      "quantity": "3200",
+      "price": "54.71",
+      "total": "175072.00",
+      "unit": "Pacote de 200 unidades",
+      "description": "330 × 190 mm, modelo ST02453073. Envelope autoselante descartável para esterilização em autoclave a vapor, com papel grau cirúrgico de 60 g/m² e filme plástico transparente de alta resistência, fita adesiva de alta aderência e identificação de marca, lote, validade e registro ativo na Anvisa. Marca Sterilex.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 4,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 16 da tabela registrada na página 3."
+      }
+    },
+    {
+      "number": 18,
+      "quantity": "13000",
+      "price": "0.31",
+      "total": "4030.00",
+      "unit": "Unidade",
+      "description": "270 × 150 mm, modelo ST02453073. Envelope autoselante descartável para esterilização em autoclave a vapor, com papel grau cirúrgico de 60 g/m² e filme plástico transparente de alta resistência, fita adesiva de alta aderência e identificação de marca, lote, validade e registro ativo na Anvisa. Marca Sterilex.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 4,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 18 da tabela registrada na página 3."
+      }
+    }
+  ]
+}

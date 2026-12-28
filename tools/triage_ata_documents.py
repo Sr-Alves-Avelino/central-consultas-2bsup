@@ -877,6 +877,20 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=No
     docs = report['documents']
     texts = [(doc, (scratch / f"document-{doc['sequence']}.txt").read_text())
              for doc in docs if doc['textAccessible']]
+    number = str(metadata.get('numeroAtaRegistroPreco', '')).strip()
+    year = str(metadata.get('anoAta', '')).strip()
+    if number.isdigit() and re.fullmatch(r'[0-9]{4}', year):
+        expected = (int(number), year)
+        titles = set()
+        for _, text in texts:
+            first_page = text.split('\f', 1)[0]
+            titles.update((int(match[1]), match[2]) for match in re.finditer(
+                r'^ *ATA DE REGISTRO DE PRE[ÇC]OS[ \t]+N[º°o.]?[ \t]*:?[ \t]*([0-9]+)[ \t]*/[ \t]*([0-9]{4})[ \t]*$',
+                first_page, re.IGNORECASE | re.MULTILINE))
+        if titles and titles != {expected}:
+            return dict(status='document_identity_review_required',
+                        expectedAta=f'{expected[0]}/{year}',
+                        documentAtas=[f'{n}/{y}' for n, y in sorted(titles)])
     restrictions = [dict(document=doc['sequence'], pages=pages) for doc, text in texts
                     if (pages := clause_pages(text, NEGATIVE))]
     if restrictions:
@@ -1128,6 +1142,7 @@ def actions_summary(report):
         'reviewed_case_reproduced': 'Caso revisado reproduzido',
         'outside_scope': 'Fora do escopo',
         'document_restricts_adhesion': 'Documento restringe adesão',
+        'document_identity_review_required': 'Número da ata diverge entre PDF e PNCP',
         'needs_document_or_ocr_review': 'Documento ou OCR a revisar',
         'item_table_review_required': 'Tabela de itens a revisar',
         'locality_table_review_required': 'Tabela por localidade a revisar',
