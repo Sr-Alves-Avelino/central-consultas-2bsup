@@ -64,8 +64,20 @@ export async function search(db:Database,body:any){
   else{where.push('instr('+sqlNormal('s.name')+',?)>0');args.push(normal(f.supplier));}
  }
  if(f.unitName){where.push('instr('+sqlNormal('a.unit_name')+',?)>0');args.push(normal(f.unitName));}
- if(f.ataYear){where.push('substr(a.ata,-4)=?');args.push(f.ataYear);}
- if(f.ata){const [n,y]=f.ata.split('/');where.push('CAST(a.ata AS INTEGER)=?');args.push(Number(n));if(y){where.push('substr(a.ata,-4)=?');args.push(y);}}
+ if(f.ataYear||f.ata){
+  const [number,year]=(f.ata||'').split('/');
+  const yearFilter=year||f.ataYear;
+  const matches=(field:string)=>[
+   ...(number?[`CAST(${field} AS INTEGER)=?`]:[]),
+   ...(yearFilter?[`substr(${field},-4)=?`]:[]),
+   ...(year&&f.ataYear&&year!==f.ataYear?['0']:[]),
+  ].join(' AND ');
+  const params=[...(number?[Number(number)]:[]),...(yearFilter?[yearFilter]:[])];
+  const documentAta="json_extract(review.payload,'$.documentAta')";
+  where.push(`((${matches('a.ata')}) OR EXISTS(SELECT 1 FROM snapshots review
+   WHERE review.id='reviewed-recovery:'||a.pncp AND ${matches(documentAta)}))`);
+  args.push(...params,...params);
+ }
  if(f.purchase){where.push('CAST(a.purchase AS INTEGER)=?');args.push(Number(f.purchase));}
  if(f.year){where.push('a.year=?');args.push(f.year);}
  if(f.item){where.push('i.item=?');args.push(Number(f.item));}
@@ -79,14 +91,22 @@ export async function search(db:Database,body:any){
  const result=await db.prepare(prefix+`SELECT i.*,a.pncp,a.uasg,a.unit_name,a.ata,a.purchase,a.year,a.objeto,a.start,a.end,s.document,s.name,${sort[0]} sort_value`+from+where.join(' AND ')+` ORDER BY ${sort[0]} ${sort[1]},i.id ASC LIMIT ?`).bind(...searchArgs,...args,pageSize+1).all();
  const selected=result.results.slice(0,pageSize),last=selected.at(-1);
  const inferred = new Set<string>();
+ const documentNumbers = new Map<string,string>();
  if(selected.length){
-  const keys=[...new Set(selected.map(r=>'ata-adhesion-inferred:'+r.pncp))];
-  const snapshots=await db.prepare('SELECT id,payload FROM snapshots WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(keys)).all();
-  for(const {id,payload} of snapshots.results){
-   const pncp=id.slice('ata-adhesion-inferred:'.length);
-   for(const [item,document] of JSON.parse(payload).items) inferred.add(JSON.stringify([pncp,item,document]));
+  const ids=[...new Set(selected.map(r=>r.pncp))];
+  const keys=ids.flatMap(id=>['ata-adhesion-inferred:'+id,'reviewed-recovery:'+id]);
+  const snapshots=await db.prepare(`SELECT id,
+   CASE WHEN id LIKE 'reviewed-recovery:%' THEN json_extract(payload,'$.documentAta') ELSE payload END value
+   FROM snapshots WHERE id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(keys)).all();
+  for(const {id,value} of snapshots.results){
+   if(id.startsWith('reviewed-recovery:')){
+    if(typeof value==='string') documentNumbers.set(id.slice('reviewed-recovery:'.length),value);
+   }else{
+    const pncp=id.slice('ata-adhesion-inferred:'.length);
+    for(const [item,document] of JSON.parse(value).items) inferred.add(JSON.stringify([pncp,item,document]));
+   }
   }
  }
- const rows=selected.map(r=>({ufGerenciadora:stateOf({codigoUnidadeGerenciadora:r.uasg}),esferaId:'F',numeroControlePncpAta:r.pncp,numeroControlePncpCompra:r.pncp.replace(/-\d+$/,''),codigoUnidadeGerenciadora:r.uasg,nomeUnidadeGerenciadora:r.unit_name,numeroAtaRegistroPreco:r.ata,numeroCompra:r.purchase,anoCompra:r.year,objeto:r.objeto,numeroItem:r.item,niFornecedor:r.document,nomeRazaoSocialFornecedor:r.name,codigoItem:r.code,tipoItem:r.kind,descricaoItem:r.description,valorUnitario:Number(r.price),dataVigenciaInicial:r.start,dataVigenciaFinal:r.end,aceitaAdesao:true,adesaoInferida:inferred.has(JSON.stringify([r.pncp,r.item,r.document])),adesaoConsultadaEm:meta.sourceAt||meta.manifest?.sourceAt}));
+ const rows=selected.map(r=>({ufGerenciadora:stateOf({codigoUnidadeGerenciadora:r.uasg}),esferaId:'F',numeroControlePncpAta:r.pncp,numeroControlePncpCompra:r.pncp.replace(/-\d+$/,''),codigoUnidadeGerenciadora:r.uasg,nomeUnidadeGerenciadora:r.unit_name,numeroAtaRegistroPreco:r.ata,numeroAtaDocumento:documentNumbers.get(r.pncp)||null,numeroCompra:r.purchase,anoCompra:r.year,objeto:r.objeto,numeroItem:r.item,niFornecedor:r.document,nomeRazaoSocialFornecedor:r.name,codigoItem:r.code,tipoItem:r.kind,descricaoItem:r.description,valorUnitario:Number(r.price),dataVigenciaInicial:r.start,dataVigenciaFinal:r.end,aceitaAdesao:true,adesaoInferida:inferred.has(JSON.stringify([r.pncp,r.item,r.document])),adesaoConsultadaEm:meta.sourceAt||meta.manifest?.sourceAt}));
  return {mode:'indexed',status:'complete',rows,filters:f,order,orderLabel:sort[2],pageSize,totalCount:total,checked:rows.length,pages:1,checkedAt:meta.checkedAt||null,sourceAt:meta.sourceAt||meta.manifest?.sourceAt,syncThrough:meta.syncThrough||null,initialLoadPending:meta.initialLoadComplete===false,loadedCount:Number(meta.count||0),expectedCount:Number(meta.expectedCount||meta.count||0),updatePending:meta.complete!==true,scope:'federal',dataset:revision,nextCursor:result.results.length>pageSize&&last?encode({signature,id:last.id,total,value:last.sort_value}):null,note:'Base federal salva. Confira a cobertura e a atualização. O saldo de adesão pode ser consultado separadamente por item.'};
 }

@@ -1,0 +1,46 @@
+{
+  "pncp": "00394544000185-1-000034/2027-000005",
+  "uasg": "250059",
+  "ata": "553/2026",
+  "purchase": "8",
+  "purchaseYear": "2027",
+  "supplierDocument": "11355420000107",
+  "supplierName": "NUTRITIVA PRODUTOS NUTRICIONAIS LTDA",
+  "reviewedCompleteItemList": true,
+  "expectedTotal": "11315.00",
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394544000185/compras/2027/34/atas/5/arquivos/1",
+    "sha256": "759827eb6cd3a16448d68c04340093654674015a0bd3ac1c838f7186b616eb9b",
+    "number": "552/2026"
+  },
+  "items": [
+    {
+      "number": 6,
+      "quantity": "25000",
+      "price": "0.2406",
+      "total": "6015.00",
+      "unit": "Mililitro",
+      "description": "Dieta módulo de lipídeos, líquida, enteral e oral, triglicerídeos de cadeia média com AGE, isenta de glúten e sacarose. Volume de até 250 mL.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 6 da tabela registrada na página 1."
+      }
+    },
+    {
+      "number": 7,
+      "quantity": "20000",
+      "price": "0.2650",
+      "total": "5300.00",
+      "unit": "Mililitro",
+      "description": "Dieta módulo de lipídeos, líquida, enteral ou oral, triglicerídeos de cadeia média, isenta de AGE, glúten e sacarose. Volume de até 500 mL.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 7 da tabela registrada na página 1."
+      }
+    }
+  ]
+}

@@ -71,6 +71,10 @@ def validate_reviewed(manifest, permission, records, ata_bytes, tr_bytes, tr_tex
     number,year=manifest['ata'].split('/')
     if int(permission['numeroAtaRegistroPreco'])!=int(number) or str(permission['anoAta'])!=year:
         raise ValueError('Número/ano da ata divergente.')
+    document_ata = manifest['ataDocument'].get('number')
+    if document_ata is not None and (not isinstance(document_ata,str)
+            or not re.fullmatch(r'[1-9][0-9]{0,9}/[0-9]{4}',document_ata)):
+        raise ValueError('Número alternativo do PDF inválido.')
     items=manifest['items'];numbers=[i['number'] for i in items]
     if not items or len(numbers)!=len(set(numbers)) or set(records)!=set(numbers):
         raise ValueError('Lista de itens vazia, duplicada ou sem resposta para cada item revisto.')
@@ -141,7 +145,8 @@ def validate_reviewed(manifest, permission, records, ata_bytes, tr_bytes, tr_tex
         quantityMeaning='quantidade registrada; saldo de adesão não confirmado',
         descriptionSource='ata PDF; generic catalogue descriptions not substituted',
         notPublished=True,requiresFreshEligibilityBeforePublish=True,
-        publication=str(permission.get('dataPublicacaoPncp',''))[:10],rawRows=rows,normalizedRows=normalized)
+        publication=str(permission.get('dataPublicacaoPncp',''))[:10],rawRows=rows,normalizedRows=normalized,
+        **({'documentAta':document_ata} if document_ata and document_ata!=manifest['ata'] else {}))
 
 
 

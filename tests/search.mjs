@@ -55,5 +55,15 @@ r=await search(db,{filters:{text:'papel branco'}});
 assert.equal(r.rows[0].codigoItem,0);
 r=await search(db,{filters:{code:'123'}});
 assert.equal(r.totalCount,26);
+sqlite.prepare('INSERT INTO snapshots (id,payload,checked_at) VALUES (?,?,?)')
+ .run('reviewed-recovery:00394452000103-1-000001/2026-000001',
+      JSON.stringify({documentAta:'552/2027'}),'2026-12-28');
+r=await search(db,{filters:{ata:'552/2027',item:'1'}});
+assert.equal(r.rows[0].numeroAtaRegistroPreco,'1/2026');
+assert.equal(r.rows[0].numeroAtaDocumento,'552/2027');
+r=await search(db,{filters:{ataYear:'2027',item:'1'}});
+assert.equal(r.totalCount,1);
+r=await search(db,{filters:{ata:'1/2026',item:'1'}});
+assert.equal(r.totalCount,1);
 sqlite.close();
 console.log('Buscas: vigência, UASG, acentos, objeto, descrição, filtros, ordenação, paginação e revisão aprovados.');

@@ -1,0 +1,32 @@
+{
+  "pncp": "00394544000185-1-000034/2027-000004",
+  "uasg": "250059",
+  "ata": "552/2026",
+  "purchase": "8",
+  "purchaseYear": "2027",
+  "supplierDocument": "21296343000115",
+  "supplierName": "HASSEN RAAD DISTRIBUIDORA DE PRODUTOS NUTRICIONAIS LTDA",
+  "reviewedCompleteItemList": true,
+  "expectedTotal": "7500.00",
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394544000185/compras/2027/34/atas/4/arquivos/1",
+    "sha256": "61f83441df6ab7237a16ddc5c57c51c4435570d8a787279c5db6e6548f0bb7fa",
+    "number": "553/2026"
+  },
+  "items": [
+    {
+      "number": 8,
+      "quantity": "25000",
+      "price": "0.3000",
+      "total": "7500.00",
+      "unit": "Grama",
+      "description": "Dieta módulo de aminoácido em pó, enteral e oral, 100% L-glutamina, isenta de glúten e sacarose. Sachê individual com até 5 g.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 8 da tabela registrada na página 1."
+      }
+    }
+  ]
+}
