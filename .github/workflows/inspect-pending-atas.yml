@@ -88,6 +88,11 @@ jobs:
         with:
           path: previous-document-triage.json
           key: document-triage-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Selecionar próximo lote de atas ausentes
+        if: inputs.document_triage && !inputs.control_only && !inputs.verify_only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python tools/select_pending_batch.py --triage pending-atas-diagnosis.json --output pending-batch-selection.json
       - name: Conferir itens e evidências após a carga
         shell: bash
         if: inputs.document_triage && !inputs.control_only && !inputs.verify_only
@@ -100,4 +105,5 @@ jobs:
           name: pending-atas-diagnosis
           path: |
             pending-atas-diagnosis.json
+            pending-batch-selection.json
             reviewed-catalogue-check.jsonl
