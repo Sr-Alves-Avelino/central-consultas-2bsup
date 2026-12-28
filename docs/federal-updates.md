@@ -264,3 +264,9 @@ A triagem documental agora cruza as atas com itens reconhecidos e PDF identifica
 A rotina das 03h executa uma etapa de descoberta de atas novas e alteradas no PNCP no modo diário, mesmo quando o bloco de 10/10 a 09/12 tem pendências. Usa o checkpoint de consultas recentes já existente e revisita dois dias ao avançar a janela. A primeira execução sem checkpoint inicia nos dois dias anteriores. O orçamento da etapa é de até 600 segundos e 40 passos. A validação continua cruzando Compras.gov.br, PNCP e manifestos revisados quando necessários.
 
 As falhas por ata são persistidas em uma fila de nova tentativa. O coletor respeita a data de retorno e intercala as revisões vencidas com a descoberta. Pendências futuras não bloqueiam o fechamento da janela de descoberta. Falhas gerais de fonte e o limite de escrita ou leitura continuam condicionando a execução. O resumo da rodada registra o checkpoint recente separado do checkpoint histórico.
+
+### Triagem das pendências recentes
+
+A triagem documental intercala as filas recente e histórica por identificador PNCP. Quando uma ata aparece nas duas filas, ela é examinada uma vez com a janela recente. A fila histórica preserva o recorte 10/10 a 09/12. As pendências recentes podem ser examinadas desde 10/10 até a data atual, com as mesmas verificações de vigência, esfera, documento e adesão. O resumo informa quantas atas de cada fila foram examinadas.
+
+O seletor reserva até cinco das vinte vagas para candidatas da fila recente ausentes no D1. Quando há menos candidatas recentes, as vagas restantes seguem a priorização documental existente. A simulação de manifestos revisados também aceita publicações até a data atual. A triagem, a seleção e a simulação são somente leitura.

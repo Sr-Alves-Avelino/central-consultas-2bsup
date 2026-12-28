@@ -1,10 +1,11 @@
 import json
+from unittest.mock import Mock
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import threading
 import unittest
 
-from triage_ata_documents import actions_summary, classify, item_permission_rows, item_rows, review_worklist
+from triage_ata_documents import actions_summary, classify, item_permission_rows, item_rows, pending_cases, review_worklist
 
 IDENT = '11806275000133-1-000068/2026-000002'
 PURCHASE = IDENT.rsplit('-', 1)[0]
@@ -57,6 +58,28 @@ class TriageDocumentTests(unittest.TestCase):
     def classify(self, text):
         (self.scratch/'document-1.txt').write_text(text)
         return classify(self.report, self.scratch, threading.Event(), {}, self.fetch, '2026-12-10')
+
+    def test_recent_publication_enters_review_without_changing_historical_window(self):
+        path = self.scratch / 'ata.json'
+        metadata = json.loads(path.read_text())
+        metadata.update(dataPublicacaoPncp='2026-12-10')
+        path.write_text(json.dumps(metadata))
+        text = 'Casa Mix Ltda. 37.429.301/0001-45\n' + ADHESION + '\f' + TABLE
+        self.assertEqual(self.classify(text)['status'], 'outside_scope')
+        result = classify(self.report, self.scratch, threading.Event(), {},
+                          self.fetch, '2026-12-10', recent=True)
+        self.assertEqual(result['status'], 'cross_checked_candidate')
+        self.assertEqual(result['item'], 3)
+
+    def test_pending_cases_interleave_and_deduplicate_recent_and_historical_entries(self):
+        another = IDENT[:-1] + '4'
+        third = IDENT[:-1] + '3'
+        client = Mock(spec=['rows'])
+        client.rows.side_effect = [
+            [{'id': 'federal-recent-retry:' + IDENT}, {'id': 'federal-recent-retry:' + another}],
+            [{'id': 'new-ata-retry:' + IDENT}, {'id': 'new-ata-retry:' + third}],
+        ]
+        self.assertEqual(pending_cases(client), [(IDENT, 'recent'), (another, 'recent'), (third, 'historical')])
 
     def test_matching_item_proposes_review_with_page_and_hash(self):
         r = self.classify('Casa Mix Ltda. 37.429.301/0001-45\n'+ADHESION+'\f'+TABLE)

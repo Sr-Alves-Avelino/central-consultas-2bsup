@@ -28,3 +28,7 @@ class PendingBatchTests(unittest.TestCase):
             self.assertEqual(report['remaining'], 1)
             self.assertEqual(report['cases'][0]['pncp'], third)
             self.assertEqual(report['recognizedItems'], 1)
+            recent = select(ReadOnly(), [dict(base, pncp=second, queue='recent'),
+                                         dict(base, pncp=third, documentTotal='20')], 1)
+            self.assertEqual(recent['selectedRecent'], 1)
+            self.assertEqual(recent['cases'][0]['pncp'], second)
