@@ -52,6 +52,28 @@ class FederalRefreshTests(unittest.TestCase):
         self.client.batch(writes)
         return delta,changed
 
+    def test_inferred_adhesion_is_recorded_and_removed_after_confirmation(self):
+        self.initialize()
+        self.items = [{**ITEM, 'aceitaAdesao': None}, {**ITEM, 'numeroItem': '00002'}]
+        self.assertEqual(self.apply_ata()[0], 2)
+        evidence = load(self.client, 'new-ata-item-evidence:' + ID)['items']
+        self.assertEqual(evidence[0]['adhesionInferredFromItem'], 2)
+        self.assertNotIn('adhesionInferredFromItem', evidence[1])
+        self.assertEqual(load(self.client, 'ata-adhesion-inferred:' + ID)['items'], [[1, ITEM['niFornecedor']]])
+        self.items[0]['aceitaAdesao'] = True
+        self.assertEqual(self.apply_ata()[0], 0)
+        self.assertIsNone(load(self.client, 'ata-adhesion-inferred:' + ID))
+
+    def test_explicit_restriction_is_respected_and_cannot_anchor(self):
+        self.initialize()
+        self.items = [{**ITEM, 'aceitaAdesao': False},
+                      {**ITEM, 'numeroItem': '00002', 'aceitaAdesao': None}]
+        with self.assertRaisesRegex(SourceError, 'Permissão de adesão'):
+            self.apply_ata()
+        self.items[1]['aceitaAdesao'] = True
+        self.assertEqual(self.apply_ata()[0], 1)
+        self.assertEqual(self.client.rows('SELECT item FROM items'), [{'item': 2}])
+
     def test_purchase_sphere_uses_migrated_consulta_endpoint(self):
         self.initialize()
         self.permission['orgaoEntidade']={}
