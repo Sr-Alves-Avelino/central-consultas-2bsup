@@ -81,6 +81,16 @@ class TriageDocumentTests(unittest.TestCase):
         ]
         self.assertEqual(pending_cases(client), [(IDENT, 'recent'), (another, 'recent'), (third, 'historical')])
 
+    def test_conflicting_signed_title_requires_review_before_checking_items(self):
+        path = self.scratch / 'ata.json'
+        metadata = json.loads(path.read_text())
+        metadata.update(numeroAtaRegistroPreco='00553', anoAta=2026)
+        path.write_text(json.dumps(metadata))
+        result = self.classify('  ATA DE REGISTRO DE PREÇOS Nº 552/2026\n' + ADHESION + '\f' + TABLE)
+        self.assertEqual(result['status'], 'document_identity_review_required')
+        self.assertEqual(result['documentAtas'], ['552/2026'])
+        self.assertFalse(self.calls)
+
     def test_matching_item_proposes_review_with_page_and_hash(self):
         r = self.classify('Casa Mix Ltda. 37.429.301/0001-45\n'+ADHESION+'\f'+TABLE)
         self.assertEqual(r['status'], 'cross_checked_candidate')

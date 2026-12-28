@@ -1,0 +1,31 @@
+{
+  "pncp": "00394452000103-1-020265/2026-000005",
+  "uasg": "160445",
+  "ata": "121/2026",
+  "purchase": "120",
+  "purchaseYear": "2026",
+  "supplierDocument": "52996455000102",
+  "supplierName": "ELEVATE UTILIDADES LTDA",
+  "reviewedCompleteItemList": true,
+  "expectedTotal": "12860.98",
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20265/atas/5/arquivos/1",
+    "sha256": "b03d87d6d6a1f241b888e1fea87abe6db6a285d607bff27827f7a1a7586b0182"
+  },
+  "items": [
+    {
+      "number": 10,
+      "quantity": "22",
+      "price": "584.59",
+      "total": "12860.98",
+      "unit": "Conjunto",
+      "description": "Conjunto de 5 lixeiras para coleta seletiva em polietileno de alta densidade, 50 L; cores azul, vermelha, verde, amarela e cinza; estrutura em aço galvanizado. Marca Lar, modelo Kit basculante 60 litros.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o item 10 da tabela registrada na página 1."
+      }
+    }
+  ]
+}
