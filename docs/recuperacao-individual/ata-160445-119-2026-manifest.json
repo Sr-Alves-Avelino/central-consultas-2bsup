@@ -1,0 +1,31 @@
+{
+  "pncp": "00394452000103-1-020265/2026-000003",
+  "uasg": "160445",
+  "ata": "119/2026",
+  "purchase": "120",
+  "purchaseYear": "2026",
+  "supplierDocument": "44449147000139",
+  "supplierName": "DM DISTRIBUIDORA DE DESCARTAVEIS LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/20265/atas/3/arquivos/1",
+    "sha256": "40fd08de37ac0c48e0ece05070351d62d86aeec74558cc56018ed1b7eeafa574"
+  },
+  "expectedTotal": "23985.00",
+  "items": [
+    {
+      "number": 14,
+      "quantity": "750",
+      "price": "31.98",
+      "total": "23985.00",
+      "unit": "Embalagem 5 L",
+      "description": "Solução de limpeza à base de matéria ativa não iônica, lauril éter sulfato a 27%. Limpador multiuso, marca Limpy/Marqui.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o único item registrado, item 14, na página 1."
+      }
+    }
+  ]
+}

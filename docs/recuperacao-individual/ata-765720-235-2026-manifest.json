@@ -1,0 +1,31 @@
+{
+  "pncp": "00394502000144-1-011225/2026-000001",
+  "uasg": "765720",
+  "ata": "235/2026",
+  "purchase": "192",
+  "purchaseYear": "2026",
+  "supplierDocument": "60893411000185",
+  "supplierName": "TYKHEMEDICAL IMPORT LTDA",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394502000144/compras/2026/11225/atas/1/arquivos/1",
+    "sha256": "aceea067cf564e6736c2370be1fab80e3a84e8f0c0f3bf758c25fe7145359910"
+  },
+  "expectedTotal": "14550.00",
+  "items": [
+    {
+      "number": 22,
+      "quantity": "30",
+      "price": "485.00",
+      "total": "14550.00",
+      "unit": "Unidade",
+      "description": "Kit de pericardiocentese percutânea com agulha 18 G/12 cm, fio guia, dilatador e cateter tipo Pig Pail 8 F/40 cm para punção e drenagem de líquido pericárdico.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 3,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o único item registrado, item 22, na página 2."
+      }
+    }
+  ]
+}
