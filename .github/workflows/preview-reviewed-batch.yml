@@ -1,0 +1,22 @@
+name: Simular lote de atas revisadas
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Cruzar evidências oficiais com o catálogo sem gravar
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python -u tools/preview_reviewed_batch.py --report reviewed-batch-preview.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-batch-preview
+          path: reviewed-batch-preview.json
