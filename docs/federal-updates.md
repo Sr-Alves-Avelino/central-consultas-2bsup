@@ -244,3 +244,7 @@ O resumo da triagem no GitHub Actions mostra a fila observada no início, quanta
 ## Conferência semanal do repositório oficial
 
 O workflow `check-arp-repository.yml` está programado para sábados às 09h de Brasília. Ele baixa os CSVs de atas e itens do ano corrente e compara cabeçalhos e linhas, incluindo duplicatas e ignorando a ordem das linhas. O resumo do GitHub Actions informa se houve mudança de conteúdo e mostra a assinatura e a atualização mais recentes. A primeira execução do ano, ou após perda do cache, cria uma referência para a próxima rodada. Uma falha de download ou de validação preserva a última referência válida. A conferência não aciona importações nem grava no D1.
+
+## Simulação do lote documental revisado
+
+O workflow manual `preview-reviewed-batch.yml` consulta as fontes oficiais para revalidar os manifestos de lista completa e compara os itens ao D1 em modo somente leitura. Usa o recorte de publicação de 10/10 a 09/12 e exige adesão confirmada por item. O resumo informa atas examinadas, candidatas, já cadastradas, divergências, itens novos sem código e leituras medidas. Preço divergente, fornecedor diferente para o mesmo número de item, códigos positivos divergentes ou itens extras no D1 encaminham a ata para conferência. Uma resposta HTTP 429 ou com prazo de nova tentativa interrompe a sequência e contabiliza as atas não examinadas. A simulação não aprova nem publica os itens.
