@@ -1,5 +1,6 @@
 """Simulate recovery of reviewed atas and compare item identities to D1."""
 import argparse
+from datetime import date
 from collections import Counter
 from decimal import Decimal
 import json
@@ -11,13 +12,14 @@ from d1_import import D1, ROOT
 from d1_progressive import Meter
 from inspect_pending_atas import ReadOnly
 from recover_reviewed_ata import recover_live
-from refresh_federal import NEW_START, NEW_END, verified_initial_items
-from refresh_own import SourceError
+from refresh_federal import NEW_START, verified_initial_items
+from refresh_own import SourceError, today
 from verify_reviewed_catalogue import stored_items
 
 
 def compare(client, evidence):
-    if not NEW_START <= evidence['publication'] <= NEW_END:
+    publication = date.fromisoformat(evidence['publication']).isoformat()
+    if not NEW_START <= publication <= today():
         return dict(status='outside_publication_window', items=[])
     source_rows = evidence['rawRows']
     try:

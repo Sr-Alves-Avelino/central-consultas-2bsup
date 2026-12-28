@@ -26,6 +26,7 @@ def select(client, cases, limit):
             raise ValueError(f'Ata repetida no relatório: {ident}')
         candidates[ident] = dict(pncp=ident, items=items, documentSHA256=case['documentSHA256'],
                                  clausePages=case.get('adhesionPages', []),
+                                 queue=case.get('queue','historical'),
                                  documentTotal=case.get('documentTotal'),
                                  status='document_review_required')
 
@@ -37,9 +38,13 @@ def select(client, cases, limit):
     """, json.dumps(list(candidates)))} if candidates else set()
     absent = [case for ident, case in candidates.items() if ident not in existing]
     absent.sort(key=lambda case: (case['documentTotal'] is None, len(case['items']), case['pncp']))
-    chosen = absent[:limit]
+    recent = [case for case in absent if case['queue'] == 'recent']
+    reserved = recent[:min(5, limit)]
+    reserved_ids = {case['pncp'] for case in reserved}
+    chosen = reserved + [case for case in absent if case['pncp'] not in reserved_ids][:limit-len(reserved)]
     return dict(crossChecked=len(candidates), alreadyInCatalogue=len(existing), absent=len(absent),
-                selected=len(chosen), recognizedItems=sum(len(case['items']) for case in chosen),
+                selected=len(chosen), selectedRecent=sum(case['queue']=='recent' for case in chosen),
+                recognizedItems=sum(len(case['items']) for case in chosen),
                 remaining=len(absent) - len(chosen), cases=chosen)
 
 
@@ -66,6 +71,7 @@ def main():
             out.write(f"- Atas com itens cruzados e PDF identificado: {report['crossChecked']}\n")
             out.write(f"- Atas já presentes no D1: {report['alreadyInCatalogue']}\n")
             out.write(f"- Atas selecionadas: {report['selected']} de {report['absent']} ausentes\n")
+            out.write(f"- Selecionadas da fila recente: {report['selectedRecent']}\n")
             out.write(f"- Itens reconhecidos nas selecionadas: {report['recognizedItems']}\n")
             out.write('\nOs casos continuam sujeitos à revisão da lista completa, da adesão e dos valores antes da simulação de inclusão.\n')
             for case in report['cases']:

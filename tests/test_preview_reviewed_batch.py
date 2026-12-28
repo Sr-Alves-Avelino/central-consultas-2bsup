@@ -62,6 +62,6 @@ class ReviewedBatchTests(unittest.TestCase):
     def test_unconfirmed_adhesion_or_publication_blocks_before_d1(self):
         self.row['aceitaAdesao'] = None
         self.assertEqual(compare(self.db, self.evidence)['status'], 'adhesion_unconfirmed')
-        self.evidence['publication'] = '2026-12-10'
+        self.evidence['publication'] = '2099-01-01'
         self.assertEqual(compare(self.db, self.evidence)['status'], 'outside_publication_window')
         self.db.rows.assert_not_called()

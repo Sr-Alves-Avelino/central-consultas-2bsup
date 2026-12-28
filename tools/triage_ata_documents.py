@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
 from decimal import Decimal, InvalidOperation
 import hashlib
+from itertools import zip_longest
 import json
 import os
 from pathlib import Path
@@ -20,7 +21,7 @@ from inspect_pending_atas import ReadOnly
 from investigate_ata_documents import investigate
 from pdf_table_geometry import ocr_pages, signed_rows
 from recover_reviewed_ata import recover_live
-from refresh_federal import NEW_END, NEW_PENDING, NEW_START, pncp
+from refresh_federal import NEW_END, NEW_PENDING, NEW_START, RECENT_PENDING, pncp
 from refresh_own import ID, SourceError, today
 
 DOCS = ROOT / 'docs/recuperacao-individual'
@@ -839,7 +840,7 @@ def discrepancy_item_evidence(rows, difference, base, fetch, stop):
                 situation=situation if isinstance(situation, str) else None)
 
 
-def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=None):
+def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=None, recent=False):
     if report['status'] != 'official_document_accessible':
         docs = report.get('documents', [])
         if report['status'] == 'needs_document_or_ocr_review' and len(docs) == 1 and not stop.is_set():
@@ -868,8 +869,10 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=No
     sphere = (metadata.get('orgaoEntidade') or {}).get('esferaId')
     if sphere not in ('F', 'E', 'M', 'D', 'N') or start > end:
         return dict(status='metadata_review_required')
+    publication_end = day if recent else min(day, NEW_END)
     if (sphere != 'F' or metadata.get('cancelado') or metadata.get('dataCancelamento')
-        or not NEW_START <= publication <= NEW_END or not start <= day <= end):
+        or not NEW_START <= publication <= publication_end
+        or not start <= day <= end):
         return dict(status='outside_scope')
     docs = report['documents']
     texts = [(doc, (scratch / f"document-{doc['sequence']}.txt").read_text())
@@ -890,7 +893,7 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=No
         return dict(status='adhesion_clause_review_required')
     if (previous and previous.get('tableIssue') in REUSABLE_TABLE_ISSUES
             and previous.get('documentSHA256') == doc['sha256'] and ident not in reviewed):
-        return {**{key: value for key, value in previous.items() if key not in ('pncp', 'documents')},
+        return {**{key: value for key, value in previous.items() if key not in ('pncp', 'documents', 'queue')},
                 'reusedDocumentReview': True}
     purchase = ident.rsplit('-', 1)[0]
     cnpj, seq_year = purchase.split('-1-')
@@ -1062,11 +1065,11 @@ def classify(report, scratch, stop, reviewed, fetch=pncp, date=None, previous=No
     return dict(status='cross_checked_candidate', **evidence)
 
 
-def review_case(ident, destination, stop, reviewed, previous=None):
+def review_case(ident, destination, stop, reviewed, previous=None, recent=False):
     report = investigate(ident, destination, stop)
     scratch = destination / ident.replace('/', '_')
     try:
-        result = classify(report, scratch, stop, reviewed, previous=previous)
+        result = classify(report, scratch, stop, reviewed, previous=previous, recent=recent)
     except SourceError as error:
         if error.retry_at or error.code == 'http_429':
             stop.set()
@@ -1074,6 +1077,26 @@ def review_case(ident, destination, stop, reviewed, previous=None):
     except (OSError, ValueError, KeyError, TypeError, InvalidOperation):
         result = dict(status='document_data_review_required')
     return dict(pncp=ident, documents=report.get('documents', []), **result)
+
+
+def pending_cases(client):
+    queues = {}
+    for label, prefix in (('recent', RECENT_PENDING), ('historical', NEW_PENDING)):
+        rows = client.rows('SELECT id FROM snapshots WHERE id>=? AND id<? ORDER BY id',
+                           prefix, prefix+'\uffff')
+        queues[label] = [row['id'][len(prefix):] for row in rows]
+    seen = set()
+    recent_ids = set(queues['recent'])
+    result = []
+    for recent_id, historical_id in zip_longest(queues['recent'], queues['historical']):
+        for ident, queue in ((recent_id, 'recent'), (historical_id, 'historical')):
+            if ident is None or ident in seen:
+                continue
+            if not ID.fullmatch(ident):
+                raise ValueError('Identidade inválida na fila.')
+            seen.add(ident)
+            result.append((ident, 'recent' if ident in recent_ids else queue))
+    return result
 
 
 def review_worklist(cases):
@@ -1130,10 +1153,13 @@ def actions_summary(report):
         f"- Revisões reaproveitadas: {report['reusedDocumentReviews']}",
         f"- Leituras de linhas no D1: {report['d1RowsRead']}",
         f"- Gravações no D1: {report['remoteWrites']}",
-        f"- Tempo da triagem: {report['seconds']} s", '',
-        '### Resultado das atas examinadas', '',
-        '| Resultado | Atas |', '| --- | ---: |',
+        f"- Tempo da triagem: {report['seconds']} s",
     ]
+    for queue, label in (('recent', 'recente'), ('historical', 'histórica')):
+        if values := report.get('queues', {}).get(queue):
+            lines.append(f"- Fila {label}: {values['examined']} de {values['total']} examinadas")
+    lines += ['', '### Resultado das atas examinadas', '',
+              '| Resultado | Atas |', '| --- | ---: |']
     statuses = sorted(report['statuses'].items(), key=lambda pair: (-pair[1], pair[0]))
     examined_statuses = [
         (status, count) for status, count in statuses if status != 'not_attempted_source_retry'
@@ -1187,27 +1213,26 @@ def main():
     if args.ata:
         if args.control_only or not all(ID.fullmatch(ident) for ident in args.ata):
             parser.error('Identificadores PNCP inválidos ou combinados com --control-only')
-        ids, read = list(dict.fromkeys(args.ata)), 0
+        cases, read = [(ident, 'recent') for ident in dict.fromkeys(args.ata)], 0
     elif args.control_only:
-        ids, read = list(controls), 0
+        cases, read = [(ident, 'historical') for ident in controls], 0
     else:
         config = json.loads((ROOT/'wrangler.json').read_text())
         binding = next(d for d in config['d1_databases'] if d['binding']=='DB')
         meter = Meter(D1(config['account_id'], binding['database_id'], os.environ['CLOUDFLARE_API_TOKEN']))
-        rows = ReadOnly(meter).rows("SELECT id FROM snapshots WHERE id>=? AND id<? ORDER BY id",
-                                    NEW_PENDING, NEW_PENDING+'\uffff')
-        ids = [row['id'][len(NEW_PENDING):] for row in rows]
-        if any(not ID.fullmatch(ident) for ident in ids):
-            raise ValueError('Identidade inválida na fila.')
-        read = meter.reads
+        cases, read = pending_cases(ReadOnly(meter)), meter.reads
+    totals_by_queue = Counter(queue for _, queue in cases)
     results = []
     stop = threading.Event()
     started = time.monotonic()
 
     def report():
         counts = Counter(row['status'] for row in results)
-        summary = dict(total=len(ids), examined=len(results)-counts['not_attempted_source_retry'],
-                       pendingRun=len(ids)-len(results)+counts['not_attempted_source_retry'],
+        examined_by_queue = Counter(row['queue'] for row in results if row['status'] != 'not_attempted_source_retry')
+        summary = dict(total=len(cases), examined=len(results)-counts['not_attempted_source_retry'],
+                       pendingRun=len(cases)-len(results)+counts['not_attempted_source_retry'],
+                       queues={queue: dict(total=total, examined=examined_by_queue[queue])
+                               for queue,total in totals_by_queue.items()},
                        remoteWrites=0, d1RowsRead=read, seconds=round(time.monotonic()-started,2),
                        statuses=dict(counts), readerVersion=READER_VERSION,
                        reusedDocumentReviews=sum(row.get('reusedDocumentReview', False) for row in results))
@@ -1217,13 +1242,14 @@ def main():
         return summary
 
     with TemporaryDirectory(prefix='ata-triage-') as temp, ThreadPoolExecutor(max_workers=2) as executor:
-        for offset in range(0, len(ids), 2):
+        for offset in range(0, len(cases), 2):
             if stop.is_set() or time.monotonic()-started>2100:
                 break
-            futures = [executor.submit(review_case, ident, Path(temp), stop, reviewed, previous.get(ident))
-                       for ident in ids[offset:offset+2]]
-            for future in futures:
-                results.append(future.result())
+            futures = [(queue, executor.submit(review_case, ident, Path(temp), stop, reviewed,
+                                               previous.get(ident), recent=queue=='recent'))
+                       for ident, queue in cases[offset:offset+2]]
+            for queue, future in futures:
+                results.append(dict(queue=queue, **future.result()))
             summary = report()
             if offset%20==0:
                 print(json.dumps(summary,ensure_ascii=False),flush=True)
