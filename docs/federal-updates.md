@@ -258,3 +258,9 @@ A carga guarda o número do item de referência junto da evidência. Quando a fo
 ## Seleção do próximo lote a partir da triagem
 
 A triagem documental agora cruza as atas com itens reconhecidos e PDF identificado com o catálogo, por identificador PNCP. Atas com algum item no D1 saem da seleção de recuperação inicial. Entre as ausentes, o seletor prioriza o total documental identificado e as atas com menos itens reconhecidos, limitadas a 20 por rodada. O resumo lista os identificadores e itens. O artefato conserva as páginas e o hash do documento. Essa etapa somente lê o D1. O lote ainda precisa passar por revisão documental e pela simulação de inclusão, que aplica a regra de adesão vigente.
+
+## Descoberta diária durante a carga histórica
+
+A rotina das 03h executa uma etapa de descoberta de atas novas e alteradas no PNCP no modo diário, mesmo quando o bloco de 10/10 a 09/12 tem pendências. Usa o checkpoint de consultas recentes já existente e revisita dois dias ao avançar a janela. A primeira execução sem checkpoint inicia nos dois dias anteriores. O orçamento da etapa é de até 600 segundos e 40 passos. A validação continua cruzando Compras.gov.br, PNCP e manifestos revisados quando necessários.
+
+As falhas por ata são persistidas em uma fila de nova tentativa. O coletor respeita a data de retorno e intercala as revisões vencidas com a descoberta. Pendências futuras não bloqueiam o fechamento da janela de descoberta. Falhas gerais de fonte e o limite de escrita ou leitura continuam condicionando a execução. O resumo da rodada registra o checkpoint recente separado do checkpoint histórico.

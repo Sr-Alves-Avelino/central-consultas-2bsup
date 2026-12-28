@@ -6,9 +6,9 @@ from unittest.mock import patch
 
 from d1_import import JOURNAL as IMPORT_JOURNAL,query
 from test_d1_progressive import MeteredLocal
-from refresh_own import SourceError,load
-from refresh_federal import (JOURNAL,STATE,coverage,metadata,new_state,next_page,
-                             normalized_ata,prepare_ata,run,run_recent_first,scan_page)
+from refresh_own import SourceError,load,snapshot
+from refresh_federal import (JOURNAL,STATE,NEW_STATE,RECENT_STATE,RECENT_PENDING,coverage,metadata,new_state,next_page,
+                             normalized_ata,prepare_ata,run,run_daily_recent,run_recent_first,scan_page)
 
 DAY='2026-12-08'
 ID='12345678000199-1-000001/2026-000001'
@@ -73,6 +73,32 @@ class FederalRefreshTests(unittest.TestCase):
         self.items[1]['aceitaAdesao'] = True
         self.assertEqual(self.apply_ata()[0], 1)
         self.assertEqual(self.client.rows('SELECT item FROM items'), [{'item': 2}])
+
+    def test_daily_discovers_new_ata_with_historical_and_recent_pending(self):
+        historical = dict(status='paused', day='2026-11-22', page=4, pending=764)
+        blocked = '12345678000199-1-000002/2026-000001'
+        deferred = dict(pncp=blocked, retryAt='2099-01-01T00:00:00+00:00')
+        self.client.batch([
+            snapshot(NEW_STATE, historical, DAY),
+            snapshot(RECENT_PENDING + blocked, deferred, DAY),
+            query('INSERT INTO metadata VALUES(?,?)', 'message', json.dumps('Resumo histórico')),
+        ])
+
+        def source(path, params=None):
+            if path == 'consulta/v1/atas/atualizacao':
+                rows = [{'numeroControlePNCPAta': ident} for ident in (blocked, ID)] if params['dataInicial'] == '20261208' else []
+                return dict(data=rows, numeroPagina=1, totalRegistros=len(rows), totalPaginas=int(bool(rows)))
+            self.assertTrue(path.endswith('/compras/2026/1/atas/1'))
+            return self.permission
+
+        result = run_daily_recent(self.client, fetch=source, compras=self.compras, max_steps=20)
+        self.assertEqual(result['status'], 'complete')
+        self.assertEqual(load(self.client, NEW_STATE), historical)
+        self.assertEqual(load(self.client, RECENT_PENDING + blocked), deferred)
+        self.assertEqual(load(self.client, RECENT_STATE)['pending'], 1)
+        self.assertEqual(metadata(self.client)['message'], 'Resumo histórico')
+        self.assertEqual(metadata(self.client)['recentThrough'], DAY)
+        self.assertEqual(self.client.rows('SELECT item FROM items ORDER BY item'), [{'item':1}, {'item':2}])
 
     def test_purchase_sphere_uses_migrated_consulta_endpoint(self):
         self.initialize()

@@ -48,6 +48,12 @@ jobs:
         if: github.event_name == 'workflow_run'
         id: initial_window
         run: python tools/initial_load.py --github-output
+      - name: Descobrir atas novas e alteradas no PNCP
+        id: daily_recent
+        if: env.REFRESH_MODE == 'daily' || env.REFRESH_MODE == 'test'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python -u tools/refresh_federal.py --apply --daily-recent --plan "$REFRESH_PLAN" --max-steps 40 --seconds 600
       - name: Consolidar atas que faltam no bloco de 10/10 a 09/12
         id: new_block
         env:
@@ -62,7 +68,7 @@ jobs:
           fi
       - name: Reconsultar alterações recentes nas atas vigentes cadastradas
         id: saved_recent
-        if: steps.new_block.outputs.block_complete != 'true' && github.event_name != 'workflow_run'
+        if: steps.new_block.outputs.block_complete != 'true' && github.event_name != 'workflow_run' && env.REFRESH_MODE != 'daily' && env.REFRESH_MODE != 'test'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python -u tools/refresh_federal.py --apply --saved-recent --plan "$REFRESH_PLAN" --max-steps 40 --seconds 360
@@ -137,6 +143,7 @@ jobs:
           PREFLIGHT: ${{ steps.preflight.outcome }}
           BLOCK: ${{ steps.new_block.outcome }}
           BLOCK_COMPLETE: ${{ steps.new_block.outputs.block_complete }}
+          DAILY_RECENT: ${{ steps.daily_recent.outcome }}
           SAVED_RECENT: ${{ steps.saved_recent.outcome }}
           SAVED_VERIFY: ${{ steps.saved_verify.outcome }}
           OWN: ${{ steps.own.outcome }}
@@ -149,6 +156,7 @@ jobs:
             printf '| Etapa | Resultado no Actions |\n| --- | --- |\n'
             printf '| Conferência dos lotes | %s |\n' "$PREFLIGHT"
             printf '| Bloco federal prioritário | %s (consolidado: %s) |\n' "$BLOCK" "${BLOCK_COMPLETE:-não apurado}"
+            printf '| Descoberta de atas novas e alteradas | %s |\n' "$DAILY_RECENT"
             printf '| Alterações recentes nas atas cadastradas | %s |\n' "$SAVED_RECENT"
             printf '| Reconferência das atas cadastradas | %s |\n' "$SAVED_VERIFY"
             printf '| Atas próprias | %s |\n| Participações GCALC | %s |\n' "$OWN" "$PARTICIPANTS"
