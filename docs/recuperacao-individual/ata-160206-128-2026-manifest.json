@@ -1,0 +1,31 @@
+{
+  "pncp": "00394452000103-1-021912/2026-000005",
+  "uasg": "160206",
+  "ata": "128/2026",
+  "purchase": "73",
+  "purchaseYear": "2026",
+  "supplierDocument": "59910155000108",
+  "supplierName": "59.910.155 MARCO ANTONIO DOS REIS",
+  "reviewedCompleteItemList": true,
+  "ataDocument": {
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/00394452000103/compras/2026/21912/atas/5/arquivos/1",
+    "sha256": "02bfea1e741a6e4816c151a2b619946190f815af2f8b46b41a314160be26f0c1"
+  },
+  "expectedTotal": "225.00",
+  "items": [
+    {
+      "number": 20,
+      "quantity": "5",
+      "price": "45.00",
+      "total": "225.00",
+      "unit": "Unidade",
+      "description": "Cilindro fotocondutor DR-TN217, compatível com impressora Brother DCP L3551CDW, rendimento aproximado de 20.000 impressões.",
+      "acceptsAdhesion": true,
+      "adhesionEvidence": {
+        "page": 2,
+        "excerpt": "poderão aderir à ata de registro de preços na condição de não participantes",
+        "appliesTo": "A cláusula 4.1 abrange o único item registrado, item 20, na página 2."
+      }
+    }
+  ]
+}
