@@ -4,7 +4,7 @@ import argparse
 import os
 from d1_import import D1,ROOT
 from refresh_own import load
-from refresh_federal import NEW_STATE, SAVED_RECENT_STATE, SAVED_VERIFY_STATE, new_block_summary
+from refresh_federal import NEW_STATE, RECENT_STATE, SAVED_RECENT_STATE, SAVED_VERIFY_STATE, new_block_summary
 
 
 def check(client,require_clear=False,daily_progress=False):
@@ -29,10 +29,10 @@ def check(client,require_clear=False,daily_progress=False):
                                     'cursorIndex':block.get('index'),
                                     'retryAt':block.get('retryAt'),
                                     'errorCode':block.get('errorCode')} if block else None)
-        for name in (SAVED_RECENT_STATE, SAVED_VERIFY_STATE):
+        for name in (RECENT_STATE, SAVED_RECENT_STATE, SAVED_VERIFY_STATE):
             state=load(client,name)
             if state:
-                states[name]={k:state.get(k) for k in ('status','day','page','index','verifyCursor','checked','changed','retryAt','errorCode')}
+                states[name]={k:state.get(k) for k in ('status','day','page','index','verifyCursor','scannedThrough','checked','changed','pending','retryAt','errorCode')}
     return result
 
 

@@ -33,6 +33,8 @@ NEW_PENDING='new-ata-retry:'
 NEW_DISCOVERY_STEPS_PER_RECHECK=3
 NEW_START='2026-10-10'
 NEW_END='2026-12-09'
+RECENT_STATE = 'refresh-federal-recent-v1'
+RECENT_PENDING = 'federal-recent-retry:'
 SAVED_RECENT_STATE = 'refresh-federal-saved-recent-v1'
 SAVED_VERIFY_STATE = 'refresh-federal-saved-verify-v1'
 SAVED_PENDING = 'federal-saved-retry:'
@@ -478,10 +480,11 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
     client.batch([query(JOURNAL),query('CREATE INDEX IF NOT EXISTS federal_refresh_day ON federal_refresh_batches(day)'),
         query('''CREATE TABLE IF NOT EXISTS federal_ata_checks(pncp TEXT PRIMARY KEY,
           fingerprint TEXT NOT NULL,checked_at TEXT NOT NULL,eligible INTEGER NOT NULL CHECK(eligible IN(0,1)))''')])
+    recent_lane = state_key == RECENT_STATE
     maintain_saved = state_key in (SAVED_RECENT_STATE, SAVED_VERIFY_STATE) or pending_prefix == SAVED_PENDING
     # A repair lane must not let a later scheduled run bypass Retry-After.
     for key in (STATE, NEW_STATE, SAVED_RECENT_STATE, SAVED_VERIFY_STATE,
-                'refresh-federal-recent-v1', 'refresh-federal-repair-recent-v1', 'refresh-federal-repair-history-v1'):
+                RECENT_STATE, 'refresh-federal-repair-recent-v1', 'refresh-federal-repair-history-v1'):
         if key==state_key:continue
         other=load(client,key)
         if (other and other.get('retryAt') and any(code in str(other.get('error','')) for code in ('HTTP 429','HTTP 5'))
@@ -501,21 +504,25 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
             and (dt.datetime.now(dt.timezone.utc)-dt.datetime.fromisoformat(s['completedAt'])).total_seconds()>=3600)
         if s['until']==today() and not recent_due and not pending_only:return dict(status='complete',checked=s['checked'],coverageCurrent=False)
         s=copy.deepcopy(s)
-        s.update(cycle=now(),startedAt=now(),step=0,day=max(s['baseline'],since or (dt.date.fromisoformat(s['until'])-dt.timedelta(days=2)).isoformat()),
+        overlap = (dt.date.fromisoformat(s['until'])-dt.timedelta(days=2)).isoformat()
+        start = min(since, overlap) if recent_lane and since else since or overlap
+        s.update(cycle=now(),startedAt=now(),step=0,day=max(s['baseline'],start),
             until=today(),phase='scan',page=1,pages=None,expected=None,seen=0,pageHashes=[],queue=[],index=0,
             verifyCursor=0,verifyUntil=client.rows('SELECT COALESCE(MAX(id),0) n FROM atas')[0]['n'],status='running',retryAt=None)
+    if recent_lane and s['phase'] in ('scan','atas') and s['until'] < today():
+        s['until'] = today()
     if state_key == SAVED_VERIFY_STATE and s['phase'] == 'scan':
         s['phase'] = 'verify'
     if pending_only:s['phase']='pending'
     # Both lanes share the global catalogue; refresh counters on every resume.
     s['count']=int(meta['count']);s['catalogRevision']=meta.get('revision',s['catalogRevision'])
     s['recentThrough']=meta.get('recentThrough')
-    pending_prefix=pending_prefix or (NEW_PENDING if missing_only else PENDING if state_key==STATE else 'federal-recent-retry:')
+    pending_prefix=pending_prefix or (NEW_PENDING if missing_only else PENDING if state_key==STATE else RECENT_PENDING)
     deadline=time.monotonic()+seconds
     # Reserve daily capacity for own atas and GCALC instead of starving them.
     budget=12000 if plan=='free' else 5000000
     completed_steps=0
-    reviewed_ids = reviewed_new_ata_ids() if missing_only else '[]'
+    reviewed_ids = reviewed_new_ata_ids() if missing_only or recent_lane else '[]'
     while completed_steps<max_steps:
         if s['status']=='complete':return dict(status='complete',checked=s['checked'],coverageCurrent=False,**({'blockComplete':True,**new_block_summary(s)} if missing_only else {}))
         if time.monotonic()+150>=deadline:return dict(status='paused',reason='time')
@@ -537,7 +544,7 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
         writes=[];ident=None;pending_id=None;repairing=False
         # Persist the quota with the cursor so short rounds do not starve discovery.
         due = (next_new_pending(client, pending_prefix, reviewed_ids, due_only=True)
-               if missing_only and s['phase'] != 'pending' and not s.get('discoveryStepsBeforeRetry', 0)
+               if (missing_only or recent_lane) and s['phase'] != 'pending' and not s.get('discoveryStepsBeforeRetry', 0)
                else [])
         try:
             if due:
@@ -548,12 +555,20 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                 if missing_only:
                     filter_new_candidates(client,next_s)
             elif s['phase']=='atas':
-                if s['index']<len(s['queue']):ident=s['queue'][s['index']]
+                if s['index']<len(s['queue']):
+                    ident=s['queue'][s['index']]
+                    deferred=load(client,pending_prefix+ident) if recent_lane else None
+                    if deferred and dt.datetime.fromisoformat(deferred['retryAt'])>dt.datetime.now(dt.timezone.utc):
+                        ident=None
+                        next_s['index']+=1
                 else:next_page(next_s)
             elif s['phase']=='verify':
                 row=(client.rows('SELECT id,pncp FROM atas WHERE id>? AND id<=? AND end>=? ORDER BY id LIMIT 1',s['verifyCursor'],s['verifyUntil'],today()) if s.get('verifySaved',True) else [])
                 if row:ident=row[0]['pncp'];next_s['verifyCursor']=row[0]['id']
                 else:next_s['phase']='pending'
+            elif s['phase']=='pending' and recent_lane:
+                # Repairs resume alongside discovery without holding tomorrow's window.
+                next_s.update(status='complete',completedAt=now())
             elif s['phase']=='pending':
                 row = (next_new_pending(client, pending_prefix, reviewed_ids, due_only=False) if missing_only else
                        client.rows("SELECT id,payload FROM snapshots WHERE id>=? AND id<? ORDER BY json_extract(payload,'$.retryAt'),id LIMIT 1",pending_prefix,pending_prefix+'\uffff'))
@@ -623,12 +638,19 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
                 exists=bool(client.rows('SELECT id FROM snapshots WHERE id=?',w['params'][0]))
                 pending+=(0 if exists else 1) if w['sql'].startswith('INSERT') else (-1 if exists else 0)
         next_s.update(step=s['step']+1,pending=pending,lastAttemptAt=now())
-        if missing_only and s['phase'] != 'pending':
+        if (missing_only or recent_lane) and s['phase'] != 'pending':
             next_s['discoveryStepsBeforeRetry'] = (NEW_DISCOVERY_STEPS_PER_RECHECK if repairing
                                                  else max(0, s.get('discoveryStepsBeforeRetry', 0) - 1))
         global_pending=(client.rows("SELECT count(*) n FROM snapshots WHERE (id>=? AND id<?) OR (id>=? AND id<?)",PENDING,PENDING+'\uffff','federal-recent-retry:','federal-recent-retry:\uffff')[0]['n']
             +pending-pending_before) if pending_only else pending
         public_update=(dict(count=next_s['count'],revision=next_s['catalogRevision'],pending=global_pending,lastAttemptAt=now()) if pending_only else coverage(next_s,pending))
+        if recent_lane:
+            summary = {key:next_s.get(key) for key in
+                       ('status','day','page','index','scannedThrough','checked','changed','pending','lastAttemptAt')}
+            public_update = dict(count=next_s['count'], revision=next_s['catalogRevision'],
+                                 recentDiscovery=summary,
+                                 recentThrough=max(meta.get('recentThrough') or '', next_s.get('scannedThrough') or '') or None)
+            meta['recentThrough'] = public_update['recentThrough']
         if maintain_saved:
             lane = ('savedRepair' if pending_only else
                     'savedRecent' if state_key == SAVED_RECENT_STATE else 'savedVerification')
@@ -655,11 +677,11 @@ def run(client, fetch=pncp, compras=official, max_steps=30000,seconds=18000,plan
 def recover_pending(client, fetch=pncp, compras=official, seconds=600, max_steps=40, plan='free'):
     started=time.monotonic();results=[]
     for key in (STATE, NEW_STATE, SAVED_RECENT_STATE, SAVED_VERIFY_STATE,
-                'refresh-federal-recent-v1', 'refresh-federal-repair-recent-v1', 'refresh-federal-repair-history-v1'):
+                RECENT_STATE, 'refresh-federal-repair-recent-v1', 'refresh-federal-repair-history-v1'):
         state=load(client,key)
         if state and state.get('retryAt') and dt.datetime.fromisoformat(state['retryAt'])>dt.datetime.now(dt.timezone.utc):
             return [dict(status='paused',reason='source_retry',retryAt=state['retryAt'])]
-    for label,prefix in (('saved', SAVED_PENDING), ('recent','federal-recent-retry:'), ('history',PENDING)):
+    for label,prefix in (('saved', SAVED_PENDING), ('recent',RECENT_PENDING), ('history',PENDING)):
         remaining=int(seconds-(time.monotonic()-started))
         if remaining<180:break
         if label == 'saved' and not client.rows('SELECT id FROM snapshots WHERE id>=? AND id<? LIMIT 1',
@@ -675,17 +697,22 @@ def recover_pending(client, fetch=pncp, compras=official, seconds=600, max_steps
 def run_recent_first(client,fetch=pncp,compras=official,**kwargs):
     started=time.monotonic()
     # Source backoff applies to both lanes; switching priorities must not bypass it.
-    for key in (STATE,'refresh-federal-recent-v1'):
+    for key in (STATE,RECENT_STATE):
         state=load(client,key)
         if state and state.get('retryAt') and dt.datetime.fromisoformat(state['retryAt'])>dt.datetime.now(dt.timezone.utc):
             return dict(status='paused',reason='source_retry',retryAt=state['retryAt'],lane='recent')
     since=(dt.date.fromisoformat(today())-dt.timedelta(days=1)).isoformat()
-    recent=run(client,fetch,compras,state_key='refresh-federal-recent-v1',since=since,verify_saved=False,**kwargs)
+    recent=run(client,fetch,compras,state_key=RECENT_STATE,since=since,verify_saved=False,**kwargs)
     if recent['status']!='complete' and recent.get('reason')!='pending_atas':
         return dict(recent,lane='recent')
     remaining=int(kwargs.get('seconds',18000)-(time.monotonic()-started))
     if remaining<180:return dict(recent,lane='recent',reason='time')
     return dict(run(client,fetch,compras,**dict(kwargs,seconds=remaining)),lane='history')
+
+
+def run_daily_recent(client, **kwargs):
+    since = (dt.date.fromisoformat(today()) - dt.timedelta(days=2)).isoformat()
+    return run(client, state_key=RECENT_STATE, since=since, verify_saved=False, **kwargs)
 
 
 def refresh_saved(client, recent, **kwargs):
@@ -703,6 +730,7 @@ def main():
     parser.add_argument('--seconds',type=int,default=18000)
     selection=parser.add_mutually_exclusive_group()
     selection.add_argument('--recent-first',action='store_true')
+    selection.add_argument('--daily-recent',action='store_true')
     selection.add_argument('--saved-recent', action='store_true')
     selection.add_argument('--saved-verify', action='store_true')
     selection.add_argument('--pending-only',action='store_true')
@@ -729,7 +757,9 @@ def main():
         raise SystemExit('Checkpoint da carga histórica ausente. Retomada interrompida.')
     runner=run_new_atas if args.missing_only else recover_pending if args.pending_only else run_recent_first if args.recent_first else run
     limits = dict(plan=args.plan, max_steps=args.max_steps, seconds=args.seconds)
-    if args.saved_recent or args.saved_verify:
+    if args.daily_recent:
+        result = run_daily_recent(client, **limits)
+    elif args.saved_recent or args.saved_verify:
         result = refresh_saved(client, recent=args.saved_recent, **limits)
     else:
         result = runner(client, **limits)
