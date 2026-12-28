@@ -9,7 +9,7 @@ class ReviewedBatchTests(unittest.TestCase):
     def setUp(self):
         self.ident = '18621825000199-1-000025/2026-000009'
         self.row = dict(numeroItem=4, niFornecedor='02944432000186', codigoItem=0,
-                        aceitaAdesao=True, valorUnitario='5460.00')
+                        aceitaAdesao=True, valorUnitario='5460.00', quantidadeRegistrada='3', unidadeMedida='Unidade')
         self.evidence = dict(pncp=self.ident, publication='2026-11-10', rawRows=[self.row])
         self.db = Mock(spec=['rows'])
 
@@ -33,6 +33,18 @@ class ReviewedBatchTests(unittest.TestCase):
         self.row['codigoItem'] = 321
         result = compare(self.db, self.evidence)
         self.assertIn('catalogue_code_differs', result['items'][0]['issues'])
+
+    def test_preview_uses_same_adhesion_rule_as_collector(self):
+        self.row['aceitaAdesao'] = None
+        self.evidence['rawRows'].extend([
+            {**self.row, 'numeroItem': 5, 'aceitaAdesao': True},
+            {**self.row, 'numeroItem': 6, 'aceitaAdesao': False},
+        ])
+        self.db.rows.return_value = []
+        result = compare(self.db, self.evidence)
+        self.assertEqual(result['status'], 'candidate_for_inclusion')
+        self.assertEqual([(row['item'], row['adhesionInferred']) for row in result['items']],
+                         [(4, True), (5, False)])
 
     def test_source_backoff_stops_before_next_ata(self):
         recover = Mock(side_effect=SourceError('HTTP 429', code='http_429'))

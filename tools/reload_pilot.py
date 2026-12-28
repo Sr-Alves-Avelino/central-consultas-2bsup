@@ -25,17 +25,11 @@ def prepare_with_fallback(client,ident,fetch=pncp,compras=None,publication_windo
             value=json.loads(path.read_text())
             if value.get('pncp')==ident and value.get('reviewedCompleteItemList') is True:matches.append(value)
         if len(matches)!=1:
-            raise SourceError('API sem correspondência e documento ainda sem revisão integral dos itens.',code='document_item_review_required',stage='document_fallback',details={'primaryError':error.code,'reviewedManifests':len(matches)}) from None
+            raise SourceError('API sem correspondência e documento ainda sem revisão integral dos itens.',code='document_item_review_required',stage='document_fallback',details={'primaryError':error.code,'reviewedManifests':len(matches),'adhesionPolicyChecked':True}) from None
         try:recovered=recover_live(matches[0],fetch)
         except (ValueError,KeyError,TypeError) as failure:
             raise SourceError(str(failure),code='reviewed_document_validation_failed',stage='document_fallback') from None
         rows=recovered['rawRows']
-        unconfirmed=[row['numeroItem'] for row in rows if row['aceitaAdesao'] is None]
-        if unconfirmed:
-            raise SourceError('Ata documental sem permissão de adesão confirmada para todos os itens revisados.',
-                code='item_adhesion_unconfirmed',stage='document_fallback',
-                details={'items':unconfirmed,'reviewedItems':len(rows),
-                         'itemsWithoutCode':sum(row['codigoItem']==0 for row in rows)})
         def reviewed_source(path,params):
             values=[dict(rows[0],quantidadeItens=len(rows))] if path=='1.1_consultarARP_Id' else rows
             return dict(resultado=values,totalRegistros=len(values),totalPaginas=1)

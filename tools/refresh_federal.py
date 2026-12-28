@@ -215,12 +215,18 @@ def bulk_item_writes(ident, rows):
 
 def verified_initial_items(items):
     """Keep item-level adhesion evidence and registered quantities separate."""
+    active = [item for item in items if not flag(item.get('itemExcluido')) and not item.get('dataHoraExclusao')]
+    restricted = {int(item['numeroItem']) for item in active
+                  if item.get('aceitaAdesao') is False and str(item.get('numeroItem')).isdigit()}
+    anchors = sorted({int(item['numeroItem']) for item in active
+                      if item.get('aceitaAdesao') is True and int(item['numeroItem']) not in restricted})
     evidence={}
     for item in items:
         if flag(item.get('itemExcluido')) or item.get('dataHoraExclusao') or item.get('aceitaAdesao') is False:
             continue
         number=item.get('numeroItem')
-        if item.get('aceitaAdesao') is not True:
+        inferred = item.get('aceitaAdesao') is None and bool(anchors) and int(number) not in restricted
+        if item.get('aceitaAdesao') is not True and not inferred:
             raise SourceError('Permissão de adesão do item ainda não confirmada.',
                 code='item_adhesion_unconfirmed',stage='initial_item_evidence',details={'item':number})
         amount=item.get('quantidadeRegistrada')
@@ -236,6 +242,8 @@ def verified_initial_items(items):
         key=(int(number),str(item['niFornecedor']))
         value=dict(item=key[0],document=key[1],registeredQuantity=str(quantity),unit=unit.strip(),
                    adhesion=True,observations=item.get('informacaoComplementar'))
+        if inferred:
+            value['adhesionInferredFromItem'] = anchors[0]
         if key in evidence and evidence[key]!=value:
             raise SourceError('Evidência divergente para o mesmo item e fornecedor.',
                 code='item_evidence_conflict',stage='initial_item_evidence',details={'item':number})
@@ -345,7 +353,12 @@ def prepare_ata(client, ident, fetch=pncp, compras=official, publication_window=
     digest=hashlib.sha256(canonical([sphere,eligible,rows]).encode()).hexdigest()
     previous=client.rows('SELECT fingerprint FROM federal_ata_checks WHERE pncp=?',ident)
     old_count=client.rows('SELECT count(*) n FROM items WHERE ata_id=(SELECT id FROM atas WHERE pncp=?)',ident)[0]['n']
-    if eligible and (publication_window or not old_count or item_evidence_source == 'PNCP/ata documental revisada'):
+    inference_key = 'ata-adhesion-inferred:' + ident
+    prior_inference = load(client, inference_key) or {}
+    has_unconfirmed = any(item.get('aceitaAdesao') is None and not flag(item.get('itemExcluido'))
+                          and not item.get('dataHoraExclusao') for item in items)
+    if eligible and (publication_window or not old_count or has_unconfirmed
+                     or prior_inference or item_evidence_source == 'PNCP/ata documental revisada'):
         declared=raw.get('quantidadeItens')
         if str(declared).isdigit() and len({int(i['numeroItem']) for i in items if str(i.get('numeroItem')).isdigit()})!=int(declared):
             fail('items_count_mismatch','compras_items',
@@ -353,6 +366,13 @@ def prepare_ata(client, ident, fetch=pncp, compras=official, publication_window=
                 declaredItems=int(declared))
         evidence=verified_initial_items(items)
     writes=[]
+    inferred_items = [[item['item'], item['document']] for item in (evidence or [])
+                      if 'adhesionInferredFromItem' in item]
+    inference_changed = prior_inference.get('items', []) != inferred_items
+    if inferred_items and inference_changed:
+        writes.append(snapshot(inference_key, {'items': inferred_items}, now()))
+    elif not inferred_items and prior_inference:
+        writes.append(query('DELETE FROM snapshots WHERE id=?', inference_key))
     if eligible and old_count and not items:
         fail('items_empty_existing_catalogue','compras_items',
             'A fonte retornou zero itens para uma ata com registros; catálogo preservado.',
@@ -384,7 +404,8 @@ def prepare_ata(client, ident, fetch=pncp, compras=official, publication_window=
         writes.append(snapshot('federal-org:'+cnpj,dict(sphere=sphere,checkedAt=now(),source=sphere_source),now()))
     if len(writes)>850 or len(canonical(writes).encode())>480000:
         raise SourceError('Ata excede o lote atômico; fracionamento exige conferência. Dados preservados.')
-    changed=bool(rows or old_count) and (not previous or previous[0]['fingerprint']!=digest or len(rows)!=old_count)
+    changed=inference_changed or (bool(rows or old_count)
+        and (not previous or previous[0]['fingerprint']!=digest or len(rows)!=old_count))
     return writes,len(rows)-old_count,changed
 
 
@@ -439,7 +460,9 @@ def next_new_pending(client, prefix, reviewed_ids, due_only):
         WHERE id>=? AND id<?
           AND (?=0 OR json_extract(payload,'$.retryAt')<=?)
           AND (COALESCE(json_extract(payload,'$.errorCode'),'')!='document_item_review_required'
-               OR json_extract(payload,'$.pncp') IN (SELECT value FROM json_each(?)))
+               OR json_extract(payload,'$.pncp') IN (SELECT value FROM json_each(?))
+               OR (json_extract(payload,'$.details.primaryError')='item_adhesion_unconfirmed'
+                   AND json_extract(payload,'$.details.adhesionPolicyChecked') IS NULL))
         ORDER BY json_extract(payload,'$.retryAt'),id LIMIT 1""",
         prefix, prefix+'\uffff', int(due_only), now(), reviewed_ids)
 

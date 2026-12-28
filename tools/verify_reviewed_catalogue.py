@@ -6,7 +6,8 @@ import os
 
 from d1_import import D1, ROOT
 from inspect_pending_atas import ReadOnly
-from refresh_own import load
+from refresh_own import SourceError, load
+from refresh_federal import verified_initial_items
 
 
 def stored_items(client, ident):
@@ -17,27 +18,28 @@ def stored_items(client, ident):
 
 def verify_stored(client, ident, stored, evidence):
     raw = evidence['rawRows']
+    verified = verified_initial_items(raw)
+    eligible = [row for row in raw if row['aceitaAdesao'] is not False]
     actual = [(int(row['item']), int(row['code']), Decimal(str(row['price'])), row['document'])
               for row in stored]
     expected = [(row['numeroItem'], row['codigoItem'], Decimal(row['valorUnitario']),
-                 row['niFornecedor']) for row in raw]
+                 row['niFornecedor']) for row in eligible]
     if actual != expected:
         raise ValueError(f'Itens, preços, fornecedores ou códigos divergentes no D1: {ident}')
     item_evidence = load(client, 'new-ata-item-evidence:' + ident) or {}
-    quantities = [(row['item'], row['document'], Decimal(row['registeredQuantity']),
-                   row['unit'], row['adhesion'] is True) for row in item_evidence.get('items', [])]
-    expected_quantities = [(row['numeroItem'], row['niFornecedor'], Decimal(row['quantidadeRegistrada']),
-                            row['unidadeMedida'].strip(), True) for row in raw]
+    def quantities(rows):
+        return [(row['item'], row['document'], Decimal(row['registeredQuantity']),
+                 row['unit'], row['adhesion'] is True, row.get('adhesionInferredFromItem')) for row in rows]
     if (item_evidence.get('pncp') != ident
             or item_evidence.get('source') != 'PNCP/ata documental revisada'
-            or quantities != expected_quantities):
+            or quantities(item_evidence.get('items', [])) != quantities(verified)):
         raise ValueError(f'Quantidade, unidade ou permissão de adesão divergente no D1: {ident}')
     reviewed = load(client, 'reviewed-recovery:' + ident) or {}
     if (reviewed.get('ataDocument') != evidence['ataDocument']
             or reviewed.get('rawRows') != raw):
         raise ValueError(f'Evidência documental ou cláusula de adesão divergente no D1: {ident}')
-    return dict(pncp=ident, verifiedItems=len(raw),
-                itemsWithoutCode=sum(row['codigoItem'] == 0 for row in raw))
+    return dict(pncp=ident, verifiedItems=len(eligible),
+                itemsWithoutCode=sum(row['codigoItem'] == 0 for row in eligible))
 
 
 def main():
@@ -56,7 +58,9 @@ def main():
         evidence = json.loads(row['payload'])
         # Legacy records can predate durable item-level evidence.
         if (evidence.get('pncp') != ident or not evidence.get('rawRows')
-                or not all(item.get('adhesionEvidence') for item in evidence['rawRows'])):
+                or not any(item.get('aceitaAdesao') is True for item in evidence['rawRows'])
+                or not all(item.get('adhesionEvidence') for item in evidence['rawRows']
+                           if item.get('aceitaAdesao') is not None)):
             print(json.dumps(dict(pncp=ident, status='legacy_evidence_requires_review')))
             continue
         stored = stored_items(client, ident)
@@ -65,7 +69,7 @@ def main():
             continue
         try:
             verified = verify_stored(client, ident, stored, evidence)
-        except (ValueError, KeyError, TypeError, ArithmeticError) as error:
+        except (SourceError, ValueError, KeyError, TypeError, ArithmeticError) as error:
             failures += 1
             print(json.dumps(dict(pncp=ident, status='verification_failed', error=str(error))))
         else:

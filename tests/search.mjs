@@ -19,8 +19,13 @@ for(let n=1;n<=27;n++)item.run(1,n,'Material',n===1?'Papel branco A4':'Caneta az
 item.run(2,1,'Material','Papel do próprio batalhão','1');
 item.run(3,1,'Material','Papel vencido','1');
 
+sqlite.prepare('INSERT INTO snapshots (id,payload,checked_at) VALUES (?,?,?)')
+ .run('ata-adhesion-inferred:00394452000103-1-000001/2026-000001',
+      JSON.stringify({items:[[1,'12345678000100']]}),'2026-12-15');
 let r=await search(db,{filters:{code:'123'},pageSize:10,order:'price_asc'});
 assert.equal(r.totalCount,27);assert.equal(r.rows.length,10);assert.equal(r.rows[0].valorUnitario,1);
+assert.equal(r.rows[0].adesaoInferida,true);
+assert.equal(r.rows[1].adesaoInferida,false);
 const seen=r.rows.map(x=>x.numeroItem);
 while(r.nextCursor){r=await search(db,{filters:{code:'123'},pageSize:10,order:'price_asc',cursor:r.nextCursor});seen.push(...r.rows.map(x=>x.numeroItem));}
 assert.equal(seen.length,27);assert.equal(new Set(seen).size,27);

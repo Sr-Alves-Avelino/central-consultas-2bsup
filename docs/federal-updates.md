@@ -248,3 +248,9 @@ O workflow `check-arp-repository.yml` está programado para sábados às 09h de 
 ## Simulação do lote documental revisado
 
 O workflow manual `preview-reviewed-batch.yml` consulta as fontes oficiais para revalidar os manifestos de lista completa e compara os itens ao D1 em modo somente leitura. Usa o recorte de publicação de 10/10 a 09/12 e exige adesão confirmada por item. O resumo informa atas examinadas, candidatas, já cadastradas, divergências, itens novos sem código e leituras medidas. Preço divergente, fornecedor diferente para o mesmo número de item, códigos positivos divergentes ou itens extras no D1 encaminham a ata para conferência. Uma resposta HTTP 429 ou com prazo de nova tentativa interrompe a sequência e contabiliza as atas não examinadas. A simulação não aprova nem publica os itens.
+
+## Adesão inferida de outro item da mesma ata
+
+Quando a consulta confirma a elegibilidade da ata e pelo menos um de seus itens ativos permite adesão, os demais itens sem resposta individual podem entrar na busca. A regra preserva recusas expressas, exclusões, conflitos documentais conhecidos e os critérios de vínculo, quantidade registrada, unidade e identidade do fornecedor. Sem item de referência confirmado, a resposta ausente continua pendente. Os registros publicados com essa evidência são marcados como **Adesão a confirmar** e a Central orienta a conferir o item com o órgão gerenciador.
+
+A carga guarda o número do item de referência junto da evidência. Quando a fonte confirma diretamente a permissão ou informa uma restrição, a recorrência atualiza a classificação. A simulação em lote conta quantos itens candidatos dependem dessa regra. Pendências antigas cuja busca principal falhou por falta de confirmação de adesão podem receber nova consulta após a regra entrar em vigor. O armazenamento usa os snapshots do D1.

@@ -11,7 +11,7 @@ from d1_import import D1, ROOT
 from d1_progressive import Meter
 from inspect_pending_atas import ReadOnly
 from recover_reviewed_ata import recover_live
-from refresh_federal import NEW_START, NEW_END
+from refresh_federal import NEW_START, NEW_END, verified_initial_items
 from refresh_own import SourceError
 from verify_reviewed_catalogue import stored_items
 
@@ -19,9 +19,18 @@ from verify_reviewed_catalogue import stored_items
 def compare(client, evidence):
     if not NEW_START <= evidence['publication'] <= NEW_END:
         return dict(status='outside_publication_window', items=[])
-    raw = evidence['rawRows']
-    if not all(row['aceitaAdesao'] is True for row in raw):
-        return dict(status='adhesion_unconfirmed', items=[])
+    source_rows = evidence['rawRows']
+    try:
+        verified = verified_initial_items(source_rows)
+    except SourceError as error:
+        if error.code == 'item_adhesion_unconfirmed':
+            return dict(status='adhesion_unconfirmed', items=[])
+        raise
+    if not verified:
+        return dict(status='adhesion_restricted', items=[])
+    provenance = {(row['item'], row['document']): row for row in verified}
+    raw = [row for row in source_rows if (row['numeroItem'], row['niFornecedor']) in provenance
+           and row['aceitaAdesao'] is not False]
 
     stored = stored_items(client, evidence['pncp'])
     existing = {(int(row['item']), row['document']): row for row in stored}
@@ -43,6 +52,7 @@ def compare(client, evidence):
                 issues.append('catalogue_code_differs')
         items.append(dict(item=number, document=document, inD1=previous is not None,
                           withoutCode=not row['codigoItem'] and not (previous and previous['code']),
+                          adhesionInferred='adhesionInferredFromItem' in provenance[(number, document)],
                           issues=issues))
 
     missing = set(existing) - {(row['item'], row['document']) for row in items}
@@ -97,6 +107,7 @@ def main():
     summary = dict(reviewedManifests=len(manifests), examined=len(cases),
                    notExamined=len(manifests) - len(cases), statuses=dict(statuses),
                    candidateItems=len(candidates), candidateItemsWithoutCode=sum(row['withoutCode'] for row in candidates),
+                   candidateItemsWithInferredAdhesion=sum(row['adhesionInferred'] for row in candidates),
                    d1RowsRead=meter.reads, remoteWrites=0, seconds=round(time.monotonic() - started, 2))
     args.report.write_text(json.dumps(dict(**summary, cases=cases), ensure_ascii=False, indent=2))
     print(json.dumps(summary, ensure_ascii=False))
