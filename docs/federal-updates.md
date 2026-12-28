@@ -240,3 +240,7 @@ O resumo da execução no GitHub Actions registra quais etapas rodaram e exibe o
 Quando acionado manualmente no modo `daily`, o bloco prioritário também exige um checkpoint existente e usa a janela de até 600 segundos e 500 etapas das rodadas agendadas. O disparo manual usa o perfil selecionado na execução. Os modos manuais de piloto, teste e carga completa mantêm seus orçamentos específicos.
 
 O resumo da triagem no GitHub Actions mostra a fila observada no início, quantas atas foram examinadas e a frequência de cada resultado e motivo técnico. Atas sem exame ficam em um total separado, e candidatas cruzadas ainda exigem evidência suficiente para inclusão. Esse resumo usa somente as contagens do relatório já produzido pelo coletor e pode ser lido sem baixar o artefato.
+
+## Conferência semanal do repositório oficial
+
+O workflow `check-arp-repository.yml` está programado para sábados às 09h de Brasília. Ele baixa os CSVs de atas e itens do ano corrente e compara cabeçalhos e linhas, incluindo duplicatas e ignorando a ordem das linhas. O resumo do GitHub Actions informa se houve mudança de conteúdo e mostra a assinatura e a atualização mais recentes. A primeira execução do ano, ou após perda do cache, cria uma referência para a próxima rodada. Uma falha de download ou de validação preserva a última referência válida. A conferência não aciona importações nem grava no D1.

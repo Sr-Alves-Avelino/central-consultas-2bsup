@@ -1,0 +1,47 @@
+name: Conferir publicação semanal de atas
+on:
+  schedule:
+    - cron: '0 12 * * 6'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: official-arp-check
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Determinar o ano da publicação
+        id: year
+        run: printf 'value=%s\n' "$(TZ=America/Sao_Paulo date +%Y)" >> "$GITHUB_OUTPUT"
+      - name: Recuperar a última comparação
+        uses: actions/cache/restore@v4
+        with:
+          path: arp-baseline.json
+          key: arp-csv-v1-${{ steps.year.outputs.value }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: arp-csv-v1-${{ steps.year.outputs.value }}-
+      - name: Baixar os arquivos oficiais e comparar
+        shell: bash
+        env:
+          ARP_YEAR: ${{ steps.year.outputs.value }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/arp"
+          for dataset in atas atas_itens; do
+            file="${dataset}_${ARP_YEAR}.csv.zip"
+            curl --silent --show-error --fail --retry 2 --retry-max-time 120 --max-time 60 \
+              "https://repositorio.dados.gov.br/seges/comprasgov/arp/$ARP_YEAR/$file" \
+              --output "$RUNNER_TEMP/arp/$file"
+          done
+          python tools/check_arp_repository.py --year "$ARP_YEAR" --directory "$RUNNER_TEMP/arp" \
+            --previous arp-baseline.json --output arp-baseline.json
+      - name: Guardar a referência para o próximo sábado
+        uses: actions/cache/save@v4
+        with:
+          path: arp-baseline.json
+          key: arp-csv-v1-${{ steps.year.outputs.value }}-${{ github.run_id }}-${{ github.run_attempt }}
